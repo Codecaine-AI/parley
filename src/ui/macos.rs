@@ -550,8 +550,9 @@ objc2::define_class!(
     }
 );
 
+/// Tag on the original dictation recovery item.
+const ORIGINAL_DICTATION_MENU_TAG: isize = 0x5c52;
 /// Tag on the status menu's inbox rows, so each open can replace them.
-const ORIGINAL_DICTATION_MENU_TAG: isize = 0x5c50;
 const INBOX_MENU_TAG: isize = 0x5c4a;
 /// Tag on **Export Last Capture as Video…**, shown only with `"videoExport": true`.
 const EXPORT_VIDEO_MENU_TAG: isize = 0x5c4e;
@@ -606,6 +607,23 @@ const MODE_MENU_TAGS: [(isize, crate::shared::settings::Mode); 3] = [
     (0x5c50, crate::shared::settings::Mode::Capture),
     (0x5c51, crate::shared::settings::Mode::Dictate),
 ];
+
+// AppKit resolves itemWithTag to the first match. A collision silently updates another row.
+const _: () = {
+    let tags = [
+        ORIGINAL_DICTATION_MENU_TAG, INBOX_MENU_TAG, EXPORT_VIDEO_MENU_TAG, RECENT_MENU_TAG,
+        MODE_MENU_TAGS[0].0, MODE_MENU_TAGS[1].0, MODE_MENU_TAGS[2].0,
+    ];
+    let mut i = 0;
+    while i < tags.len() {
+        let mut j = i + 1;
+        while j < tags.len() {
+            assert!(tags[i] != tags[j], "status menu tags must be unique");
+            j += 1;
+        }
+        i += 1;
+    }
+};
 
 /// Lists unhandled iPhone captures at the top of the status menu, read fresh from disk so the
 /// ages are current.

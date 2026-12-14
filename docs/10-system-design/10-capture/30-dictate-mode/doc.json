@@ -637,7 +637,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Copy original dictation keeps recovery text in memory for five minutes. A new take, screen lock, quit, or password field clears it."
+          "insert": "Copy original dictation keeps recovery text in memory for five minutes. A new take, screen lock, quit, or password field clears it. The recovery item has a unique menu tag. A compile-time check rejects duplicate status menu tags."
         }
       ],
       "children": []

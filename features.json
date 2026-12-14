@@ -1032,7 +1032,7 @@
       "platforms": [
         "mac"
       ],
-      "note": "Parley Dev only. English Nova-3 with exact timed alignment. Annotate is unchanged. Missing or corrupt local artifacts disable cleanup. One full-precision CPU session scores the whole take in one isolated worker.",
+      "note": "Parley Dev only. English Nova-3 with exact timed alignment. Annotate is unchanged. Missing or corrupt local artifacts disable cleanup. One full-precision CPU session scores the whole take in one isolated worker. Recovery uses its own menu tag so Capture App Shot cannot mask it.",
       "config": [
         {
           "key": "dictateWording",
