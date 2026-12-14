@@ -43,9 +43,6 @@ fn state() -> &'static (Mutex<Option<Original>>, Condvar) {
     })
 }
 pub fn clear_original() {
-    if !cfg!(test) && crate::app_identity::Variant::current() != crate::app_identity::Variant::Dev {
-        return;
-    }
     GENERATION.fetch_add(1, Ordering::AcqRel);
     let (mutex, changed) = state();
     *mutex

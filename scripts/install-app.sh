@@ -80,22 +80,16 @@ if ! security find-identity -p codesigning "${KEYCHAIN}" 2>/dev/null | grep -qi 
 fi
 
 cd "${REPO_DIR}"
-CLEANUP_PIN=""
-if [[ "${1:-}" == --dev ]]; then
-  CLEANUP_PIN="$(python3 scripts/stage-cleanup.py "${CONTENTS_DIR}" "${IDENTITY}" "${KEYCHAIN}")"
-  [[ -z "${CLEANUP_PIN}" || "${CLEANUP_PIN}" =~ ^[0-9a-f]{64}$ ]] || exit 1
-  PARLEY_CLEANUP_MANIFEST_SHA256="${CLEANUP_PIN}" taskpolicy -c utility cargo build -j 3 --offline
-else
-  taskpolicy -c utility cargo build -j 3 --offline
-fi
+CLEANUP_PIN="$(python3 scripts/stage-cleanup.py "${CONTENTS_DIR}" "${IDENTITY}" "${KEYCHAIN}" "${BUNDLE_ID}")"
+[[ -z "${CLEANUP_PIN}" || "${CLEANUP_PIN}" =~ ^[0-9a-f]{64}$ ]] || exit 1
+PARLEY_CLEANUP_MANIFEST_SHA256="${CLEANUP_PIN}" taskpolicy -c utility cargo build -j 3 --offline
 
 mkdir -p "${MACOS_DIR}" "${RESOURCES_DIR}" "${HOME}/bin"
-# Parley ships without Sparkle; drop a framework an older build left behind.
-if [[ "${1:-}" != --dev ]]; then rm -rf "${FRAMEWORKS_DIR}"; fi
+# Parley ships without Sparkle. Preserve the cleanup runtime staged above.
+rm -rf "${FRAMEWORKS_DIR}/Sparkle.framework"
 
 rm -f "${MACOS_DIR}/parley" "${MACOS_DIR}/parley-helper"
-BUILD_DIR="${REPO_DIR}/target"
-if [[ "${1:-}" == --dev ]]; then BUILD_DIR="${CARGO_TARGET_DIR:-${BUILD_DIR}}"; fi
+BUILD_DIR="${CARGO_TARGET_DIR:-${REPO_DIR}/target}"
 cp -f "${BUILD_DIR}/debug/parley" "${MACOS_DIR}/parley"
 cp -f "${BUILD_DIR}/debug/parley-helper" "${MACOS_DIR}/parley-helper"
 chmod +x "${MACOS_DIR}/parley" "${MACOS_DIR}/parley-helper"

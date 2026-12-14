@@ -580,7 +580,7 @@
       },
       "text": [
         {
-          "insert": "Clean Wording In Parley Dev"
+          "insert": "Clean Wording In Parley"
         }
       ],
       "children": []
@@ -591,7 +591,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Parley Dev cleans aligned English Nova-3 dictations after Finish. Clean is the default wording setting. Apple Speech, missing language, invalid timings, or mismatched text keep the original."
+          "insert": "Parley cleans aligned English Nova-3 dictations after Finish. Clean is the default wording setting. Apple Speech, missing language, invalid timings, or mismatched text keep the original."
         }
       ],
       "children": []
@@ -661,7 +661,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Each completed take logs one cleanup outcome code, segment count, input word count, cut word count, and elapsed milliseconds. The status line contains no dictated text, vocabulary terms, or scores. If local cleanup assets are missing or corrupt, the Dev installer removes partial cleanup files and installs without cleanup."
+          "insert": "Each completed take logs one cleanup outcome code, segment count, input word count, cut word count, and elapsed milliseconds. The status line contains no dictated text, vocabulary terms, or scores. If local cleanup assets are missing or corrupt, the installer removes partial cleanup files and installs without cleanup."
         }
       ],
       "children": []

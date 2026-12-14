@@ -18,7 +18,8 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 def stage():
-    contents, identity, keychain = sys.argv[1:]
+    contents, identity, keychain = sys.argv[1:4]
+    bundle_id = sys.argv[4] if len(sys.argv) > 4 else "ai.codecaine.parley.dev"
     contents = Path(contents)
     source = Path(os.environ.get('PARLEY_CLEANUP_ASSET_DIR', Path.home() / '.local/share/parley-cleanup/v1'))
     for name, expected in [('cleanup.onnx', MODEL), ('tokenizer.json', TOKENIZER), ('libonnxruntime.1.32.0.dylib', RUNTIME)]:
@@ -43,7 +44,7 @@ def stage():
         shutil.copy2(source/name, paths[key])
     shutil.copy2(scratch/'target/release/cleanup-scorer', paths['worker'])
     # Pin architecture and the local signing identity independently of the outer app seal.
-    for key, identifier in [('runtime', 'ai.codecaine.parley.dev.cleanup.runtime'), ('worker', 'ai.codecaine.parley.dev.cleanup')]:
+    for key, identifier in [('runtime', f'{bundle_id}.cleanup.runtime'), ('worker', f'{bundle_id}.cleanup')]:
         if 'arm64' not in subprocess.check_output(['/usr/bin/file',str(paths[key])],text=True):
             raise ValueError('architecture')
         subprocess.run(['codesign','--force','--sign',identity,'--keychain',keychain,'--identifier',identifier,'--requirements',f'=designated => identifier "{identifier}" and certificate leaf = H"{identity}"',str(paths[key])], check=True, stdout=sys.stderr)

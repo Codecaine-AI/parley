@@ -113,8 +113,7 @@ impl Candidate {
 }
 
 pub fn enabled() -> bool {
-    crate::app_identity::Variant::current() == crate::app_identity::Variant::Dev
-        && crate::handoff::dictate_wording() != "verbatim"
+    crate::handoff::dictate_wording() != "verbatim"
 }
 pub(super) fn generation() -> u64 {
     GENERATION.load(Ordering::Acquire)

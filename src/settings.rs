@@ -1010,7 +1010,6 @@ pub struct View {
     /// Settings › Shortcuts › Dictate: tap or hold (`dictateMode`).
     pub dictate_mode: ChoiceView,
     pub dictate_wording: String,
-    pub dictate_cleanup_available: bool,
     /// Settings › Shortcuts › Capture: a dictation into the new thread (`captureDictates`).
     pub capture_dictates: bool,
     /// Settings › Shortcuts › Capture: where app shots go (`captureServer`).
@@ -1998,7 +1997,6 @@ impl Panel {
                 error: None,
             },
             dictate_wording: if config.dictate_wording.as_deref() == Some("verbatim") { "verbatim" } else { "clean" }.into(),
-            dictate_cleanup_available: Variant::current() == Variant::Dev,
             capture_dictates: config.dictates_after_capture(),
             capture_server: CaptureServerView {
                 value: config.capture_server.clone().unwrap_or_default(),
