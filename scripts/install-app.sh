@@ -91,6 +91,7 @@ CLEANUP_PIN="$(python3 scripts/stage-cleanup.py "${CLEANUP_STAGE_DIR}" "${IDENTI
 PARLEY_CLEANUP_MANIFEST_SHA256="${CLEANUP_PIN}" taskpolicy -c utility cargo build -j 3 --offline
 
 mkdir -p "${MACOS_DIR}" "${RESOURCES_DIR}" "${HOME}/bin"
+rm -rf "${RESOURCES_DIR}/Cleanup" "${FRAMEWORKS_DIR}/libonnxruntime.1.32.0.dylib" "${MACOS_DIR}/parley-cleanup"
 cp -R "${CLEANUP_STAGE_DIR}/." "${CONTENTS_DIR}/"
 # Parley ships without Sparkle. Preserve the cleanup runtime staged above.
 rm -rf "${FRAMEWORKS_DIR}/Sparkle.framework"
