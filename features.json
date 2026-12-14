@@ -540,7 +540,7 @@
       "group": "agent",
       "name": "Vocabulary",
       "says": "Dictate and Annotate use vocabulary.json for Deepgram keyterms and correct spellings after transcription with any engine.",
-      "status": "branch:t3/approved-vocabulary-transcription",
+      "status": "main",
       "platforms": ["mac"],
       "docs": ["docs/10-system-design/35-transcription"]
     },
@@ -1028,7 +1028,7 @@
       "group": "start",
       "name": "Clean dictation wording",
       "says": "Parley removes fillers locally after Finish, then delivers once. Any cleanup failure uses the complete original dictation. Settings offers Clean (default) and Verbatim. Copy original dictation is available for five minutes, until the next take, screen lock or quit.",
-      "status": "branch:t3/dictation-filler-cleanup",
+      "status": "main",
       "platforms": [
         "mac"
       ],
