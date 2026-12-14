@@ -14,6 +14,9 @@
 //! Capture's modules.
 
 pub mod cleanup;
+#[cfg(debug_assertions)]
+#[path = "../../../tools/dictate-e2e/harness.rs"]
+mod e2e;
 pub mod control;
 pub mod insert;
 pub mod queue;
@@ -65,6 +68,10 @@ impl Recording {
                 // be read when the words go in.
                 #[cfg(target_os = "macos")]
                 insert::enable_web_accessibility();
+                #[cfg(debug_assertions)]
+                if let Some(stream) = e2e::source()? {
+                    return Ok(stream);
+                }
                 let mut mic = speech::mic::Mic::open().map_err(|error| format!("{error:#}"))?;
                 let mut stream = Stream::default();
                 loop {
@@ -566,6 +573,8 @@ mod live {
     /// Stops `recording`, transcribes what speech was fed and delivers it. Runs off the main
     /// thread: the transcript can take seconds.
     pub fn finish_live(recording: Recording) -> Outcome {
+        #[cfg(debug_assertions)]
+        let finish_started = Instant::now();
         let generation = recording.cleanup_generation;
         let started_at_ms = recording.started_at_ms;
         let stream = match recording.stop() {
@@ -584,9 +593,14 @@ mod live {
                 return Outcome::failed("Not transcribed: the audio could not be saved");
             }
         };
+        #[cfg(debug_assertions)]
+        let raw = source.heard.transcript.text.clone();
         let ready = Instant::now();
         let (heard, candidate) = super::cleanup::prepare(source, generation, ready, duration_ms);
-        super::deliver_prepared(&Live, &queue::root(), &heard, candidate.as_ref(), started_at_ms, duration_ms)
+        let outcome = super::deliver_prepared(&Live, &queue::root(), &heard, candidate.as_ref(), started_at_ms, duration_ms);
+        #[cfg(debug_assertions)]
+        super::e2e::report(&raw, &heard, candidate.as_ref(), &outcome, finish_started.elapsed());
+        outcome
     }
 }
 

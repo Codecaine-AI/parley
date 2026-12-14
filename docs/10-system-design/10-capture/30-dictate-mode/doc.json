@@ -32,6 +32,8 @@
         "dm-cleanup-status-h",
         "dm-cleanup-status-p",
         "dm-queue-h",
+        "dm-synthetic-h",
+        "dm-synthetic-p",
         "dm-queue-p",
         "dm-queue-ss",
         "dm-files-h",
@@ -673,6 +675,39 @@
       "text": [
         {
           "insert": "Local Dictation Queue"
+        }
+      ],
+      "children": []
+    },
+    "dm-synthetic-h": {
+      "id": "dm-synthetic-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Synthetic End-To-End Checks"
+        }
+      ],
+      "children": []
+    },
+    "dm-synthetic-p": {
+      "id": "dm-synthetic-p",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Debug Dev builds can replace one microphone stream through the opt-in harness in "
+        },
+        {
+          "insert": "tools/dictate-e2e/README.md",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". The real key, Finish, Deepgram options, cleanup, and insertion still run. Release builds exclude the harness. Use only synthetic audio because the harness writes the original transcript to its scratch folder."
         }
       ],
       "children": []
