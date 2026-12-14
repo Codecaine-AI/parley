@@ -223,6 +223,7 @@ struct SettingsState: Decodable, Equatable {
   ]
   var dictateKeys = SettingsDictateKeys()
   var dictateMode = SettingsChoice.dictateMode
+  var dictateWording = "clean"
   var captureDictates = true
   var captureServer = SettingsCaptureServer()
   var draw = SettingsChoice.draw
@@ -1242,6 +1243,15 @@ struct SettingsView: View {
           model.act("set-dictate-mode", ["mode": $0])
         }
       }
+      SettingsGroup {
+        SettingsRow(title: "Wording") {
+          SettingsPopup(value: state.dictateWording == "clean" ? "Clean" : "Verbatim",
+            options: [("clean", "Clean", true), ("verbatim", "Verbatim", true)], selected: state.dictateWording) {
+            model.set("dictateWording", $0)
+          }
+        }
+      }
+      SettingsCaption(text: "Clean removes fillers after Finish on this Mac. Verbatim keeps the speech result and approved spellings.")
       SettingsHeader("Annotate")
       SettingsGroup {
         recorder("record")

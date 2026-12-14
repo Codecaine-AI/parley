@@ -40,6 +40,21 @@ fi
 # before the rename (SCRAWL_APP_DIR, SCRAWL_NO_LAUNCH) still work.
 APP_DIR="${PARLEY_APP_DIR:-${SCRAWL_APP_DIR:-${DEFAULT_APP_DIR}}}"
 NO_LAUNCH="${PARLEY_NO_LAUNCH:-${SCRAWL_NO_LAUNCH:-0}}"
+INSTALL_APP_DIR="${APP_DIR}"
+if [[ "${1:-}" == --dev ]]; then
+  # Construct and verify a whole new bundle before moving the existing Dev app.
+  mkdir -p "$(dirname "${INSTALL_APP_DIR}")"
+  STAGE_DIR="$(mktemp -d "$(dirname "${INSTALL_APP_DIR}")/.parley-dev-stage.XXXXXX")"
+  # A failed build/sign never moves the installed app. A failed replacement rolls it back.
+  cleanup_stage() {
+    if [[ -e "${STAGE_DIR}/previous.app" && ! -e "${INSTALL_APP_DIR}" ]]; then
+      mv "${STAGE_DIR}/previous.app" "${INSTALL_APP_DIR}" || return
+    fi
+    rm -rf "${STAGE_DIR}"
+  }
+  trap cleanup_stage EXIT
+  APP_DIR="${STAGE_DIR}/Parley Dev.app"
+fi
 CONTENTS_DIR="${APP_DIR}/Contents"
 MACOS_DIR="${CONTENTS_DIR}/MacOS"
 RESOURCES_DIR="${CONTENTS_DIR}/Resources"
@@ -65,15 +80,26 @@ if ! security find-identity -p codesigning "${KEYCHAIN}" 2>/dev/null | grep -qi 
 fi
 
 cd "${REPO_DIR}"
-taskpolicy -c utility cargo build -j 3 --offline
+CLEANUP_STAGE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/parley-cleanup-stage.XXXXXX")"
+if [[ "${1:-}" == --dev ]]; then
+  trap 'rm -rf "${CLEANUP_STAGE_DIR}"; cleanup_stage' EXIT
+else
+  trap 'rm -rf "${CLEANUP_STAGE_DIR}"' EXIT
+fi
+CLEANUP_PIN="$(python3 scripts/stage-cleanup.py "${CLEANUP_STAGE_DIR}" "${IDENTITY}" "${KEYCHAIN}" "${BUNDLE_ID}")"
+[[ -z "${CLEANUP_PIN}" || "${CLEANUP_PIN}" =~ ^[0-9a-f]{64}$ ]] || exit 1
+PARLEY_CLEANUP_MANIFEST_SHA256="${CLEANUP_PIN}" taskpolicy -c utility cargo build -j 3 --offline
 
 mkdir -p "${MACOS_DIR}" "${RESOURCES_DIR}" "${HOME}/bin"
-# Parley ships without Sparkle; drop a framework an older build left behind.
-rm -rf "${FRAMEWORKS_DIR}"
+rm -rf "${RESOURCES_DIR}/Cleanup" "${FRAMEWORKS_DIR}/libonnxruntime.1.32.0.dylib" "${MACOS_DIR}/parley-cleanup"
+cp -R "${CLEANUP_STAGE_DIR}/." "${CONTENTS_DIR}/"
+# Parley ships without Sparkle. Preserve the cleanup runtime staged above.
+rm -rf "${FRAMEWORKS_DIR}/Sparkle.framework"
 
 rm -f "${MACOS_DIR}/parley" "${MACOS_DIR}/parley-helper"
-cp -f "${REPO_DIR}/target/debug/parley" "${MACOS_DIR}/parley"
-cp -f "${REPO_DIR}/target/debug/parley-helper" "${MACOS_DIR}/parley-helper"
+BUILD_DIR="${CARGO_TARGET_DIR:-${REPO_DIR}/target}"
+cp -f "${BUILD_DIR}/debug/parley" "${MACOS_DIR}/parley"
+cp -f "${BUILD_DIR}/debug/parley-helper" "${MACOS_DIR}/parley-helper"
 chmod +x "${MACOS_DIR}/parley" "${MACOS_DIR}/parley-helper"
 
 rm -f "${RESOURCES_DIR}/Scrawl.icns"
@@ -131,7 +157,15 @@ codesign --force --sign "${IDENTITY}" --keychain "${KEYCHAIN}" --identifier "${B
   "${APP_DIR}"
 codesign --verify --strict "${APP_DIR}"
 
+# Launch/CLI links always name the final bundle, never its staging path.
+STAGED_APP_DIR="${APP_DIR}"
+APP_DIR="${INSTALL_APP_DIR}"
+MACOS_DIR="${APP_DIR}/Contents/MacOS"
 if [[ "${NO_LAUNCH}" == "1" ]]; then
+  if [[ "${1:-}" == --dev ]]; then
+    if [[ -e "${APP_DIR}" ]]; then mv "${APP_DIR}" "${STAGE_DIR}/previous.app"; fi
+    mv "${STAGED_APP_DIR}" "${APP_DIR}"
+  fi
   exit 0
 fi
 
@@ -156,7 +190,7 @@ parley_running() {
 for binary in "${APP_BINARIES[@]}"; do
   pkill -f "${binary}" 2>/dev/null || true
 done
-pkill -f "target/debug/parley" 2>/dev/null || true
+if [[ "${1:-}" != --dev ]]; then pkill -f "target/debug/parley" 2>/dev/null || true; fi
 for _ in {1..40}; do
   parley_running || break
   sleep 0.05
@@ -168,9 +202,13 @@ if parley_running; then
   echo "the old Scrawl, Annotator or Parley is still running; quit it and run this again" >&2
   exit 1
 fi
+if [[ "${1:-}" == --dev ]]; then
+  if [[ -e "${APP_DIR}" ]]; then mv "${APP_DIR}" "${STAGE_DIR}/previous.app"; fi
+  mv "${STAGED_APP_DIR}" "${APP_DIR}"
+fi
 # The new app is in place, signed and verified, and the old one has quit: remove the old app and
 # the command links that point into it. Only the default install replaces it.
-if [[ "${APP_DIR}" == "${DEFAULT_APP_DIR}" && -d "${OLD_APP_DIR}" ]]; then
+if [[ "${1:-}" != --dev && "${APP_DIR}" == "${DEFAULT_APP_DIR}" && -d "${OLD_APP_DIR}" ]]; then
   for link in "${OLD_CLI_LINKS[@]}"; do
     if [[ -L "${link}" && "$(readlink "${link}")" == "${OLD_APP_DIR}/"* ]]; then
       rm -f "${link}"

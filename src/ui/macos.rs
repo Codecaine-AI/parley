@@ -114,7 +114,29 @@ pub(super) fn drag_region_control<E>(control: E) -> E {
 }
 
 /// AppKit opens the menu itself (refreshed in menuNeedsUpdate:).
-pub(super) fn poll_status_bar() {}
+pub(super) fn poll_status_bar() {
+    #[cfg(debug_assertions)]
+    if let Some(root) = dictate_e2e_root() {
+        if std::fs::remove_file(root.join("open-menu")).is_ok() {
+            STATUS_BAR.with(|slot| {
+                if let Some(controller) = slot.borrow().as_ref() {
+                    if let Some(button) = controller._item.button(MainThreadMarker::new().unwrap())
+                    {
+                        unsafe { button.performClick(None) };
+                    }
+                }
+            });
+        }
+    }
+}
+
+#[cfg(debug_assertions)]
+fn dictate_e2e_root() -> Option<PathBuf> {
+    if crate::app_identity::Variant::current() != crate::app_identity::Variant::Dev {
+        return None;
+    }
+    std::env::var_os("PARLEY_DICTATE_E2E").map(PathBuf::from)
+}
 
 /// The traffic lights are native; nothing to draw.
 pub(super) fn caption_buttons() -> Option<AnyElement> {
@@ -423,6 +445,15 @@ objc2::define_class!(
     unsafe impl NSObjectProtocol for ParleyMenuTarget {}
 
     impl ParleyMenuTarget {
+        #[unsafe(method(copyOriginalDictation:))]
+        fn copy_original_dictation(&self, _sender: &AnyObject) {
+            let _ = self.ivars().sender.try_send(MenuAction::CopyOriginalDictation);
+        }
+        #[unsafe(method(clearOriginalDictation:))]
+        fn clear_original_dictation(&self, _sender: &AnyObject) {
+            crate::features::dictate::cleanup::clear_original();
+        }
+
         #[unsafe(method(toggleCapture:))]
         fn toggle_capture(&self, _sender: &AnyObject) {
             let _ = self.ivars().sender.try_send(MenuAction::ToggleCapture);
@@ -494,6 +525,13 @@ objc2::define_class!(
     unsafe impl NSMenuDelegate for ParleyMenuTarget {
         #[unsafe(method(menuNeedsUpdate:))]
         fn menu_needs_update(&self, menu: &NSMenu) {
+            if let Some(item) = menu.itemWithTag(ORIGINAL_DICTATION_MENU_TAG) {
+                item.setHidden(!crate::features::dictate::cleanup::has_original());
+                #[cfg(debug_assertions)]
+                if let Some(root) = dictate_e2e_root() {
+                    let _ = std::fs::write(root.join("menu.json"), if item.isHidden() { "{\"original_visible\":false}" } else { "{\"original_visible\":true}" });
+                }
+            }
             rebuild_inbox_menu_items(menu, self);
             rebuild_recent_captures(menu, self);
             // Settings can change any mode's key, so each title is read again.
@@ -512,6 +550,8 @@ objc2::define_class!(
     }
 );
 
+/// Tag on the original dictation recovery item.
+const ORIGINAL_DICTATION_MENU_TAG: isize = 0x5c52;
 /// Tag on the status menu's inbox rows, so each open can replace them.
 const INBOX_MENU_TAG: isize = 0x5c4a;
 /// Tag on **Export Last Capture as Video…**, shown only with `"videoExport": true`.
@@ -567,6 +607,23 @@ const MODE_MENU_TAGS: [(isize, crate::shared::settings::Mode); 3] = [
     (0x5c50, crate::shared::settings::Mode::Capture),
     (0x5c51, crate::shared::settings::Mode::Dictate),
 ];
+
+// AppKit resolves itemWithTag to the first match. A collision silently updates another row.
+const _: () = {
+    let tags = [
+        ORIGINAL_DICTATION_MENU_TAG, INBOX_MENU_TAG, EXPORT_VIDEO_MENU_TAG, RECENT_MENU_TAG,
+        MODE_MENU_TAGS[0].0, MODE_MENU_TAGS[1].0, MODE_MENU_TAGS[2].0,
+    ];
+    let mut i = 0;
+    while i < tags.len() {
+        let mut j = i + 1;
+        while j < tags.len() {
+            assert!(tags[i] != tags[j], "status menu tags must be unique");
+            j += 1;
+        }
+        i += 1;
+    }
+};
 
 /// Lists unhandled iPhone captures at the top of the status menu, read fresh from disk so the
 /// ages are current.
@@ -756,6 +813,14 @@ pub(super) fn install_status_bar() -> Option<flume::Receiver<MenuAction>> {
     let mtm = MainThreadMarker::new()?;
     let (sender, receiver) = flume::bounded(16);
     let target = ParleyMenuTarget::new(sender, mtm);
+    // Deliver immediately even while the session is inactive. Never retain raw across lock.
+    unsafe {
+        let center: *mut AnyObject = msg_send![objc2::class!(NSDistributedNotificationCenter), defaultCenter];
+        for name in ["com.apple.screenIsLocked", "com.apple.sessionDidResignActive"] {
+            let name = NSString::from_str(name);
+            let _: () = msg_send![center, addObserver: &*target, selector: sel!(clearOriginalDictation:), name: &*name, object: std::ptr::null::<AnyObject>(), suspensionBehavior: 4usize];
+        }
+    }
     let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str("Parley"));
 
     let add = |title: &str, action: objc2::runtime::Sel| {
@@ -800,6 +865,11 @@ pub(super) fn install_status_bar() -> Option<flume::Receiver<MenuAction>> {
         sel!(openShortcuts:),
         "Press the key in any text field and talk. Click to change the key.",
     );
+    add("Copy original dictation", sel!(copyOriginalDictation:));
+    if let Some(item) = menu.itemAtIndex(menu.numberOfItems() - 1) {
+        item.setTag(ORIGINAL_DICTATION_MENU_TAG);
+        item.setHidden(true);
+    }
     menu.addItem(&NSMenuItem::separatorItem(mtm));
     add("Open Latest Capture", sel!(openLatest:));
     add("History…", sel!(openHistory:));

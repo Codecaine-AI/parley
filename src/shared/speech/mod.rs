@@ -16,6 +16,7 @@
 
 pub mod deepgram;
 pub mod mic;
+pub(crate) mod vocabulary;
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -69,6 +70,17 @@ pub fn choose(prefer_deepgram: bool, key_on_device: bool) -> Choice {
         },
         (true, true) => Choice::Deepgram,
     }
+}
+
+/// Unrounded provider data, retained only in memory for final Dictate cleanup.
+#[derive(Clone)]
+pub struct SourceWord { pub text: String, pub start: f64, pub end: f64 }
+#[derive(Clone)]
+pub struct Original { pub text: String, pub language: Option<String>, pub words: Vec<SourceWord> }
+pub struct DictateResult {
+    pub heard: Heard,
+    pub original: Option<Original>,
+    pub vocabulary: vocabulary::Vocabulary,
 }
 
 /// What the engines made of one recording.
@@ -131,15 +143,32 @@ pub fn prefers_deepgram() -> bool {
 /// this Mac, else by Apple Speech. A preferred Deepgram's outcome is kept for `status`.
 pub fn transcribe(wav: &Path, prefer_deepgram: bool) -> Heard {
     let choice = choose(prefer_deepgram, deepgram::key().is_some());
-    let heard = hear(
+    let vocabulary = vocabulary::Vocabulary::load();
+    let mut heard = hear(
         choice,
-        || deepgram::transcribe(wav, &crate::handoff::hex_language()),
+        || deepgram::transcribe(wav, &crate::handoff::hex_language(), &vocabulary.terms),
         || apple(wav),
     );
+    vocabulary.apply(&mut heard.transcript);
     if prefer_deepgram {
         note_fallback(heard.fallback.clone());
     }
     heard
+}
+
+/// Dictate alone keeps provider words before vocabulary merges. Annotate stays unchanged.
+fn transcribe_dictation(wav: &Path, prefer_deepgram: bool) -> DictateResult {
+    let vocabulary = vocabulary::Vocabulary::load();
+    let source = std::cell::RefCell::new(None);
+    let mut heard = hear(choose(prefer_deepgram, deepgram::key().is_some()), || {
+        let (transcript, original) = deepgram::transcribe_detailed(
+            wav, &crate::handoff::hex_language(), &vocabulary.terms)?;
+        *source.borrow_mut() = original;
+        Ok(transcript)
+    }, || apple(wav));
+    vocabulary.apply(&mut heard.transcript);
+    if prefer_deepgram { note_fallback(heard.fallback.clone()); }
+    DictateResult { heard, original: source.into_inner(), vocabulary }
 }
 
 /// Apple Speech on `wav`. A failure is an empty transcript whose `missing` says why.
@@ -256,6 +285,17 @@ impl Stream {
             .open(&path)?;
         std::io::Write::write_all(&mut file, &bytes)?;
         Ok(path)
+    }
+
+    pub fn finish_dictation(self, dir: &Path, prefer_deepgram: bool) -> anyhow::Result<DictateResult> {
+        if self.is_empty() {
+            return Ok(DictateResult { heard: self.finish(dir, prefer_deepgram)?, original: None,
+                vocabulary: vocabulary::Vocabulary::default() });
+        }
+        let wav = self.write_wav(dir)?;
+        let result = transcribe_dictation(&wav, prefer_deepgram);
+        let _ = std::fs::remove_file(wav);
+        Ok(result)
     }
 
     /// Transcribes what was pushed (`transcribe`), in a WAV in `dir` that is deleted after.

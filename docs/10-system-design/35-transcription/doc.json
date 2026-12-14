@@ -37,6 +37,14 @@
         "dg-after-1",
         "dg-after-2",
         "dg-after-3",
+        "h-vocabulary",
+        "vocabulary-file",
+        "vocabulary-request",
+        "h-vocabulary-replace",
+        "vocabulary-result",
+        "h-vocabulary-boundaries",
+        "vocabulary-boundaries",
+        "vocabulary-times",
         "h-apple",
         "ap-lead",
         "ap-1",
@@ -1384,6 +1392,262 @@
         },
         {
           "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "h-vocabulary": {
+      "id": "h-vocabulary",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Vocabulary"
+        }
+      ],
+      "children": []
+    },
+    "vocabulary-file": {
+      "id": "vocabulary-file",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Dictate and Annotate read "
+        },
+        {
+          "insert": "vocabulary.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " beside "
+        },
+        {
+          "insert": "config.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for each transcription. Use "
+        },
+        {
+          "insert": "~/.config/parley/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for Parley and "
+        },
+        {
+          "insert": "~/.config/parley-dev/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for Parley Dev. A missing or invalid file leaves transcription unchanged."
+        }
+      ],
+      "children": []
+    },
+    "vocabulary-request": {
+      "id": "vocabulary-request",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Set "
+        },
+        {
+          "insert": "version",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to "
+        },
+        {
+          "insert": "1",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "2",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". In both versions, "
+        },
+        {
+          "insert": "terms",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " supplies Deepgram hints only. Each entry adds one "
+        },
+        {
+          "insert": "keyterm",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in file order. Parley sends at most 100 terms and stops before their total length exceeds 2,000 characters."
+        }
+      ],
+      "children": []
+    },
+    "h-vocabulary-replace": {
+      "id": "h-vocabulary-replace",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Spelling and Capitalization"
+        }
+      ],
+      "children": []
+    },
+    "vocabulary-result": {
+      "id": "vocabulary-result",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "After any engine returns, each "
+        },
+        {
+          "insert": "replace",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " rule changes "
+        },
+        {
+          "insert": "heardAs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to the exact spelling in "
+        },
+        {
+          "insert": "term",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Only the optional "
+        },
+        {
+          "insert": "recase",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " list sets capitalization for a spelling itself. A lowercase entry stays lowercase even at the start of a sentence. Omit "
+        },
+        {
+          "insert": "recase",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to leave capitalization alone."
+        }
+      ],
+      "children": []
+    },
+    "h-vocabulary-boundaries": {
+      "id": "h-vocabulary-boundaries",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Word Boundaries and Timing"
+        }
+      ],
+      "children": []
+    },
+    "vocabulary-boundaries": {
+      "id": "vocabulary-boundaries",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Parley matches whole words without regard to case and tries the longest spelling first. Unicode combining marks and straight or curly apostrophes keep words together. A term can still match before a possessive "
+        },
+        {
+          "insert": "'s",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "’s",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". For example, "
+        },
+        {
+          "insert": "d comp",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " cannot match inside "
+        },
+        {
+          "insert": "I'd comp",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "vocabulary-times": {
+      "id": "vocabulary-times",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Phrases accept any whitespace and keep surrounding punctuation. A merged word spans the first word’s start through the last word’s end."
         }
       ],
       "children": []

@@ -1,0 +1,19 @@
+[
+  {
+    "units": ["We could, like...", "Actually, wait."],
+    "cut": [2],
+    "expected": "We could... Actually, wait."
+  },
+  {
+    "units": ["Pack the bags for... Based on what?"],
+    "cut": [3],
+    "expected": "Pack the bags... Based on what?"
+  },
+  { "units": ["Stay here, um", "for… then go."], "cut": [2, 3], "expected": "Stay here… Then go." },
+  { "units": ["We left, uh. it rained."], "cut": [2], "expected": "We left. It rained." },
+  { "units": ["All set, um? yes."], "cut": [2], "expected": "All set? Yes." },
+  { "units": ["Run now, um! go!"], "cut": [2], "expected": "Run now! Go!" },
+  { "units": ["Um... start here."], "cut": [0], "expected": "Start here." },
+  { "units": ["Stop here, uh..."], "cut": [2], "expected": "Stop here..." },
+  { "units": ["Already done… um... next."], "cut": [2], "expected": "Already done… Next." }
+]

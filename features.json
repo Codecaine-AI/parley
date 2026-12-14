@@ -90,6 +90,7 @@
       "config": [
         { "key": "dictateKeys", "value": "[\"fn\", \"f20\", \"f18\"] (\"rightOption\" | \"rightControl\" | \"fn\" | \"f13\" … \"f20\")", "does": "The Dictate keys, each starting and stopping a dictation (default: Right Option in Parley, Right Control in Parley Dev). A function key of the list never reaches the front app" },
         { "key": "dictateKey", "value": "\"rightOption\" | \"rightControl\"", "does": "The one Dictate key of older versions: read when dictateKeys is absent, removed when Settings saves the list" },
+        { "key": "dictateWording", "value": "\"clean\" | \"verbatim\"", "does": "Wording in every Parley build: Clean removes fillers locally after Finish (default). Verbatim keeps approved spellings without cleanup" },
         { "key": "dictateMode", "value": "\"tap\" | \"hold\"", "does": "A tap starts and a second tap inserts (default), or hold to talk" }
       ],
       "docs": ["README.md#dictate"]
@@ -533,6 +534,15 @@
       "status": "stable@0.3.6",
       "platforms": ["linux"],
       "docs": ["docs/10-system-design/90-windows"]
+    },
+    {
+      "id": "vocabulary",
+      "group": "agent",
+      "name": "Vocabulary",
+      "says": "Dictate and Annotate use vocabulary.json for Deepgram keyterms and correct spellings after transcription with any engine.",
+      "status": "main",
+      "platforms": ["mac"],
+      "docs": ["docs/10-system-design/35-transcription"]
     },
     {
       "id": "deepgram",
@@ -1012,6 +1022,27 @@
       "platforms": ["linux"],
       "added": "2026-10-19",
       "pr": 24
+    },
+    {
+      "id": "dictate-cleanup",
+      "group": "start",
+      "name": "Clean dictation wording",
+      "says": "Parley removes fillers locally after Finish, then delivers once. Any cleanup failure uses the complete original dictation. Settings offers Clean (default) and Verbatim. Copy original dictation is available for five minutes, until the next take, screen lock or quit.",
+      "status": "main",
+      "platforms": [
+        "mac"
+      ],
+      "note": "English Nova-3 with exact timed alignment. Annotate is unchanged. Missing or corrupt local artifacts disable cleanup. One full-precision CPU session scores the whole take in one isolated worker. Recovery uses its own menu tag so Capture App Shot cannot mask it.",
+      "config": [
+        {
+          "key": "dictateWording",
+          "value": "\"clean\" | \"verbatim\"",
+          "does": "Wording choice in every Parley build. Default Clean."
+        }
+      ],
+      "docs": [
+        "README.md#dictate"
+      ]
     }
   ]
 }

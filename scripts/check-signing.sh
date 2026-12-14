@@ -41,4 +41,10 @@ check() {
 codesign --verify --strict "${APP_DIR}"
 check "${APP_DIR}" "${BUNDLE_ID}"
 check "${APP_DIR}/Contents/MacOS/parley-helper" "${BUNDLE_ID}.helper"
+if [[ -f "${APP_DIR}/Contents/MacOS/parley-cleanup" ]]; then
+  check "${APP_DIR}/Contents/MacOS/parley-cleanup" "${BUNDLE_ID}.cleanup"
+  check "${APP_DIR}/Contents/Frameworks/libonnxruntime.1.32.0.dylib" "${BUNDLE_ID}.cleanup.runtime"
+  codesign --verify --strict "${APP_DIR}/Contents/MacOS/parley-cleanup"
+  codesign --verify --strict "${APP_DIR}/Contents/Frameworks/libonnxruntime.1.32.0.dylib"
+fi
 exit "${status}"
