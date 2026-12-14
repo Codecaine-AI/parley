@@ -40,6 +40,12 @@ fi
 # before the rename (SCRAWL_APP_DIR, SCRAWL_NO_LAUNCH) still work.
 APP_DIR="${PARLEY_APP_DIR:-${SCRAWL_APP_DIR:-${DEFAULT_APP_DIR}}}"
 NO_LAUNCH="${PARLEY_NO_LAUNCH:-${SCRAWL_NO_LAUNCH:-0}}"
+INSTALL_APP_DIR="${APP_DIR}"
+if [[ "${1:-}" == --dev ]]; then
+  # Construct and verify a whole new bundle before moving the existing Dev app.
+  mkdir -p "$(dirname "${INSTALL_APP_DIR}")"
+  APP_DIR="$(mktemp -d "$(dirname "${INSTALL_APP_DIR}")/.parley-dev-stage.XXXXXX")/Parley Dev.app"
+fi
 CONTENTS_DIR="${APP_DIR}/Contents"
 MACOS_DIR="${CONTENTS_DIR}/MacOS"
 RESOURCES_DIR="${CONTENTS_DIR}/Resources"
@@ -65,15 +71,19 @@ if ! security find-identity -p codesigning "${KEYCHAIN}" 2>/dev/null | grep -qi 
 fi
 
 cd "${REPO_DIR}"
-taskpolicy -c utility cargo build -j 3 --offline
+CLEANUP_PIN=""
+if [[ "${1:-}" == --dev ]]; then
+  CLEANUP_PIN="$(python3 scripts/stage-cleanup.py "${CONTENTS_DIR}" "${IDENTITY}" "${KEYCHAIN}")"
+fi
+PARLEY_CLEANUP_MANIFEST_SHA256="${CLEANUP_PIN}" taskpolicy -c utility cargo build -j 3 --offline
 
 mkdir -p "${MACOS_DIR}" "${RESOURCES_DIR}" "${HOME}/bin"
 # Parley ships without Sparkle; drop a framework an older build left behind.
-rm -rf "${FRAMEWORKS_DIR}"
+if [[ "${1:-}" != --dev ]]; then rm -rf "${FRAMEWORKS_DIR}"; fi
 
 rm -f "${MACOS_DIR}/parley" "${MACOS_DIR}/parley-helper"
-cp -f "${REPO_DIR}/target/debug/parley" "${MACOS_DIR}/parley"
-cp -f "${REPO_DIR}/target/debug/parley-helper" "${MACOS_DIR}/parley-helper"
+cp -f "${CARGO_TARGET_DIR:-${REPO_DIR}/target}/debug/parley" "${MACOS_DIR}/parley"
+cp -f "${CARGO_TARGET_DIR:-${REPO_DIR}/target}/debug/parley-helper" "${MACOS_DIR}/parley-helper"
 chmod +x "${MACOS_DIR}/parley" "${MACOS_DIR}/parley-helper"
 
 rm -f "${RESOURCES_DIR}/Scrawl.icns"
@@ -131,7 +141,15 @@ codesign --force --sign "${IDENTITY}" --keychain "${KEYCHAIN}" --identifier "${B
   "${APP_DIR}"
 codesign --verify --strict "${APP_DIR}"
 
+# Launch/CLI links always name the final bundle, never its staging path.
+STAGED_APP_DIR="${APP_DIR}"
+APP_DIR="${INSTALL_APP_DIR}"
+MACOS_DIR="${APP_DIR}/Contents/MacOS"
 if [[ "${NO_LAUNCH}" == "1" ]]; then
+  if [[ "${1:-}" == --dev ]]; then
+    if [[ -e "${APP_DIR}" ]]; then mv "${APP_DIR}" "${APP_DIR}.backup.$(date +%s)"; fi
+    mv "${STAGED_APP_DIR}" "${APP_DIR}"
+  fi
   exit 0
 fi
 
@@ -156,7 +174,7 @@ parley_running() {
 for binary in "${APP_BINARIES[@]}"; do
   pkill -f "${binary}" 2>/dev/null || true
 done
-pkill -f "target/debug/parley" 2>/dev/null || true
+if [[ "${1:-}" != --dev ]]; then pkill -f "target/debug/parley" 2>/dev/null || true; fi
 for _ in {1..40}; do
   parley_running || break
   sleep 0.05
@@ -168,9 +186,13 @@ if parley_running; then
   echo "the old Scrawl, Annotator or Parley is still running; quit it and run this again" >&2
   exit 1
 fi
+if [[ "${1:-}" == --dev ]]; then
+  if [[ -e "${APP_DIR}" ]]; then mv "${APP_DIR}" "${APP_DIR}.backup.$(date +%s)"; fi
+  mv "${STAGED_APP_DIR}" "${APP_DIR}"
+fi
 # The new app is in place, signed and verified, and the old one has quit: remove the old app and
 # the command links that point into it. Only the default install replaces it.
-if [[ "${APP_DIR}" == "${DEFAULT_APP_DIR}" && -d "${OLD_APP_DIR}" ]]; then
+if [[ "${1:-}" != --dev && "${APP_DIR}" == "${DEFAULT_APP_DIR}" && -d "${OLD_APP_DIR}" ]]; then
   for link in "${OLD_CLI_LINKS[@]}"; do
     if [[ -L "${link}" && "$(readlink "${link}")" == "${OLD_APP_DIR}/"* ]]; then
       rm -f "${link}"

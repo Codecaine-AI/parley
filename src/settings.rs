@@ -1009,6 +1009,8 @@ pub struct View {
     pub dictate_keys: DictateKeysView,
     /// Settings › Shortcuts › Dictate: tap or hold (`dictateMode`).
     pub dictate_mode: ChoiceView,
+    pub dictate_wording: String,
+    pub dictate_cleanup_available: bool,
     /// Settings › Shortcuts › Capture: a dictation into the new thread (`captureDictates`).
     pub capture_dictates: bool,
     /// Settings › Shortcuts › Capture: where app shots go (`captureServer`).
@@ -1782,6 +1784,9 @@ impl Panel {
             }
         };
         match (key, value) {
+            ("dictateWording", serde_json::Value::String(wording)) if matches!(wording.as_str(), "clean" | "verbatim") => {
+                write(key, if wording == "clean" { serde_json::Value::Null } else { value.clone() });
+            }
             ("launchAtLogin", serde_json::Value::Bool(on)) => {
                 if let Err(error) = host.set_login_item(*on) {
                     crate::capture::parley_log(format!("Launch at login: {error:#}"));
@@ -1992,6 +1997,8 @@ impl Panel {
                     .collect(),
                 error: None,
             },
+            dictate_wording: if config.dictate_wording.as_deref() == Some("verbatim") { "verbatim" } else { "clean" }.into(),
+            dictate_cleanup_available: Variant::current() == Variant::Dev,
             capture_dictates: config.dictates_after_capture(),
             capture_server: CaptureServerView {
                 value: config.capture_server.clone().unwrap_or_default(),

@@ -98,13 +98,24 @@ fn query(language: &str, terms: &[String]) -> String {
 
 /// Transcribes `wav` with the configured language.
 pub fn transcribe(wav: &Path, language: &str, terms: &[String]) -> Result<TranscriptData, Failure> {
+    transcribe_detailed(wav, language, terms).map(|r| r.0)
+}
+
+pub(super) fn transcribe_detailed(wav: &Path, language: &str, terms: &[String]) -> Result<(TranscriptData, Option<super::Original>), Failure> {
     let key = key().ok_or(Failure::NoKey)?;
-    post(
+    post_detailed(
         &format!("{ENDPOINT}?{}", query(language, terms)),
         &key,
         wav,
         MAX_TIME,
-    )
+    ).map(|(t, mut source)| {
+        if let Some(source) = &mut source {
+            if source.language.is_none() {
+                source.language = crate::hex::language_code(language).filter(|s| s != "auto");
+            }
+        }
+        (t, source)
+    })
 }
 
 /// A curl config value in double quotes.
@@ -112,7 +123,7 @@ fn quoted(value: &str) -> String {
     format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
-fn post(url: &str, key: &str, wav: &Path, max_time: Duration) -> Result<TranscriptData, Failure> {
+fn post_detailed(url: &str, key: &str, wav: &Path, max_time: Duration) -> Result<(TranscriptData, Option<super::Original>), Failure> {
     // The body goes to stdout, then a newline and the HTTP code, so the code is read apart from it.
     let config = format!(
         "url = {}\nheader = {}\nheader = \"Content-Type: audio/wav\"\ndata-binary = {}\n\
@@ -135,11 +146,21 @@ fn post(url: &str, key: &str, wav: &Path, max_time: Duration) -> Result<Transcri
             .map_err(|_| Failure::Curl(None))?;
     }
     let output = child.wait_with_output().map_err(|_| Failure::Curl(None))?;
-    reply(output.status.code(), &output.stdout)
+    reply_detailed(output.status.code(), &output.stdout)
+}
+
+#[cfg(test)]
+fn post(url: &str, key: &str, wav: &Path, max_time: Duration) -> Result<TranscriptData, Failure> {
+    post_detailed(url, key, wav, max_time).map(|r| r.0)
 }
 
 /// What curl's exit code and stdout (body, newline, HTTP code) mean.
+#[cfg(test)]
 fn reply(exit: Option<i32>, stdout: &[u8]) -> Result<TranscriptData, Failure> {
+    reply_detailed(exit, stdout).map(|r| r.0)
+}
+
+fn reply_detailed(exit: Option<i32>, stdout: &[u8]) -> Result<(TranscriptData, Option<super::Original>), Failure> {
     match exit {
         Some(0) => {}
         Some(CURL_TIMEOUT) => return Err(Failure::Timeout),
@@ -158,7 +179,7 @@ fn reply(exit: Option<i32>, stdout: &[u8]) -> Result<TranscriptData, Failure> {
         return Err(Failure::Status(code));
     }
     let response: Response = serde_json::from_slice(body).map_err(|_| Failure::BadReply)?;
-    transcript(response)
+    transcript_detailed(response)
 }
 
 #[derive(Deserialize)]
@@ -176,6 +197,8 @@ struct Results {
 
 #[derive(Deserialize)]
 struct Channel {
+    #[serde(default)]
+    detected_language: Option<serde_json::Value>,
     #[serde(default)]
     alternatives: Vec<Alternative>,
 }
@@ -208,16 +231,26 @@ fn ms(seconds: f64) -> u64 {
     (seconds.max(0.0) * 1_000.0).round() as u64
 }
 
+#[cfg(test)]
 fn transcript(response: Response) -> Result<TranscriptData, Failure> {
+    transcript_detailed(response).map(|r| r.0)
+}
+
+fn transcript_detailed(response: Response) -> Result<(TranscriptData, Option<super::Original>), Failure> {
     let Results {
         channels,
         utterances,
     } = response.results;
-    let alternative = channels
-        .into_iter()
-        .next()
-        .and_then(|channel| channel.alternatives.into_iter().next())
-        .ok_or(Failure::Empty)?;
+    let channel = channels.into_iter().next().ok_or(Failure::Empty)?;
+    let alternative = channel.alternatives.into_iter().next().ok_or(Failure::Empty)?;
+    let original = super::Original {
+        text: alternative.transcript.trim().to_owned(),
+        language: channel.detected_language.and_then(|v| v.as_str().map(str::to_owned)),
+        words: alternative.words.iter().map(|w| super::SourceWord {
+            text: w.punctuated_word.as_ref().unwrap_or(&w.word).clone(),
+            start: w.start, end: w.end,
+        }).collect(),
+    };
     let text = alternative.transcript.trim().to_owned();
     let words: Vec<WordTiming> = alternative
         .words
@@ -249,7 +282,7 @@ fn transcript(response: Response) -> Result<TranscriptData, Failure> {
         });
     }
     segments.sort_by_key(|s| s.t0);
-    Ok(TranscriptData {
+    Ok((TranscriptData {
         source: format!("deepgram:{MODEL}"),
         model: Some(MODEL.into()),
         text,
@@ -258,7 +291,7 @@ fn transcript(response: Response) -> Result<TranscriptData, Failure> {
         estimated: false,
         missing: None,
         fallback: None,
-    })
+    }, Some(original)))
 }
 
 #[cfg(test)]
@@ -496,4 +529,24 @@ mod tests {
         assert_eq!(refused, Err(Failure::Status(402)));
         assert_eq!(slow, Err(Failure::Timeout));
     }
+    #[test]
+    fn dictate_keeps_source_seconds_without_changing_the_existing_transcript() {
+        let response: Response = serde_json::from_str(FIXTURE).unwrap();
+        let baseline = transcript(response).unwrap();
+        for language in [serde_json::json!("en"), serde_json::json!(7), serde_json::Value::Null] {
+            let mut value: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
+            value["results"]["channels"][0]["detected_language"] = language;
+            let (actual, original) = transcript_detailed(serde_json::from_value(value).unwrap()).unwrap();
+            assert_eq!(actual, baseline);
+            let original = original.unwrap();
+            assert_eq!(original.words[3].end, 1.4649999);
+            assert_eq!(actual.words[3].t1, 1465);
+        }
+        let mut value: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
+        value["results"]["channels"][0]["alternatives"][0]["words"][0]["start"] = serde_json::json!(-1.0);
+        let (actual, original) = transcript_detailed(serde_json::from_value(value).unwrap()).unwrap();
+        assert_eq!(actual.words[0].t0, 0);
+        assert_eq!(original.unwrap().words[0].start, -1.0);
+    }
+
 }

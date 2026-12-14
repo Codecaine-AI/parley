@@ -490,6 +490,7 @@ enum MenuAction {
     OpenInbox(PathBuf),
     /// Puts a past capture on the clipboard (status menu, Recent Captures).
     CopyRecent(PathBuf),
+    CopyOriginalDictation,
     ExportVideo,
     Settings,
     /// Settings › Shortcuts, from the menu's Dictate item.
@@ -6366,6 +6367,7 @@ pub fn run_app(
                                         "Copy failed"
                                     });
                                 }
+                                MenuAction::CopyOriginalDictation => crate::features::dictate::cleanup::copy_original(),
                                 MenuAction::ExportVideo => start_video_export(),
                                 MenuAction::Settings => {
                                     loop_coord.update(cx, |coord, _| coord.open_settings(None));
@@ -6376,6 +6378,7 @@ pub fn run_app(
                                     });
                                 }
                                 MenuAction::Quit => {
+                                    crate::features::dictate::cleanup::clear_original();
                                     should_quit = true;
                                 }
                             }

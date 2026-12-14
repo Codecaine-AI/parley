@@ -423,6 +423,15 @@ objc2::define_class!(
     unsafe impl NSObjectProtocol for ParleyMenuTarget {}
 
     impl ParleyMenuTarget {
+        #[unsafe(method(copyOriginalDictation:))]
+        fn copy_original_dictation(&self, _sender: &AnyObject) {
+            let _ = self.ivars().sender.try_send(MenuAction::CopyOriginalDictation);
+        }
+        #[unsafe(method(clearOriginalDictation:))]
+        fn clear_original_dictation(&self, _sender: &AnyObject) {
+            crate::features::dictate::cleanup::clear_original();
+        }
+
         #[unsafe(method(toggleCapture:))]
         fn toggle_capture(&self, _sender: &AnyObject) {
             let _ = self.ivars().sender.try_send(MenuAction::ToggleCapture);
@@ -494,6 +503,9 @@ objc2::define_class!(
     unsafe impl NSMenuDelegate for ParleyMenuTarget {
         #[unsafe(method(menuNeedsUpdate:))]
         fn menu_needs_update(&self, menu: &NSMenu) {
+            if let Some(item) = menu.itemWithTag(ORIGINAL_DICTATION_MENU_TAG) {
+                item.setHidden(!crate::features::dictate::cleanup::has_original());
+            }
             rebuild_inbox_menu_items(menu, self);
             rebuild_recent_captures(menu, self);
             // Settings can change any mode's key, so each title is read again.
@@ -513,6 +525,7 @@ objc2::define_class!(
 );
 
 /// Tag on the status menu's inbox rows, so each open can replace them.
+const ORIGINAL_DICTATION_MENU_TAG: isize = 0x5c50;
 const INBOX_MENU_TAG: isize = 0x5c4a;
 /// Tag on **Export Last Capture as Video…**, shown only with `"videoExport": true`.
 const EXPORT_VIDEO_MENU_TAG: isize = 0x5c4e;
@@ -756,6 +769,14 @@ pub(super) fn install_status_bar() -> Option<flume::Receiver<MenuAction>> {
     let mtm = MainThreadMarker::new()?;
     let (sender, receiver) = flume::bounded(16);
     let target = ParleyMenuTarget::new(sender, mtm);
+    // Deliver immediately even while the session is inactive. Never retain raw across lock.
+    unsafe {
+        let center: *mut AnyObject = msg_send![objc2::class!(NSDistributedNotificationCenter), defaultCenter];
+        for name in ["com.apple.screenIsLocked", "com.apple.sessionDidResignActive"] {
+            let name = NSString::from_str(name);
+            let _: () = msg_send![center, addObserver: &*target, selector: sel!(clearOriginalDictation:), name: &*name, object: std::ptr::null::<AnyObject>(), suspensionBehavior: 4usize];
+        }
+    }
     let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str("Parley"));
 
     let add = |title: &str, action: objc2::runtime::Sel| {
@@ -800,6 +821,11 @@ pub(super) fn install_status_bar() -> Option<flume::Receiver<MenuAction>> {
         sel!(openShortcuts:),
         "Press the key in any text field and talk. Click to change the key.",
     );
+    add("Copy original dictation", sel!(copyOriginalDictation:));
+    if let Some(item) = menu.itemAtIndex(menu.numberOfItems() - 1) {
+        item.setTag(ORIGINAL_DICTATION_MENU_TAG);
+        item.setHidden(true);
+    }
     menu.addItem(&NSMenuItem::separatorItem(mtm));
     add("Open Latest Capture", sel!(openLatest:));
     add("History…", sel!(openHistory:));

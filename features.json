@@ -90,6 +90,7 @@
       "config": [
         { "key": "dictateKeys", "value": "[\"fn\", \"f20\", \"f18\"] (\"rightOption\" | \"rightControl\" | \"fn\" | \"f13\" … \"f20\")", "does": "The Dictate keys, each starting and stopping a dictation (default: Right Option in Parley, Right Control in Parley Dev). A function key of the list never reaches the front app" },
         { "key": "dictateKey", "value": "\"rightOption\" | \"rightControl\"", "does": "The one Dictate key of older versions: read when dictateKeys is absent, removed when Settings saves the list" },
+        { "key": "dictateWording", "value": "\"clean\" | \"verbatim\"", "does": "Parley Dev wording: Clean removes fillers locally after Finish (default). Verbatim keeps approved spellings without cleanup" },
         { "key": "dictateMode", "value": "\"tap\" | \"hold\"", "does": "A tap starts and a second tap inserts (default), or hold to talk" }
       ],
       "docs": ["README.md#dictate"]
@@ -1021,6 +1022,27 @@
       "platforms": ["linux"],
       "added": "2026-10-19",
       "pr": 24
+    },
+    {
+      "id": "dictate-cleanup",
+      "group": "start",
+      "name": "Clean dictation wording",
+      "says": "Parley Dev removes fillers locally after Finish, then delivers once. Any cleanup failure uses the complete original dictation. Settings offers Clean (default) and Verbatim. Copy original dictation is available for five minutes, until the next take, screen lock or quit.",
+      "status": "branch:t3/dictation-filler-cleanup",
+      "platforms": [
+        "mac"
+      ],
+      "note": "Parley Dev only. English Nova-3 with exact timed alignment. Annotate is unchanged. Missing or corrupt local artifacts disable cleanup.",
+      "config": [
+        {
+          "key": "dictateWording",
+          "value": "\"clean\" | \"verbatim\"",
+          "does": "Permanent wording choice. Default Clean."
+        }
+      ],
+      "docs": [
+        "README.md#dictate"
+      ]
     }
   ]
 }

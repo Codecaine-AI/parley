@@ -223,6 +223,8 @@ struct SettingsState: Decodable, Equatable {
   ]
   var dictateKeys = SettingsDictateKeys()
   var dictateMode = SettingsChoice.dictateMode
+  var dictateWording = "clean"
+  var dictateCleanupAvailable = false
   var captureDictates = true
   var captureServer = SettingsCaptureServer()
   var draw = SettingsChoice.draw
@@ -1241,6 +1243,17 @@ struct SettingsView: View {
         ShortcutChoiceRow(title: "Press", note: "Tap to start and stop, or hold to talk.", choice: state.dictateMode) {
           model.act("set-dictate-mode", ["mode": $0])
         }
+      }
+      if state.dictateCleanupAvailable {
+        SettingsGroup {
+          SettingsRow(title: "Wording") {
+            SettingsPopup(value: state.dictateWording == "clean" ? "Clean" : "Verbatim",
+              options: [("clean", "Clean", true), ("verbatim", "Verbatim", true)], selected: state.dictateWording) {
+              model.set("dictateWording", $0)
+            }
+          }
+        }
+        SettingsCaption(text: "Clean removes fillers after Finish on this Mac. Verbatim keeps the speech result and approved spellings.")
       }
       SettingsHeader("Annotate")
       SettingsGroup {

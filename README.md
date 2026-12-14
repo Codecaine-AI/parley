@@ -459,6 +459,29 @@ then Processing while the words are made, and a red message when they could not 
   waits for the Hub (see Work trail to the Hub).
 - The key needs Accessibility: the key event tap that sees Esc sees it too.
 
+### Clean wording in Parley Dev
+
+Parley Dev cleans supported English Nova-3 dictations after Finish, using a local
+model. It inserts one final string. A missing model, failed worker, invalid result
+or 250 ms deadline returns the complete original, with approved vocabulary spellings.
+Annotate transcripts do not change. Apple and unaligned transcripts stay verbatim.
+
+Settings → Shortcuts → Wording offers **Clean** (default) and **Verbatim**. After
+a cleaned take, **Copy original dictation** in the menu copies the original from
+memory. It expires after five minutes, at the next take, on screen lock or quit.
+Password fields do not retain recovery text.
+
+Install only with `scripts/install-dev-app.sh`. Its local artifact source is
+`~/.local/share/parley-cleanup/v1/`: `cleanup.onnx`, `tokenizer.json`,
+`libonnxruntime.1.32.0.dylib`, `LICENSE` and `ThirdPartyNotices.txt`. The installer
+checks pinned digests, builds the standalone scorer offline outside this workspace,
+signs it and its runtime, and pins a manifest in the app binary. No weights are
+downloaded by the installer or app. Missing artifacts disable only cleanup.
+
+Run `scripts/verify-cleanup.sh PRIVATE_FIXTURE_DIR APP_CONTENTS [WORKERS]` for
+offline parity and latency checks. The verifier emits counts, indices and times.
+Real fixtures must stay outside Git. No audio or speech API is used.
+
 ## Work trail to the Hub
 
 Parley sends each dictation, each finished annotation and each app shot to the Hub, the

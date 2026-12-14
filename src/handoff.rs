@@ -432,6 +432,9 @@ pub struct Config {
     /// `"hold"` (hold to talk, let go to insert).
     #[serde(default)]
     pub dictate_mode: Option<String>,
+    /// Permanent wording choice. Clean is the default.
+    #[serde(default)]
+    pub dictate_wording: Option<String>,
     /// After a Capture press opens its new thread, start a dictation into the thread's composer
     /// (`capture_dictates`, default on). `false` only opens the thread.
     #[serde(default)]
@@ -770,6 +773,10 @@ impl Config {
     pub fn dictates_after_capture(&self) -> bool {
         self.capture_dictates.unwrap_or(true)
     }
+}
+
+pub fn dictate_wording() -> &'static str {
+    if !cfg!(test) && config().dictate_wording.as_deref() == Some("verbatim") { "verbatim" } else { "clean" }
 }
 
 /// `captureDictates` from the config (`Config::dictates_after_capture`); its default in tests.

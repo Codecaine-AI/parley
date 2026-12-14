@@ -13,6 +13,7 @@
 //! Dictate builds only on `crate::shared` and the bar's pause rule, never on Annotate's or
 //! Capture's modules.
 
+pub mod cleanup;
 pub mod control;
 pub mod insert;
 pub mod queue;
@@ -47,11 +48,13 @@ pub struct Recording {
     pub started_at_ms: u64,
     /// The dictation's own clock, for the pause rule and the bar's timer.
     pub started: Instant,
+    cleanup_generation: u64,
 }
 
 impl Recording {
     /// Opens the microphone on a thread of its own, so the key never waits for it.
     pub fn start() -> std::io::Result<Self> {
+        let cleanup_generation = cleanup::begin();
         let paused = Arc::new(AtomicBool::new(false));
         let stop = Arc::new(AtomicBool::new(false));
         let (worker_paused, worker_stop) = (Arc::clone(&paused), Arc::clone(&stop));
@@ -80,6 +83,7 @@ impl Recording {
                 Ok(stream)
             })?;
         Ok(Self {
+            cleanup_generation,
             paused,
             stop,
             worker,
@@ -201,6 +205,7 @@ enum Put {
 ///   confirm leaves the words on the clipboard.
 ///
 /// Anything not confirmed shows on the bar as failed, and is queued.
+#[cfg(test)]
 pub fn deliver<O: Outside>(
     outside: &O,
     queue_dir: &Path,
@@ -208,7 +213,12 @@ pub fn deliver<O: Outside>(
     started_at_ms: u64,
     duration_ms: u64,
 ) -> Outcome {
-    let text = heard.transcript.text.trim();
+    deliver_prepared(outside, queue_dir, heard, None, started_at_ms, duration_ms)
+}
+
+fn deliver_prepared<O: Outside>(outside: &O, queue_dir: &Path, heard: &Heard,
+    candidate: Option<&cleanup::Candidate>, started_at_ms: u64, duration_ms: u64) -> Outcome {
+    let text = candidate.filter(|c| c.is_current()).map_or(heard.transcript.text.trim(), |c| c.text());
     if text.is_empty() {
         return Outcome::failed(match &heard.transcript.missing {
             Some(missing) => format!("No words: {}", missing.reason.trim_end_matches('.')),
@@ -244,6 +254,9 @@ pub fn deliver<O: Outside>(
         Put::LeftOnClipboard => (Delivery::Clipboard, Some(NOT_CONFIRMED), true),
         Put::Queued => (Delivery::None, Some("Not inserted: kept in the queue"), true),
     };
+    if let Some(candidate) = candidate {
+        cleanup::remember(candidate, heard.transcript.text.trim());
+    }
     let dictation = Dictation {
         id: format!("{started_at_ms:x}{:x}", std::process::id()),
         started_at_ms,
@@ -472,7 +485,8 @@ pub use live::finish_live;
 #[cfg(target_os = "macos")]
 mod live {
     use super::insert::{self, MacPasteboard, Pasteboard};
-    use super::{Outcome, Outside, Recording, deliver, queue};
+    use super::{Outcome, Outside, Recording, queue};
+    use std::time::Instant;
     use crate::shared::speech;
 
     /// The real Mac.
@@ -552,6 +566,7 @@ mod live {
     /// Stops `recording`, transcribes what speech was fed and delivers it. Runs off the main
     /// thread: the transcript can take seconds.
     pub fn finish_live(recording: Recording) -> Outcome {
+        let generation = recording.cleanup_generation;
         let started_at_ms = recording.started_at_ms;
         let stream = match recording.stop() {
             Ok(stream) => stream,
@@ -562,14 +577,16 @@ mod live {
         };
         let duration_ms = stream.len() as u64 / 16;
         let scratch = std::env::temp_dir().join("parley-dictate");
-        let heard = match stream.finish(&scratch, speech::prefers_deepgram()) {
+        let source = match stream.finish_dictation(&scratch, speech::prefers_deepgram()) {
             Ok(heard) => heard,
             Err(error) => {
                 super::parley_log(format!("Dictate: no audio file: {error:#}"));
                 return Outcome::failed("Not transcribed: the audio could not be saved");
             }
         };
-        deliver(&Live, &queue::root(), &heard, started_at_ms, duration_ms)
+        let ready = Instant::now();
+        let (heard, candidate) = super::cleanup::prepare(source, generation, ready);
+        super::deliver_prepared(&Live, &queue::root(), &heard, candidate.as_ref(), started_at_ms, duration_ms)
     }
 }
 
@@ -1080,4 +1097,45 @@ mod tests {
         feed(&mut stream, &[0.3; 320], false);
         assert_eq!(stream.len(), 960);
     }
+    #[test]
+    fn cleanup_pipe_failures_deliver_complete_original_exactly_once() {
+        use cleanup::worker::{Assets, Pool, MODEL};
+        use std::os::unix::fs::PermissionsExt;
+        let root = std::env::temp_dir().join(format!("cleanup-delivery-{}-{}", std::process::id(), unix_ms(SystemTime::now())));
+        std::fs::create_dir_all(&root).unwrap();
+        let raw = "Um try this now";
+        let generation = cleanup::generation();
+        for mode in ["missing-model", "bad-digest", "worker-killed", "delayed", "malformed", "stale", "invalid-scores", "clean"] {
+            let script = root.join(mode);
+            let take = if mode == "stale" { "stale".to_owned() } else { generation.to_string() };
+            let score = if mode == "invalid-scores" { 2 } else { 0 };
+            let reply = serde_json::json!({"version":1,"take":take,"unit":0,"digest":MODEL,"scores":[[score,0],[0,0],[0,0],[0,0]]});
+            let answer = match mode {
+                "worker-killed" => "kill -KILL $$".to_owned(),
+                "delayed" => "read again".to_owned(),
+                "malformed" => "printf '{bad\\n'".to_owned(),
+                _ => format!("printf '%s\\n' '{reply}'"),
+            };
+            let digest = if mode == "bad-digest" { "bad" } else { MODEL };
+            let ready = serde_json::json!({"version":1,"ready":true,"digest":digest});
+            let prefix = if mode == "missing-model" { "test -f \"$2\" || exit 1\n" } else { "" };
+            let code = format!("#!/bin/sh\n{prefix}printf '%s\\n' '{ready}'\nread request\n{answer}\n");
+            std::fs::write(&script, code).unwrap();
+            std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o700)).unwrap();
+            let assets = Assets { worker: script, model: root.join("model"), runtime: root.join("runtime"), tokenizer: root.join("tokenizer") };
+            let pool = Pool::start(&assets, 1, Instant::now()+Duration::from_secs(5));
+            let source = speech::DictateResult { heard: heard(raw, Engine::Deepgram, None), original: Some(speech::Original { text:raw.into(), language:Some("en".into()), words:raw.split_whitespace().enumerate().map(|(i,w)|speech::SourceWord { text:w.into(), start:i as f64*0.2, end:(i+1) as f64*0.2 }).collect() }), vocabulary:Default::default() };
+            let candidate = cleanup::run(&source, pool.as_ref(), generation, Instant::now()+cleanup::BUDGET);
+            assert_eq!(candidate.is_some(), mode == "clean", "{mode}");
+            let fake = Fake::new(text_field("AXTextArea", false));
+            let out = deliver_prepared(&fake, &root.join(mode).with_extension("queue"), &source.heard, candidate.as_ref(), 1, 800);
+            assert!(!out.failed, "{mode}");
+            let expected = if mode == "clean" { "Try this now" } else { raw };
+            assert_eq!(fake.asked(), [format!("write {expected} to 1")], "{mode}");
+            drop(pool);
+        }
+        cleanup::clear_original();
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
 }

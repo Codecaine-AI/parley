@@ -16,15 +16,15 @@ struct File {
     replace: Vec<Replacement>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Replacement {
     heard_as: String,
     term: String,
 }
 
-#[derive(Default)]
-pub(crate) struct Vocabulary {
+#[derive(Clone, Default)]
+pub struct Vocabulary {
     pub(super) terms: Vec<String>,
     rules: Vec<Replacement>,
 }
@@ -82,6 +82,28 @@ impl Vocabulary {
             terms,
             rules: replace,
         })
+    }
+
+    /// Complete protection dictionary, without the request's term/character caps.
+    pub fn protection(&self) -> Vec<String> {
+        self.terms.iter().cloned().chain(self.rules.iter().flat_map(|r|
+            [r.heard_as.clone(), r.term.clone()])).collect()
+    }
+
+    /// Match spelling edits once on the original. Each edit owns whole source indices;
+    /// punctuation around that range remains in its replacement. No matching after cuts.
+    pub fn projection(&self, words: &[String]) -> Option<Vec<(Range<usize>, String)>> {
+        let text = words.join(" ");
+        let mut starts = Vec::new();
+        let mut at = 0;
+        for w in words { starts.push(at); at += w.len() + 1; }
+        self.matches(&text).into_iter().map(|(range, term)| {
+            let first = starts.partition_point(|&i| i <= range.start).checked_sub(1)?;
+            let last = starts.partition_point(|&i| i < range.end).checked_sub(1)?;
+            let before = words.get(first)?.get(..range.start - starts[first])?;
+            let after = words.get(last)?.get(range.end - starts[last]..)?;
+            Some((first..last + 1, format!("{before}{term}{after}")))
+        }).collect()
     }
 
     pub fn apply(&self, transcript: &mut TranscriptData) {
@@ -340,4 +362,16 @@ mod tests {
         }
         std::fs::remove_dir_all(dir).unwrap();
     }
+    #[test]
+    fn cleanup_protects_all_spellings_and_projects_only_original_matches() {
+        let vocabulary = Vocabulary::parse(VALID.as_bytes()).unwrap();
+        assert_eq!(vocabulary.protection().into_iter().collect::<std::collections::BTreeSet<_>>(), ["ZibZap", "Zibo", "zib zap", "zibzap", "zibo", "zib"].map(str::to_owned).into_iter().collect());
+        let original = ["Try", "zib", "zap,", "zibzap."];
+        let map = vocabulary.projection(&original.map(str::to_owned)).unwrap();
+        assert_eq!(map, [(1..3, "ZibZap,".into()), (3..4, "ZibZap.".into())]);
+        // A cut between these words must not create the phrase spelling edit.
+        let separated = ["zib", "um", "zap"].map(str::to_owned);
+        assert_eq!(vocabulary.projection(&separated).unwrap(), [(0..1,"Zibo".into())]);
+    }
+
 }
