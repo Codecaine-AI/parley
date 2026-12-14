@@ -83,7 +83,7 @@ cd "${REPO_DIR}"
 CLEANUP_PIN=""
 if [[ "${1:-}" == --dev ]]; then
   CLEANUP_PIN="$(python3 scripts/stage-cleanup.py "${CONTENTS_DIR}" "${IDENTITY}" "${KEYCHAIN}")"
-  [[ "${CLEANUP_PIN}" =~ ^[0-9a-f]{64}$ ]] || exit 1
+  [[ -z "${CLEANUP_PIN}" || "${CLEANUP_PIN}" =~ ^[0-9a-f]{64}$ ]] || exit 1
   PARLEY_CLEANUP_MANIFEST_SHA256="${CLEANUP_PIN}" taskpolicy -c utility cargo build -j 3 --offline
 else
   taskpolicy -c utility cargo build -j 3 --offline

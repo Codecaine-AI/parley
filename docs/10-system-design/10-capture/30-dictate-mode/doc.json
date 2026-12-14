@@ -661,7 +661,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Each completed take logs one cleanup outcome code, segment count, input word count, cut word count, and elapsed milliseconds. The status line contains no dictated text, vocabulary terms, or scores."
+          "insert": "Each completed take logs one cleanup outcome code, segment count, input word count, cut word count, and elapsed milliseconds. The status line contains no dictated text, vocabulary terms, or scores. If local cleanup assets are missing or corrupt, the Dev installer removes partial cleanup files and installs without cleanup."
         }
       ],
       "children": []

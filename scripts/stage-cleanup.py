@@ -20,7 +20,7 @@ def digest(path):
 def stage():
     contents, identity, keychain = sys.argv[1:]
     contents = Path(contents)
-    source = Path.home() / '.local/share/parley-cleanup/v1'
+    source = Path(os.environ.get('PARLEY_CLEANUP_ASSET_DIR', Path.home() / '.local/share/parley-cleanup/v1'))
     for name, expected in [('cleanup.onnx', MODEL), ('tokenizer.json', TOKENIZER), ('libonnxruntime.1.32.0.dylib', RUNTIME)]:
         if digest(source / name) != expected:
             raise ValueError('artifact')
@@ -60,6 +60,11 @@ if __name__ == '__main__':
     try:
         stage()
     except (OSError, ValueError, subprocess.SubprocessError):
+        # Remove only this stage's cleanup artifacts, including partially copied files.
+        contents = Path(sys.argv[1])
+        shutil.rmtree(contents / 'Resources/Cleanup', ignore_errors=True)
+        for name in ['Frameworks/libonnxruntime.1.32.0.dylib', 'MacOS/parley-cleanup']:
+            (contents / name).unlink(missing_ok=True)
         # No exception/path/body may contain private input. Launch remains available.
         print('Dictate cleanup unavailable; using original dictation', file=sys.stderr)
         sys.exit(0)

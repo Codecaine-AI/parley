@@ -114,7 +114,29 @@ pub(super) fn drag_region_control<E>(control: E) -> E {
 }
 
 /// AppKit opens the menu itself (refreshed in menuNeedsUpdate:).
-pub(super) fn poll_status_bar() {}
+pub(super) fn poll_status_bar() {
+    #[cfg(debug_assertions)]
+    if let Some(root) = dictate_e2e_root() {
+        if std::fs::remove_file(root.join("open-menu")).is_ok() {
+            STATUS_BAR.with(|slot| {
+                if let Some(controller) = slot.borrow().as_ref() {
+                    if let Some(button) = controller._item.button(MainThreadMarker::new().unwrap())
+                    {
+                        unsafe { button.performClick(None) };
+                    }
+                }
+            });
+        }
+    }
+}
+
+#[cfg(debug_assertions)]
+fn dictate_e2e_root() -> Option<PathBuf> {
+    if crate::app_identity::Variant::current() != crate::app_identity::Variant::Dev {
+        return None;
+    }
+    std::env::var_os("PARLEY_DICTATE_E2E").map(PathBuf::from)
+}
 
 /// The traffic lights are native; nothing to draw.
 pub(super) fn caption_buttons() -> Option<AnyElement> {
@@ -505,6 +527,10 @@ objc2::define_class!(
         fn menu_needs_update(&self, menu: &NSMenu) {
             if let Some(item) = menu.itemWithTag(ORIGINAL_DICTATION_MENU_TAG) {
                 item.setHidden(!crate::features::dictate::cleanup::has_original());
+                #[cfg(debug_assertions)]
+                if let Some(root) = dictate_e2e_root() {
+                    let _ = std::fs::write(root.join("menu.json"), if item.isHidden() { "{\"original_visible\":false}" } else { "{\"original_visible\":true}" });
+                }
             }
             rebuild_inbox_menu_items(menu, self);
             rebuild_recent_captures(menu, self);
