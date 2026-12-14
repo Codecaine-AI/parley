@@ -44,7 +44,16 @@ INSTALL_APP_DIR="${APP_DIR}"
 if [[ "${1:-}" == --dev ]]; then
   # Construct and verify a whole new bundle before moving the existing Dev app.
   mkdir -p "$(dirname "${INSTALL_APP_DIR}")"
-  APP_DIR="$(mktemp -d "$(dirname "${INSTALL_APP_DIR}")/.parley-dev-stage.XXXXXX")/Parley Dev.app"
+  STAGE_DIR="$(mktemp -d "$(dirname "${INSTALL_APP_DIR}")/.parley-dev-stage.XXXXXX")"
+  # A failed build/sign never moves the installed app. A failed replacement rolls it back.
+  cleanup_stage() {
+    if [[ -e "${STAGE_DIR}/previous.app" && ! -e "${INSTALL_APP_DIR}" ]]; then
+      mv "${STAGE_DIR}/previous.app" "${INSTALL_APP_DIR}" || return
+    fi
+    rm -rf "${STAGE_DIR}"
+  }
+  trap cleanup_stage EXIT
+  APP_DIR="${STAGE_DIR}/Parley Dev.app"
 fi
 CONTENTS_DIR="${APP_DIR}/Contents"
 MACOS_DIR="${CONTENTS_DIR}/MacOS"
@@ -74,16 +83,21 @@ cd "${REPO_DIR}"
 CLEANUP_PIN=""
 if [[ "${1:-}" == --dev ]]; then
   CLEANUP_PIN="$(python3 scripts/stage-cleanup.py "${CONTENTS_DIR}" "${IDENTITY}" "${KEYCHAIN}")"
+  [[ "${CLEANUP_PIN}" =~ ^[0-9a-f]{64}$ ]] || exit 1
+  PARLEY_CLEANUP_MANIFEST_SHA256="${CLEANUP_PIN}" taskpolicy -c utility cargo build -j 3 --offline
+else
+  taskpolicy -c utility cargo build -j 3 --offline
 fi
-PARLEY_CLEANUP_MANIFEST_SHA256="${CLEANUP_PIN}" taskpolicy -c utility cargo build -j 3 --offline
 
 mkdir -p "${MACOS_DIR}" "${RESOURCES_DIR}" "${HOME}/bin"
 # Parley ships without Sparkle; drop a framework an older build left behind.
 if [[ "${1:-}" != --dev ]]; then rm -rf "${FRAMEWORKS_DIR}"; fi
 
 rm -f "${MACOS_DIR}/parley" "${MACOS_DIR}/parley-helper"
-cp -f "${CARGO_TARGET_DIR:-${REPO_DIR}/target}/debug/parley" "${MACOS_DIR}/parley"
-cp -f "${CARGO_TARGET_DIR:-${REPO_DIR}/target}/debug/parley-helper" "${MACOS_DIR}/parley-helper"
+BUILD_DIR="${REPO_DIR}/target"
+if [[ "${1:-}" == --dev ]]; then BUILD_DIR="${CARGO_TARGET_DIR:-${BUILD_DIR}}"; fi
+cp -f "${BUILD_DIR}/debug/parley" "${MACOS_DIR}/parley"
+cp -f "${BUILD_DIR}/debug/parley-helper" "${MACOS_DIR}/parley-helper"
 chmod +x "${MACOS_DIR}/parley" "${MACOS_DIR}/parley-helper"
 
 rm -f "${RESOURCES_DIR}/Scrawl.icns"
@@ -147,7 +161,7 @@ APP_DIR="${INSTALL_APP_DIR}"
 MACOS_DIR="${APP_DIR}/Contents/MacOS"
 if [[ "${NO_LAUNCH}" == "1" ]]; then
   if [[ "${1:-}" == --dev ]]; then
-    if [[ -e "${APP_DIR}" ]]; then mv "${APP_DIR}" "${APP_DIR}.backup.$(date +%s)"; fi
+    if [[ -e "${APP_DIR}" ]]; then mv "${APP_DIR}" "${STAGE_DIR}/previous.app"; fi
     mv "${STAGED_APP_DIR}" "${APP_DIR}"
   fi
   exit 0
@@ -187,7 +201,7 @@ if parley_running; then
   exit 1
 fi
 if [[ "${1:-}" == --dev ]]; then
-  if [[ -e "${APP_DIR}" ]]; then mv "${APP_DIR}" "${APP_DIR}.backup.$(date +%s)"; fi
+  if [[ -e "${APP_DIR}" ]]; then mv "${APP_DIR}" "${STAGE_DIR}/previous.app"; fi
   mv "${STAGED_APP_DIR}" "${APP_DIR}"
 fi
 # The new app is in place, signed and verified, and the old one has quit: remove the old app and

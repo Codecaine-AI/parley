@@ -14,8 +14,78 @@ use std::{
     time::{Duration, Instant},
 };
 
-// Reserve 10 ms for waking delivery and dropping local bookkeeping.
-pub const BUDGET: Duration = Duration::from_millis(240);
+/// Delivery owns the deadline, based on recorded audio, excluding pauses.
+pub fn budget(duration_ms: u64) -> Duration {
+    Duration::from_millis(150 + 50 * duration_ms.div_ceil(60_000).min(17))
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Raw {
+    Disabled,
+    Engine,
+    Language,
+    Guard,
+    NoModel,
+    Worker,
+    Late,
+    Stale,
+}
+impl Raw {
+    fn code(self) -> &'static str {
+        match self {
+            Self::Disabled => "raw:disabled",
+            Self::Engine => "raw:engine",
+            Self::Language => "raw:language",
+            Self::Guard => "raw:guard",
+            Self::NoModel => "raw:no-model",
+            Self::Worker => "raw:worker",
+            Self::Late => "raw:late",
+            Self::Stale => "raw:stale",
+        }
+    }
+}
+struct Status {
+    segments: usize,
+    words_in: usize,
+}
+impl Status {
+    fn from_source(source: &DictateResult) -> Self {
+        let words: Vec<_> = source
+            .original
+            .as_ref()
+            .map(|o| {
+                o.words
+                    .iter()
+                    .map(|w| core::Word {
+                        text: w.text.clone(),
+                        start: w.start,
+                        end: w.end,
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        Self {
+            segments: core::segment(&words).len(),
+            words_in: source.original.as_ref().map_or_else(
+                || source.heard.transcript.text.split_whitespace().count(),
+                |o| o.words.len(),
+            ),
+        }
+    }
+    fn line(&self, result: &Result<Candidate, Raw>, elapsed: Duration) -> String {
+        let (code, cut) = match result {
+            Ok(c) if c.words_cut > 0 => ("cleaned", c.words_cut),
+            Ok(_) => ("unchanged", 0),
+            Err(reason) => (reason.code(), 0),
+        };
+        format!(
+            "Dictate cleanup: {code} segments={} words_in={} words_cut={cut} cleanup_ms={}",
+            self.segments,
+            self.words_in,
+            elapsed.as_millis()
+        )
+    }
+}
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 static MANAGER: OnceLock<mpsc::SyncSender<Job>> = OnceLock::new();
 enum Job {
@@ -24,13 +94,14 @@ enum Job {
         source: DictateResult,
         generation: u64,
         deadline: Instant,
-        answer: mpsc::SyncSender<Option<Candidate>>,
+        answer: mpsc::SyncSender<Result<Candidate, Raw>>,
     },
 }
 /// Only a complete validated cleanup can construct this delivery candidate.
 pub struct Candidate {
     text: String,
     generation: u64,
+    words_cut: usize,
 }
 impl Candidate {
     pub fn is_current(&self) -> bool {
@@ -104,12 +175,20 @@ fn manager() -> &'static mpsc::SyncSender<Job> {
                                 || Instant::now() >= deadline
                                 || aligned(&source).is_none()
                             {
-                                let _ = answer.try_send(None);
+                                let _ = answer.try_send(Err(
+                                    if generation != GENERATION.load(Ordering::Acquire) {
+                                        Raw::Stale
+                                    } else if Instant::now() >= deadline {
+                                        Raw::Late
+                                    } else {
+                                        Raw::Guard
+                                    },
+                                ));
                                 continue;
                             }
                             let candidate = run(&source, pool.as_ref(), generation, deadline);
                             // Discard all workers after any failure. Never consume an expired reply.
-                            if candidate.is_none() {
+                            if candidate.is_err() {
                                 pool = None;
                             }
                             let _ = answer.try_send(candidate);
@@ -125,30 +204,46 @@ pub(super) fn run(
     pool: Option<&worker::Pool>,
     generation: u64,
     deadline: Instant,
-) -> Option<Candidate> {
+) -> Result<Candidate, Raw> {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         if generation != GENERATION.load(Ordering::Acquire) || Instant::now() >= deadline {
-            return None;
+            return Err(if generation != GENERATION.load(Ordering::Acquire) {
+                Raw::Stale
+            } else {
+                Raw::Late
+            });
         }
-        let pool = pool?;
-        let (words, terms, edits) = aligned(source)?;
-        let (scores, _) =
-            pool.score(worker::requests(&words, &generation.to_string()), deadline)?;
-        let original = source.original.as_ref()?;
+        let pool = pool.ok_or(Raw::NoModel)?;
+        let (words, terms, edits) = aligned(source).ok_or(Raw::Guard)?;
+        let (scores, _) = pool
+            .score(worker::requests(&words, &generation.to_string()), deadline)
+            .ok_or(if Instant::now() >= deadline {
+                Raw::Late
+            } else {
+                Raw::Worker
+            })?;
+        let original = source.original.as_ref().ok_or(Raw::Guard)?;
         let out = core::clean(&original.text, &words, &terms, |r| {
             scores.get(r.unit).cloned()
         });
         if out.fallback {
-            return None;
+            return Err(Raw::Guard);
         }
-        let text = project(&words, &out, &edits)?;
+        let text = project(&words, &out, &edits).ok_or(Raw::Guard)?;
         if Instant::now() >= deadline || generation != GENERATION.load(Ordering::Acquire) {
-            return None;
+            return Err(if generation != GENERATION.load(Ordering::Acquire) {
+                Raw::Stale
+            } else {
+                Raw::Late
+            });
         }
-        Some(Candidate { text, generation })
+        Ok(Candidate {
+            text,
+            generation,
+            words_cut: words.len() - out.kept.len(),
+        })
     }))
-    .ok()
-    .flatten()
+    .unwrap_or(Err(Raw::Worker))
 }
 
 /// Caller retains `source.heard` and raw. A closed channel or panic cannot lose that baseline.
@@ -156,32 +251,54 @@ pub fn prepare(
     source: DictateResult,
     generation: u64,
     ready: Instant,
+    duration_ms: u64,
 ) -> (crate::shared::speech::Heard, Option<Candidate>) {
     let raw = source.heard.clone();
-    if !enabled() {
-        return (raw, None);
-    }
-    let deadline = ready + BUDGET;
-    let (tx, rx) = mpsc::sync_channel(1);
-    if manager()
-        .try_send(Job::Clean {
-            source,
-            generation,
-            deadline,
-            answer: tx,
-        })
-        .is_err()
-    {
-        return (raw, None);
-    }
-    let candidate = rx
-        .recv_timeout(deadline.saturating_duration_since(Instant::now()))
-        .ok()
-        .flatten()
-        .filter(|c| {
-            c.generation == GENERATION.load(Ordering::Acquire) && Instant::now() < deadline
-        });
-    (raw, candidate)
+    let status = Status::from_source(&source);
+    let deadline = ready + budget(duration_ms);
+    let result = (|| {
+        if !enabled() {
+            return Err(Raw::Disabled);
+        }
+        if source.heard.engine != Engine::Deepgram {
+            return Err(Raw::Engine);
+        }
+        if !source
+            .original
+            .as_ref()
+            .and_then(|o| o.language.as_deref())
+            .is_some_and(|l| l == "en" || l.starts_with("en-"))
+        {
+            return Err(Raw::Language);
+        }
+        if aligned(&source).is_none() {
+            return Err(Raw::Guard);
+        }
+        let (tx, rx) = mpsc::sync_channel(1);
+        manager()
+            .try_send(Job::Clean {
+                source,
+                generation,
+                deadline,
+                answer: tx,
+            })
+            .map_err(|_| Raw::Worker)?;
+        let candidate = rx
+            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            .map_err(|e| match e {
+                mpsc::RecvTimeoutError::Timeout => Raw::Late,
+                mpsc::RecvTimeoutError::Disconnected => Raw::Worker,
+            })??;
+        if !candidate.is_current() {
+            return Err(Raw::Stale);
+        }
+        if Instant::now() >= deadline {
+            return Err(Raw::Late);
+        }
+        Ok(candidate)
+    })();
+    crate::shared::log::parley_log(status.line(&result, ready.elapsed()));
+    (raw, result.ok())
 }
 
 type Edits = Vec<(std::ops::Range<usize>, String)>;
@@ -265,6 +382,79 @@ pub fn remember(candidate: &Candidate, original: &str) {
 mod tests {
     use super::*;
     use crate::shared::speech::{Heard, Original, SourceWord};
+    #[test]
+    fn privacy_cleanup_status_contains_only_codes_and_counts() {
+        let private = "PrivateTranscriptCanary";
+        let source = DictateResult {
+            heard: Heard {
+                transcript: crate::model::TranscriptData {
+                    text: private.into(),
+                    ..Default::default()
+                },
+                engine: Engine::Apple,
+                fallback: None,
+            },
+            original: Some(Original {
+                text: private.into(),
+                language: Some("en".into()),
+                words: vec![SourceWord {
+                    text: private.into(),
+                    start: 0.,
+                    end: 1.,
+                }],
+            }),
+            vocabulary: Default::default(),
+        };
+        let status = Status::from_source(&source);
+        for (result, code, cut) in [
+            (
+                Ok(Candidate {
+                    text: private.into(),
+                    generation: 0,
+                    words_cut: 1,
+                }),
+                "cleaned",
+                1,
+            ),
+            (
+                Ok(Candidate {
+                    text: private.into(),
+                    generation: 0,
+                    words_cut: 0,
+                }),
+                "unchanged",
+                0,
+            ),
+            (Err(Raw::Worker), "raw:worker", 0),
+        ] {
+            let line = status.line(&result, Duration::from_millis(12));
+            assert_eq!(
+                line,
+                format!(
+                    "Dictate cleanup: {code} segments=1 words_in=1 words_cut={cut} cleanup_ms=12"
+                )
+            );
+            assert!(!line.contains(private));
+        }
+    }
+
+    #[test]
+    fn delivery_budget_scales_from_audio_duration_and_caps() {
+        for (audio_ms, limit_ms) in [
+            (0, 150),
+            (1, 200),
+            (60_000, 200),
+            (60_001, 250),
+            (120_000, 250),
+            (300_000, 400),
+            (600_000, 650),
+            (1_020_000, 1_000),
+            (u64::MAX, 1_000),
+        ] {
+            assert_eq!(budget(audio_ms), Duration::from_millis(limit_ms));
+        }
+    }
+
     #[test]
     fn unsupported_or_unaligned_speech_is_ineligible_before_scoring() {
         let make = || DictateResult {

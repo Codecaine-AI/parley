@@ -29,6 +29,8 @@
         "dm-cleanup-delivery-h",
         "dm-cleanup-budget-p",
         "dm-cleanup-recovery-p",
+        "dm-cleanup-status-h",
+        "dm-cleanup-status-p",
         "dm-queue-h",
         "dm-queue-p",
         "dm-queue-ss",
@@ -622,7 +624,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Warm-up has a one-second readiness limit and runs outside microphone and delivery tasks. Finish waits at most 240 ms. An incomplete, invalid, stale, late, or failed result returns the complete original. The scorer receives text and timings, with no environment credentials or network access."
+          "insert": "Warm-up has a one-second readiness limit and runs outside microphone and delivery tasks. Finish allows 150 ms plus 50 ms per started minute of recorded audio, capped at 1,000 ms. An incomplete, invalid, stale, late, or failed result returns the complete original. The scorer receives text and timings, with no environment credentials or network access."
         }
       ],
       "children": []
@@ -634,6 +636,30 @@
       "text": [
         {
           "insert": "Copy original dictation keeps recovery text in memory for five minutes. A new take, screen lock, quit, or password field clears it."
+        }
+      ],
+      "children": []
+    },
+    "dm-cleanup-status-h": {
+      "id": "dm-cleanup-status-h",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Cleanup Status"
+        }
+      ],
+      "children": []
+    },
+    "dm-cleanup-status-p": {
+      "id": "dm-cleanup-status-p",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Each completed take logs one cleanup outcome code, segment count, input word count, cut word count, and elapsed milliseconds. The status line contains no dictated text, vocabulary terms, or scores."
         }
       ],
       "children": []

@@ -585,7 +585,7 @@ mod live {
             }
         };
         let ready = Instant::now();
-        let (heard, candidate) = super::cleanup::prepare(source, generation, ready);
+        let (heard, candidate) = super::cleanup::prepare(source, generation, ready, duration_ms);
         super::deliver_prepared(&Live, &queue::root(), &heard, candidate.as_ref(), started_at_ms, duration_ms)
     }
 }
@@ -1128,7 +1128,7 @@ mod tests {
             let assets = Assets { worker: script, model: root.join("model"), runtime: root.join("runtime"), tokenizer: root.join("tokenizer") };
             let pool = Pool::start(&assets, Instant::now()+Duration::from_secs(5));
             let source = speech::DictateResult { heard: heard(raw, Engine::Deepgram, None), original: Some(speech::Original { text:raw.into(), language:Some("en".into()), words:raw.split_whitespace().enumerate().map(|(i,w)|speech::SourceWord { text:w.into(), start:i as f64*0.2, end:(i+1) as f64*0.2 }).collect() }), vocabulary:Default::default() };
-            let candidate = cleanup::run(&source, pool.as_ref(), generation, Instant::now()+cleanup::BUDGET);
+            let candidate = cleanup::run(&source, pool.as_ref(), generation, Instant::now()+cleanup::budget(60_000)).ok();
             assert_eq!(candidate.is_some(), mode == "clean", "{mode}");
             let fake = Fake::new(text_field("AXTextArea", false));
             let out = deliver_prepared(&fake, &root.join(mode).with_extension("queue"), &source.heard, candidate.as_ref(), 1, 800);

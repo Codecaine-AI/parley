@@ -137,11 +137,12 @@ fn main() {
     }
     // Joining whole fixture takes preserves their timing and inserts a 0.6s seam gap.
     // Run 30 different joins at each duration; no score or text leaves this process.
-    for seconds in [120., 300.] {
+    for seconds in [60., 120., 300., 600.] {
         let mut times = vec![];
 
         let mut units = vec![];
         let mut fallback = 0;
+        let mut deadline_fallback = 0;
         for run in 0..30 {
             let mut words = vec![];
             let mut at = 0.;
@@ -159,6 +160,8 @@ fn main() {
                 at = words.last().unwrap().end + 0.6;
                 j += 1;
             }
+            // Trim to the requested audio duration so started-minute limits are exact.
+            words.retain(|w| w.end <= seconds);
             let raw = words
                 .iter()
                 .map(|w| w.text.as_str())
@@ -172,10 +175,13 @@ fn main() {
                 .expect("long scoring failed");
             let out = core::clean(&raw, &words, &[], |r| scores.get(r.unit).cloned());
             fallback += usize::from(out.fallback);
-            times.push(start.elapsed().as_secs_f64() * 1000.);
+            let elapsed = start.elapsed().as_secs_f64() * 1000.;
+            let limit_ms = (150. + 50. * (seconds / 60.).ceil()).min(1000.);
+            deadline_fallback += usize::from(out.fallback || elapsed >= limit_ms);
+            times.push(elapsed);
         }
         report(
-            json!({"synthetic_minutes":seconds/60.,"takes":30,"units_min":units.iter().min(),"units_max":units.iter().max(),"fallbacks":fallback,"whole_takes":stats(&mut times)}),
+            json!({"synthetic_minutes":seconds/60.,"takes":30,"limit_ms":(150. + 50. * (seconds / 60.).ceil()).min(1000.),"raw_under_new_limit":deadline_fallback,"units_min":units.iter().min(),"units_max":units.iter().max(),"fallbacks":fallback,"whole_takes":stats(&mut times)}),
         );
     }
 }
