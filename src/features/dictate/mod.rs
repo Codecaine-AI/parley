@@ -1105,11 +1105,14 @@ mod tests {
         std::fs::create_dir_all(&root).unwrap();
         let raw = "Um try this now";
         let generation = cleanup::generation();
-        for mode in ["missing-model", "bad-digest", "worker-killed", "delayed", "malformed", "stale", "invalid-scores", "clean"] {
+        for mode in ["missing-model", "bad-digest", "worker-killed", "delayed", "malformed", "stale", "invalid-scores", "missing-unit", "extra-unit", "bad-backend", "legacy-version", "clean"] {
             let script = root.join(mode);
             let take = if mode == "stale" { "stale".to_owned() } else { generation.to_string() };
             let score = if mode == "invalid-scores" { 2 } else { 0 };
-            let reply = serde_json::json!({"version":1,"take":take,"unit":0,"digest":MODEL,"scores":[[score,0],[0,0],[0,0],[0,0]]});
+            let mut reply = serde_json::json!({"version":2,"take":take,"digest":MODEL,"scores":[[[score,0],[0,0],[0,0],[0,0]]]});
+            if mode == "missing-unit" {reply["scores"]=serde_json::json!([]);}
+            if mode == "extra-unit" {reply["scores"].as_array_mut().unwrap().push(serde_json::json!([[0,0]]));}
+            if mode == "legacy-version" {reply["version"]=serde_json::json!(1);}
             let answer = match mode {
                 "worker-killed" => "kill -KILL $$".to_owned(),
                 "delayed" => "read again".to_owned(),
@@ -1117,13 +1120,13 @@ mod tests {
                 _ => format!("printf '%s\\n' '{reply}'"),
             };
             let digest = if mode == "bad-digest" { "bad" } else { MODEL };
-            let ready = serde_json::json!({"version":1,"ready":true,"digest":digest});
+            let ready = serde_json::json!({"version":2,"ready":true,"backend":if mode=="bad-backend" {"coreml"} else {"cpu-f32"},"digest":digest});
             let prefix = if mode == "missing-model" { "test -f \"$2\" || exit 1\n" } else { "" };
             let code = format!("#!/bin/sh\n{prefix}printf '%s\\n' '{ready}'\nread request\n{answer}\n");
             std::fs::write(&script, code).unwrap();
             std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o700)).unwrap();
             let assets = Assets { worker: script, model: root.join("model"), runtime: root.join("runtime"), tokenizer: root.join("tokenizer") };
-            let pool = Pool::start(&assets, 1, Instant::now()+Duration::from_secs(5));
+            let pool = Pool::start(&assets, Instant::now()+Duration::from_secs(5));
             let source = speech::DictateResult { heard: heard(raw, Engine::Deepgram, None), original: Some(speech::Original { text:raw.into(), language:Some("en".into()), words:raw.split_whitespace().enumerate().map(|(i,w)|speech::SourceWord { text:w.into(), start:i as f64*0.2, end:(i+1) as f64*0.2 }).collect() }), vocabulary:Default::default() };
             let candidate = cleanup::run(&source, pool.as_ref(), generation, Instant::now()+cleanup::BUDGET);
             assert_eq!(candidate.is_some(), mode == "clean", "{mode}");

@@ -1,4 +1,8 @@
-use ort::{session::Session, value::Tensor};
+use ort::{
+    AsPointer,
+    session::Session,
+    value::{DynValue, Tensor},
+};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
@@ -8,7 +12,7 @@ use std::{
 use tokenizers::Tokenizer;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
-const LIMIT: u64 = 65536;
+const LIMIT: u64 = 4 * 1024 * 1024;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -54,13 +58,19 @@ impl Request {
     }
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Take {
+    version: u8,
+    take: String,
+    units: Vec<Request>,
+}
 #[derive(Serialize)]
 struct Reply<'a> {
     version: u8,
     take: &'a str,
-    unit: usize,
     digest: &'a str,
-    scores: Vec<[f64; 2]>,
+    scores: Vec<Vec<[f64; 2]>>,
 }
 struct Chunk {
     ids: Vec<i64>,
@@ -152,19 +162,41 @@ fn chunks(tok: &Tokenizer, r: &Request) -> Result<Vec<Chunk>> {
     chunk.finish(&mut out);
     Ok(out)
 }
-fn score(session: &mut Session, tok: &Tokenizer, r: &Request) -> Result<Vec<[f64; 2]>> {
+fn score(session: &Session, tok: &Tokenizer, r: &Request) -> Result<Vec<[f64; 2]>> {
     let mut scores = vec![];
     for c in chunks(tok, r)? {
         let n = c.positions.len();
-        let outputs = session.run(ort::inputs![
-        "ids"=>Tensor::from_array(([1,c.ids.len()],c.ids))?,
-        "positions"=>Tensor::from_array(([n],c.positions))?,
-        "features"=>Tensor::from_array(([n,14],c.features))?
-        ])?;
-        let (shape, data) = outputs
-            .get("scores")
-            .ok_or("missing output")?
-            .try_extract_tensor::<f32>()?;
+        let ids = Tensor::from_array(([1, c.ids.len()], c.ids))?;
+        let positions = Tensor::from_array(([n], c.positions))?;
+        let features = Tensor::from_array(([n, 14], c.features))?;
+        let names = [c"ids".as_ptr(), c"positions".as_ptr(), c"features".as_ptr()];
+        let inputs = [ids.ptr(), positions.ptr(), features.ptr()];
+        let output_names = [c"scores".as_ptr()];
+        let mut output = std::ptr::null_mut();
+        let inner = session.inner();
+        // CPU only: independent input/output tensors for each Run. No mutable Rust
+        // Session aliases or shared I/O bindings. The frozen CPU graph has no state.
+        // ort's high-level mutable run API also supports other, nonconcurrent EPs;
+        // use the C API here only after explicitly disabling automatic EP selection.
+        unsafe {
+            ort::Error::result_from_status((ort::api().Run)(
+                inner.ptr().cast_mut(),
+                std::ptr::null(),
+                names.as_ptr(),
+                inputs.as_ptr(),
+                3,
+                output_names.as_ptr(),
+                1,
+                &mut output,
+            ))?;
+        }
+        let output = unsafe {
+            DynValue::from_ptr(
+                std::ptr::NonNull::new(output).ok_or("missing output")?,
+                Some(session.allocator()),
+            )
+        };
+        let (shape, data) = output.try_extract_tensor::<f32>()?;
         if **shape != [n as i64, 2] || data.iter().any(|p| !(0.0..=1.).contains(p)) {
             return Err("invalid output".into());
         }
@@ -193,30 +225,63 @@ fn run() -> Result<()> {
     if !runtime.is_absolute() {
         return Err("absolute runtime path required".into());
     }
+    unsafe extern "C" {
+        fn pthread_set_qos_class_self_np(qos: u32, priority: i32) -> i32;
+    }
+    unsafe {
+        pthread_set_qos_class_self_np(0x19, 0); // QOS_CLASS_USER_INITIATED for Finish latency.
+    }
     let env = ort::init_from(runtime)?.build()?;
-    let bytes = std::fs::read(model)?;
-    let digest = format!("{:x}", Sha256::digest(&bytes));
-    let mut session = Session::builder(&env)?
-        .with_intra_threads(1)
+    let mut hash = Sha256::new();
+    let mut file = std::fs::File::open(model)?;
+    let mut buffer = [0u8; 65536];
+    loop {
+        let n = file.read(&mut buffer)?;
+        if n == 0 {
+            break;
+        }
+        hash.update(&buffer[..n]);
+    }
+    let digest = format!("{:x}", hash.finalize());
+    let session = Session::builder(&env)?
+        .with_auto_device(ort::session::builder::AutoDevicePolicy::PreferCPU)
+        .map_err(|_| "cpu")?
+        .with_execution_providers([ort::ep::CPU::default().with_arena_allocator(false).build()])
+        .map_err(|_| "arena")?
+        .with_memory_pattern(false)
+        .map_err(|_| "pattern")?
+        .with_intra_threads(4)
         .map_err(|_| "threads")?
         .with_inter_threads(1)
         .map_err(|_| "threads")?
-        .commit_from_memory(&bytes)?;
-    drop(bytes);
+        .commit_from_file(model)?;
     let mut tok = Tokenizer::from_file(tokenizer)?;
     tok.with_truncation(None)?.with_padding(None);
+    unsafe extern "C" {
+        fn malloc_zone_pressure_relief(zone: *mut std::ffi::c_void, goal: usize) -> usize;
+    }
+    unsafe {
+        malloc_zone_pressure_relief(std::ptr::null_mut(), 0);
+    }
     let mut input = io::stdin().lock();
     let mut output = io::stdout().lock();
     if ready {
         // Compile and execute the CPU graph before announcing readiness.
-        let warm = Request { version:1, take:"warm".into(), unit:0,
-            words:vec!["Please".into(), "continue".into(), "now.".into()], start:0,
-            count:3, offset:0, gaps:vec![0.;3] };
-        let _ = score(&mut session, &tok, &warm)?;
+        let warm = Request {
+            version: 1,
+            take: "warm".into(),
+            unit: 0,
+            words: vec!["Please".into(), "continue".into(), "now.".into()],
+            start: 0,
+            count: 3,
+            offset: 0,
+            gaps: vec![0.; 3],
+        };
+        let _ = score(&session, &tok, &warm)?;
         writeln!(
             output,
             "{}",
-            serde_json::json!({"version":1,"ready":true,"digest":digest})
+            serde_json::json!({"version":2,"ready":true,"backend":"cpu-f32","digest":digest})
         )?;
         output.flush()?;
     }
@@ -228,14 +293,48 @@ fn run() -> Result<()> {
         if line.last() != Some(&b'\n') {
             return Err("invalid framing".into());
         }
-        let r: Request = serde_json::from_slice(&line)?;
-        let scores = score(&mut session, &tok, &r)?;
+        let r: Take = serde_json::from_slice(&line)?;
+        if r.version != 2
+            || r.units.is_empty()
+            || r.units.len() > 20_000
+            || r.units.iter().any(|u| u.take != r.take)
+        {
+            return Err("invalid take".into());
+        }
+        let lanes: usize = 4;
+        let at = std::sync::atomic::AtomicUsize::new(0);
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::scope(|scope| {
+            for _ in 0..lanes.min(r.units.len()) {
+                let tx = tx.clone();
+                let at = &at;
+                let units = &r.units;
+                let session = &session;
+                let tok = &tok;
+                scope.spawn(move || {
+                    loop {
+                        let i = at.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        let Some(req) = units.get(i) else {
+                            break;
+                        };
+                        let _ = tx.send((i, score(session, tok, req)));
+                    }
+                });
+            }
+        });
+        drop(tx);
+        let mut scores = vec![Vec::new(); r.units.len()];
+        for (i, result) in rx {
+            scores[i] = result?;
+        }
+        unsafe {
+            malloc_zone_pressure_relief(std::ptr::null_mut(), 0);
+        }
         serde_json::to_writer(
             &mut output,
             &Reply {
-                version: 1,
+                version: 2,
                 take: &r.take,
-                unit: r.unit,
                 digest: &digest,
                 scores,
             },
@@ -246,12 +345,19 @@ fn run() -> Result<()> {
 }
 fn main() -> std::process::ExitCode {
     // macOS has no parent-death signal. Exit even if inference is stuck when Parley quits.
-    unsafe extern "C" { fn getppid() -> std::ffi::c_int; }
+    unsafe extern "C" {
+        fn getppid() -> std::ffi::c_int;
+    }
     let parent = unsafe { getppid() };
-    std::thread::spawn(move || loop {
-        std::thread::sleep(std::time::Duration::from_millis(500));
-        if unsafe { getppid() } != parent { std::process::exit(0); }
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            if unsafe { getppid() } != parent {
+                std::process::exit(0);
+            }
+        }
     });
+    std::panic::set_hook(Box::new(|_| eprintln!("cleanup scorer failed")));
     if run().is_ok() {
         std::process::ExitCode::SUCCESS
     } else {

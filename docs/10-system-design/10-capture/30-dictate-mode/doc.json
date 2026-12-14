@@ -23,6 +23,12 @@
         "dm-insert-t",
         "dm-insert-l1",
         "dm-insert-l2",
+        "dm-cleanup-h",
+        "dm-cleanup-p",
+        "dm-cleanup-worker-p",
+        "dm-cleanup-delivery-h",
+        "dm-cleanup-budget-p",
+        "dm-cleanup-recovery-p",
         "dm-queue-h",
         "dm-queue-p",
         "dm-queue-ss",
@@ -562,6 +568,76 @@
       ],
       "children": []
     },
+    "dm-cleanup-h": {
+      "id": "dm-cleanup-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Clean Wording In Parley Dev"
+        }
+      ],
+      "children": []
+    },
+    "dm-cleanup-p": {
+      "id": "dm-cleanup-p",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Parley Dev cleans aligned English Nova-3 dictations after Finish. Clean is the default wording setting. Apple Speech, missing language, invalid timings, or mismatched text keep the original."
+        }
+      ],
+      "children": []
+    },
+    "dm-cleanup-worker-p": {
+      "id": "dm-cleanup-worker-p",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "One sandboxed process owns one full-precision CPU session. Four request lanes share its weights and four inference threads. Automatic Core ML selection is disabled. This graph otherwise splits into 54 costly Core ML partitions."
+        }
+      ],
+      "children": []
+    },
+    "dm-cleanup-delivery-h": {
+      "id": "dm-cleanup-delivery-h",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Readiness And Delivery"
+        }
+      ],
+      "children": []
+    },
+    "dm-cleanup-budget-p": {
+      "id": "dm-cleanup-budget-p",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Warm-up has a one-second readiness limit and runs outside microphone and delivery tasks. Finish waits at most 240 ms. An incomplete, invalid, stale, late, or failed result returns the complete original. The scorer receives text and timings, with no environment credentials or network access."
+        }
+      ],
+      "children": []
+    },
+    "dm-cleanup-recovery-p": {
+      "id": "dm-cleanup-recovery-p",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Copy original dictation keeps recovery text in memory for five minutes. A new take, screen lock, quit, or password field clears it."
+        }
+      ],
+      "children": []
+    },
     "dm-queue-h": {
       "id": "dm-queue-h",
       "type": "heading",
@@ -698,28 +774,36 @@
       "props": {
         "entries": [
           {
-            "note": "Microphone recording thread, delivery coordinator, and Live implementation",
-            "path": "src/features/dictate/mod.rs"
+            "path": "src/features/dictate/mod.rs",
+            "note": "Microphone recording thread, delivery coordinator, and Live implementation"
           },
           {
-            "note": "Tap and hold state machine paired with pause::Session",
-            "path": "src/features/dictate/control.rs"
+            "path": "src/features/dictate/control.rs",
+            "note": "Tap and hold state machine paired with pause::Session"
           },
           {
-            "note": "Focused field inspection, Accessibility write, paste routing, and caret verification",
-            "path": "src/features/dictate/insert.rs"
+            "path": "src/features/dictate/insert.rs",
+            "note": "Focused field inspection, Accessibility write, paste routing, and caret verification"
           },
           {
-            "note": "Mode-0600 atomic JSON queue under Application Support/parley/dictations/",
-            "path": "src/features/dictate/queue.rs"
+            "path": "src/features/dictate/queue.rs",
+            "note": "Mode-0600 atomic JSON queue under Application Support/parley/dictations/"
           },
           {
-            "note": "TriggerKey list (Right Option, Right Control, fn, F13 to F20) and event listener",
-            "path": "src/shared/hotkeys/trigger.rs"
+            "path": "src/shared/hotkeys/trigger.rs",
+            "note": "TriggerKey list (Right Option, Right Control, fn, F13 to F20) and event listener"
           },
           {
-            "note": "Right-hand modifier state machine and PressMode (tap or hold)",
-            "path": "src/shared/hotkeys/modifier.rs"
+            "path": "src/shared/hotkeys/modifier.rs",
+            "note": "Right-hand modifier state machine and PressMode (tap or hold)"
+          },
+          {
+            "path": "src/features/dictate/cleanup/",
+            "note": "Alignment, bounded pipes, all-or-nothing cleanup and original recovery"
+          },
+          {
+            "path": "tools/cleanup-scorer/src/main.rs",
+            "note": "Isolated full-precision CPU session and concurrent window scoring"
           }
         ]
       },

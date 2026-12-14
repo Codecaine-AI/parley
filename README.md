@@ -478,9 +478,15 @@ checks pinned digests, builds the standalone scorer offline outside this workspa
 signs it and its runtime, and pins a manifest in the app binary. No weights are
 downloaded by the installer or app. Missing artifacts disable only cleanup.
 
-Run `scripts/verify-cleanup.sh PRIVATE_FIXTURE_DIR APP_CONTENTS [WORKERS]` for
+Run `scripts/verify-cleanup.sh PRIVATE_FIXTURE_DIR APP_CONTENTS` for
 offline parity and latency checks. The verifier emits counts, indices and times.
 Real fixtures must stay outside Git. No audio or speech API is used.
+
+The scorer uses one process and one full-precision CPU session. Four request
+lanes share its weights and its four inference threads. Automatic Core ML
+selection is disabled. Warm-up runs off the microphone and delivery paths,
+with a one-second readiness limit. A take uses one bounded pipe request.
+Any incomplete, invalid or late result discards the whole take's cleanup.
 
 ## Work trail to the Hub
 

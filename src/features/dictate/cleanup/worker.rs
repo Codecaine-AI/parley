@@ -11,8 +11,7 @@ use std::{
 
 pub const MODEL: &str = "1ed54136c9c2208a0fad4dad2ff0024f85cf15d7a79140fefa6c189451d32464";
 pub const TOKENIZER: &str = "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66";
-const LIMIT: u64 = 65536;
-pub const WORKERS: usize = 8;
+const LIMIT: u64 = 4 * 1024 * 1024;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -135,6 +134,7 @@ pub fn requests(words: &[Word], take: &str) -> Vec<Request> {
 struct Ready {
     version: u8,
     ready: bool,
+    backend: String,
     digest: String,
 }
 #[derive(Deserialize)]
@@ -142,9 +142,8 @@ struct Ready {
 struct Reply {
     version: u8,
     take: String,
-    unit: usize,
     digest: String,
-    scores: Vec<[f64; 2]>,
+    scores: Vec<Vec<[f64; 2]>>,
 }
 fn line(reader: &mut impl BufRead) -> Option<Vec<u8>> {
     let mut buf = Vec::new();
@@ -152,8 +151,8 @@ fn line(reader: &mut impl BufRead) -> Option<Vec<u8>> {
     (buf.last() == Some(&b'\n')).then_some(buf)
 }
 struct Work {
-    request: Request,
-    answer: mpsc::Sender<(usize, Option<Vec<[f64; 2]>>, Duration)>,
+    requests: Vec<Request>,
+    answer: mpsc::Sender<(Option<Vec<Vec<[f64; 2]>>>, Duration)>,
 }
 struct Worker {
     child: Option<Child>,
@@ -173,161 +172,141 @@ impl Drop for Worker {
     }
 }
 pub struct Pool {
-    workers: Vec<Worker>,
+    worker: Worker,
 }
 impl Pool {
-    pub fn start(assets: &Assets, count: usize, deadline: Instant) -> Option<Self> {
+    pub fn start(assets: &Assets, deadline: Instant) -> Option<Self> {
         let (ready_tx, ready_rx) = mpsc::channel();
-        let mut pool = Self {
-            workers: Vec::new(),
-        };
-        for _ in 0..count {
-            let mut command = Command::new("/usr/bin/sandbox-exec");
-            command
-                .args(["-p", "(version 1)(allow default)(deny network*)"])
-                .arg(&assets.worker)
-                .arg(&assets.runtime)
-                .arg(&assets.model)
-                .arg(&assets.tokenizer)
-                .arg("--ready")
-                .env_clear()
-                .stdin(Stdio::piped())
-                .stdout(Stdio::piped())
-                .stderr(Stdio::null());
-            // A native crash must not write a core file containing a take.
-            use std::os::unix::process::CommandExt;
-            unsafe {
-                command.pre_exec(|| {
-                    let limit = libc::rlimit {
-                        rlim_cur: 0,
-                        rlim_max: 0,
-                    };
-                    if libc::setrlimit(libc::RLIMIT_CORE, &limit) != 0 {
-                        return Err(std::io::Error::last_os_error());
-                    }
-                    Ok(())
-                });
-            }
-            let mut child = command.spawn().ok()?;
-            let mut stdin = child.stdin.take()?;
-            let mut stdout = BufReader::new(child.stdout.take()?);
-            let (tx, rx) = mpsc::sync_channel::<Work>(1);
-            let ready = ready_tx.clone();
-            pool.workers.push(Worker {
+        let mut command = Command::new("/usr/bin/sandbox-exec");
+        command
+            .args(["-p", "(version 1)(allow default)(deny network*)"])
+            .arg(&assets.worker)
+            .arg(&assets.runtime)
+            .arg(&assets.model)
+            .arg(&assets.tokenizer)
+            .arg("--ready")
+            .env_clear()
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null());
+        // A native crash must not write a core file containing a take.
+        use std::os::unix::process::CommandExt;
+        unsafe {
+            command.pre_exec(|| {
+                let limit = libc::rlimit {
+                    rlim_cur: 0,
+                    rlim_max: 0,
+                };
+                if libc::setrlimit(libc::RLIMIT_CORE, &limit) != 0 {
+                    return Err(std::io::Error::last_os_error());
+                }
+                Ok(())
+            });
+        }
+        let mut child = command.spawn().ok()?;
+        let mut stdin = child.stdin.take()?;
+        let mut stdout = BufReader::new(child.stdout.take()?);
+        let (tx, rx) = mpsc::sync_channel::<Work>(1);
+        let ready = ready_tx;
+        let pool = Self {
+            worker: Worker {
                 child: Some(child),
                 send: tx,
-            });
-            std::thread::Builder::new()
-                .name("cleanup-pipe".into())
-                .spawn(move || {
-                    let valid = line(&mut stdout)
-                        .and_then(|s| serde_json::from_slice::<Ready>(&s).ok())
-                        .is_some_and(|r| r.version == 1 && r.ready && r.digest == MODEL);
-                    let _ = ready.send(valid);
-                    if !valid {
+            },
+        };
+        std::thread::Builder::new()
+            .name("cleanup-pipe".into())
+            .spawn(move || {
+                let valid = line(&mut stdout)
+                    .and_then(|s| serde_json::from_slice::<Ready>(&s).ok())
+                    .is_some_and(|r| {
+                        r.version == 2 && r.ready && r.digest == MODEL && r.backend == "cpu-f32"
+                    });
+                let _ = ready.send(valid);
+                if !valid {
+                    return;
+                }
+                while let Ok(work) = rx.recv() {
+                    let start = Instant::now();
+                    let requests = work.requests;
+                    let take = &requests[0].take;
+                    let result = (|| {
+                        let bytes = serde_json::to_vec(
+                            &serde_json::json!({"version":2,"take":take,"units":requests}),
+                        )
+                        .ok()?;
+                        if bytes.len() + 1 > LIMIT as usize {
+                            return None;
+                        }
+                        stdin.write_all(&bytes).ok()?;
+                        stdin.write_all(b"\n").ok()?;
+                        stdin.flush().ok()?;
+                        let reply: Reply = serde_json::from_slice(&line(&mut stdout)?).ok()?;
+                        if reply.version != 2
+                            || reply.take != *take
+                            || reply.digest != MODEL
+                            || reply.scores.len() != requests.len()
+                            || reply.scores.iter().zip(&requests).any(|(scores, request)| {
+                                scores.len() != request.count
+                                    || scores.iter().flatten().any(|p| !(0.0..=1.0).contains(p))
+                            })
+                        {
+                            return None;
+                        }
+                        Some(
+                            reply
+                                .scores
+                                .into_iter()
+                                .map(|s| {
+                                    s.into_iter()
+                                        .map(|p| [f64::from(p[0] as f32), f64::from(p[1] as f32)])
+                                        .collect()
+                                })
+                                .collect(),
+                        )
+                    })();
+                    let failed = result.is_none();
+                    let _ = work.answer.send((result, start.elapsed()));
+                    if failed {
                         return;
                     }
-                    while let Ok(work) = rx.recv() {
-                        let start = Instant::now();
-                        let r = work.request;
-                        let result = (|| {
-                            let bytes = serde_json::to_vec(&r).ok()?;
-                            if bytes.len() + 1 > LIMIT as usize {
-                                return None;
-                            }
-                            stdin.write_all(&bytes).ok()?;
-                            stdin.write_all(b"\n").ok()?;
-                            stdin.flush().ok()?;
-                            let reply: Reply = serde_json::from_slice(&line(&mut stdout)?).ok()?;
-                            if reply.version != 1
-                                || reply.take != r.take
-                                || reply.unit != r.unit
-                                || reply.digest != MODEL
-                                || reply.scores.len() != r.count
-                                || reply
-                                    .scores
-                                    .iter()
-                                    .flatten()
-                                    .any(|p| !(0.0..=1.0).contains(p))
-                            {
-                                return None;
-                            }
-                            Some(
-                                reply
-                                    .scores
-                                    .into_iter()
-                                    .map(|p| [f64::from(p[0] as f32), f64::from(p[1] as f32)])
-                                    .collect(),
-                            )
-                        })();
-                        let failed = result.is_none();
-                        let _ = work.answer.send((r.unit, result, start.elapsed()));
-                        if failed {
-                            return;
-                        }
-                    }
-                })
-                .ok()?;
-        }
-        for _ in 0..count {
-            if !ready_rx
-                .recv_timeout(deadline.saturating_duration_since(Instant::now()))
-                .ok()?
-            {
-                return None;
-            }
+                }
+            })
+            .ok()?;
+        if !ready_rx
+            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            .ok()?
+        {
+            return None;
         }
         Some(pool)
     }
-    /// Dynamic scheduling: long windows cannot hold a fixed lane's entire tail.
+    /// One take per round trip. The child owns one CPU session and cannot deliver text.
     pub fn score(
         &self,
         requests: Vec<Request>,
         deadline: Instant,
     ) -> Option<(Vec<Vec<[f64; 2]>>, Vec<Duration>)> {
-        let n = requests.len();
-        if n == 0 || self.workers.is_empty() {
+        if requests.is_empty()
+            || requests.len() > 20_000
+            || requests.iter().any(|r| r.take != requests[0].take)
+        {
             return None;
         }
         let (tx, rx) = mpsc::channel();
-        let mut pending = requests.into_iter();
-        let mut assigned = vec![None; self.workers.len()];
-        let mut scores = vec![Vec::new(); n];
-        let mut timings = Vec::with_capacity(n);
-        for (lane, worker) in self.workers.iter().enumerate() {
-            if let Some(request) = pending.next() {
-                assigned[lane] = Some(request.unit);
-                worker
-                    .send
-                    .try_send(Work {
-                        request,
-                        answer: tx.clone(),
-                    })
-                    .ok()?;
-            }
+        self.worker
+            .send
+            .try_send(Work {
+                requests,
+                answer: tx,
+            })
+            .ok()?;
+        let (scores, duration) = rx
+            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            .ok()?;
+        if Instant::now() >= deadline {
+            return None;
         }
-        for _ in 0..n {
-            let (unit, result, duration) = rx
-                .recv_timeout(deadline.saturating_duration_since(Instant::now()))
-                .ok()?;
-            if Instant::now() >= deadline || unit >= n || !scores[unit].is_empty() {
-                return None;
-            }
-            scores[unit] = result?;
-            timings.push(duration);
-            let lane = assigned.iter().position(|&u| u == Some(unit))?;
-            assigned[lane] = None;
-            if let Some(request) = pending.next() {
-                assigned[lane] = Some(request.unit);
-                self.workers[lane]
-                    .send
-                    .try_send(Work {
-                        request,
-                        answer: tx.clone(),
-                    })
-                    .ok()?;
-            }
-        }
-        Some((scores, timings))
+        Some((scores?, vec![duration]))
     }
 }

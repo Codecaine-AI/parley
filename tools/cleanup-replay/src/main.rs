@@ -34,31 +34,33 @@ fn stats(values: &mut [f64]) -> Value {
         values[at.floor() as usize]
             + (values[at.ceil() as usize] - values[at.floor() as usize]) * at.fract()
     };
-    json!({"n":values.len(),"p50_ms":q(0.5),"p95_ms":q(0.95),"max_ms":q(1.0),"within_100ms":values.iter().filter(|&&v|v<=100.).count(),"within_250ms":values.iter().filter(|&&v|v<=250.).count()})
+    json!({"n":values.len(),"p50_ms":q(0.5),"p95_ms":q(0.95),"max_ms":q(1.0),"within_100ms":values.iter().filter(|&&v|v<=100.).count(),"within_240ms":values.iter().filter(|&&v|v<=240.).count(),"within_250ms":values.iter().filter(|&&v|v<=250.).count()})
+}
+fn report(value: Value) {
+    println!("{value}");
+    // The memory sampler acknowledges each phase after observing an idle worker.
+    if std::env::var_os("PARLEY_REPLAY_MEMORY").is_some() {
+        let _ = std::io::stdin().read_line(&mut String::new());
+    }
 }
 fn main() {
     let args: Vec<_> = std::env::args().collect();
     if args.get(1).is_some_and(|s| s == "--check-assets") {
         let valid = worker::Assets::bundled(&PathBuf::from(&args[2]), &args[3]).is_some();
-        println!("{}", json!({"assets_valid":valid}));
+        report(json!({"assets_valid":valid}));
         std::process::exit(if valid { 0 } else { 1 });
     }
     let root = PathBuf::from(&args[1]);
     let contents = PathBuf::from(&args[2]);
     let pin = &args[3];
-    let count: usize = args
-        .get(4)
-        .map(|s| s.parse().unwrap())
-        .unwrap_or(worker::WORKERS);
     let start = Instant::now();
     let assets = worker::Assets::bundled(&contents, pin).expect("artifact validation failed");
     let verified = start.elapsed().as_secs_f64() * 1000.;
     let now = Instant::now();
-    let pool = worker::Pool::start(&assets, count, now + Duration::from_secs(30))
+    let pool = worker::Pool::start(&assets, now + Duration::from_secs(30))
         .expect("worker cold start failed");
-    println!(
-        "{}",
-        json!({"workers":count,"artifact_verification_ms":verified,"cold_start_ms":now.elapsed().as_secs_f64()*1000.})
+    report(
+        json!({"workers":1,"artifact_verification_ms":verified,"cold_start_ms":now.elapsed().as_secs_f64()*1000.}),
     );
     let mut test_takes = vec![];
     for split in ["dev", "assess2"] {
@@ -95,12 +97,21 @@ fn main() {
             let start = Instant::now();
             let requests = worker::requests(&words, &format!("{split}-{idx}"));
             let offsets: Vec<_> = requests.iter().map(|r| r.offset).collect();
-            let (scores, times) = pool
+            let (scores, _) = pool
                 .score(requests, start + Duration::from_secs(10))
                 .expect("scoring failure");
             let out = core::clean(&raw, &words, &terms, |r| scores.get(r.unit).cloned());
             takes.push(start.elapsed().as_secs_f64() * 1000.);
-            segments.extend(times.iter().map(|d| d.as_secs_f64() * 1000.));
+            // Independent single-window round trips, without take queueing.
+            if split == "assess2" {
+                for req in worker::requests(&words, "segment") {
+                    let at = Instant::now();
+                    let _ = pool
+                        .score(vec![req], at + Duration::from_secs(10))
+                        .expect("segment scoring failed");
+                    segments.push(at.elapsed().as_secs_f64() * 1000.);
+                }
+            }
             fallback += usize::from(out.fallback);
             if !out.fallback && out.kept == expected && out.text == expected_text {
                 same += 1;
@@ -120,16 +131,15 @@ fn main() {
                 test_takes.push(words);
             }
         }
-        println!(
-            "{}",
-            json!({"split":split,"takes":rows.len(),"injected_parity":injected,"mac_parity":same,"fallbacks":fallback,"different_take_indices":differences,"threshold_crossings":crossings,"segments":stats(&mut segments),"whole_takes":stats(&mut takes)})
+        report(
+            json!({"split":split,"takes":rows.len(),"injected_parity":injected,"mac_parity":same,"fallbacks":fallback,"different_take_indices":differences,"threshold_crossings":crossings,"segments":if segments.is_empty(){Value::Null}else{stats(&mut segments)},"whole_takes":stats(&mut takes)}),
         );
     }
     // Joining whole fixture takes preserves their timing and inserts a 0.6s seam gap.
     // Run 30 different joins at each duration; no score or text leaves this process.
     for seconds in [120., 300.] {
         let mut times = vec![];
-        let mut unit_times = vec![];
+
         let mut units = vec![];
         let mut fallback = 0;
         for run in 0..30 {
@@ -157,17 +167,15 @@ fn main() {
             let start = Instant::now();
             let req = worker::requests(&words, &format!("long-{run}"));
             units.push(req.len());
-            let (scores, timing) = pool
+            let (scores, _) = pool
                 .score(req, start + Duration::from_secs(10))
                 .expect("long scoring failed");
             let out = core::clean(&raw, &words, &[], |r| scores.get(r.unit).cloned());
             fallback += usize::from(out.fallback);
             times.push(start.elapsed().as_secs_f64() * 1000.);
-            unit_times.extend(timing.iter().map(|d| d.as_secs_f64() * 1000.));
         }
-        println!(
-            "{}",
-            json!({"synthetic_minutes":seconds/60.,"takes":30,"units_min":units.iter().min(),"units_max":units.iter().max(),"fallbacks":fallback,"whole_takes":stats(&mut times),"segments":stats(&mut unit_times)})
+        report(
+            json!({"synthetic_minutes":seconds/60.,"takes":30,"units_min":units.iter().min(),"units_max":units.iter().max(),"fallbacks":fallback,"whole_takes":stats(&mut times)}),
         );
     }
 }

@@ -87,11 +87,7 @@ fn manager() -> &'static mpsc::SyncSender<Job> {
                         Job::Warm => {
                             if pool.is_none() {
                                 pool = assets.as_ref().and_then(|a| {
-                                    worker::Pool::start(
-                                        a,
-                                        worker::WORKERS,
-                                        Instant::now() + Duration::from_secs(10),
-                                    )
+                                    worker::Pool::start(a, Instant::now() + Duration::from_secs(1))
                                 });
                                 if pool.is_none() {
                                     unavailable();
