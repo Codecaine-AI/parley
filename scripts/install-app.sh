@@ -80,11 +80,18 @@ if ! security find-identity -p codesigning "${KEYCHAIN}" 2>/dev/null | grep -qi 
 fi
 
 cd "${REPO_DIR}"
-CLEANUP_PIN="$(python3 scripts/stage-cleanup.py "${CONTENTS_DIR}" "${IDENTITY}" "${KEYCHAIN}" "${BUNDLE_ID}")"
+CLEANUP_STAGE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/parley-cleanup-stage.XXXXXX")"
+if [[ "${1:-}" == --dev ]]; then
+  trap 'rm -rf "${CLEANUP_STAGE_DIR}"; cleanup_stage' EXIT
+else
+  trap 'rm -rf "${CLEANUP_STAGE_DIR}"' EXIT
+fi
+CLEANUP_PIN="$(python3 scripts/stage-cleanup.py "${CLEANUP_STAGE_DIR}" "${IDENTITY}" "${KEYCHAIN}" "${BUNDLE_ID}")"
 [[ -z "${CLEANUP_PIN}" || "${CLEANUP_PIN}" =~ ^[0-9a-f]{64}$ ]] || exit 1
 PARLEY_CLEANUP_MANIFEST_SHA256="${CLEANUP_PIN}" taskpolicy -c utility cargo build -j 3 --offline
 
 mkdir -p "${MACOS_DIR}" "${RESOURCES_DIR}" "${HOME}/bin"
+cp -R "${CLEANUP_STAGE_DIR}/." "${CONTENTS_DIR}/"
 # Parley ships without Sparkle. Preserve the cleanup runtime staged above.
 rm -rf "${FRAMEWORKS_DIR}/Sparkle.framework"
 
