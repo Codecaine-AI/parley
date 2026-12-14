@@ -124,3 +124,27 @@ fn cuts_and_dictionary_across_units() {
         assert!(!out.fallback);
     }
 }
+
+#[test]
+fn frozen_seams() {
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("seams.json")).unwrap();
+    for case in cases {
+        let words: Vec<_> = case["units"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|u| u.as_str().unwrap().split_whitespace())
+            .collect();
+        let keys: Vec<_> = words.iter().map(|w| guard::key(w)).collect();
+        let cut: Vec<usize> = serde_json::from_value(case["cut"].clone()).unwrap();
+        let deleted: Vec<_> = (0..words.len()).map(|i| cut.contains(&i)).collect();
+        let (text, kept) = render::render(&words, &keys, &deleted).unwrap();
+        assert_eq!(text, case["expected"]);
+        assert_eq!(
+            kept,
+            (0..words.len())
+                .filter(|i| !cut.contains(i))
+                .collect::<Vec<_>>()
+        );
+    }
+}

@@ -1,7 +1,7 @@
 use super::guard::{hesitation, key};
 
 fn terminal(s: &str) -> bool {
-    s.ends_with(['.', '!', '?'])
+    s.ends_with(['.', '!', '?', '…'])
 }
 fn capitalize(s: &str) -> String {
     let mut chars = s.char_indices();
@@ -48,19 +48,19 @@ pub fn render(words: &[&str], keys: &[String], deleted: &[bool]) -> Option<(Stri
         let mut cap = false;
         if start < i {
             let last = words[i - 1];
-            let mark = last
-                .chars()
-                .next_back()
-                .filter(|_| terminal(last) && !last[..last.len() - 1].ends_with('.'));
+            let mark = ["...", ".", "!", "?", "…"].into_iter().find(|mark| {
+                last.strip_suffix(mark)
+                    .is_some_and(|stem| !stem.ends_with('.'))
+            });
             if let Some(left) = output.last_mut() {
                 let bare = left.trim_end_matches(',');
                 if terminal(bare) {
                     left.truncate(bare.len())
                 }
                 if !terminal(left) {
-                    if let Some(c) = mark {
+                    if let Some(mark) = mark {
                         left.truncate(left.trim_end_matches([',', ';', ':']).len());
-                        left.push(c);
+                        left.push_str(mark);
                     } else if left.ends_with(',') && keys[start..i].iter().all(|s| hesitation(s)) {
                         let comma = clause(words, keys, i, left);
                         left.truncate(left.trim_end_matches(',').len());
@@ -98,7 +98,10 @@ pub fn render(words: &[&str], keys: &[String], deleted: &[bool]) -> Option<(Stri
         if deleted.get(i + 1) != Some(&true) {
             return None;
         }
-        let stem = |s: &str| s.trim_end_matches([',', ';', ':', '.', '!', '?']).len();
+        let stem = |s: &str| {
+            s.trim_end_matches([',', ';', ':', '.', '!', '?', '…'])
+                .len()
+        };
         if w[..stem(w)] != source[..stem(source)] && w[..stem(w)] != allowed[..stem(&allowed)] {
             return None;
         }
