@@ -109,11 +109,22 @@ impl Variant {
         }
     }
 
-    /// The folder name under `~/Library/Logs` and `~/Movies`.
-    pub fn output_folder(self) -> &'static str {
+    pub fn display_name(self) -> &'static str {
         match self {
             Self::Live => "Parley",
             Self::Dev => "Parley Dev",
+        }
+    }
+
+    pub fn output_folder(self) -> &'static str {
+        self.display_name()
+    }
+
+    pub fn status_title(self, detail: &str) -> String {
+        match self {
+            Self::Live => detail.to_owned(),
+            Self::Dev if detail.is_empty() => self.display_name().to_owned(),
+            Self::Dev => format!("{} {detail}", self.display_name()),
         }
     }
 
@@ -245,6 +256,15 @@ fn bundle_id_in_plist(plist: &str) -> Option<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dev_stays_named_while_the_menu_bar_shows_a_count_or_export() {
+        for detail in ["", "2", "Exporting 40%"] {
+            assert_eq!(Variant::Live.status_title(detail), detail);
+            assert_eq!(Variant::Dev.status_title(detail), format!("Parley Dev {detail}").trim());
+        }
+        assert_eq!(Variant::Live.display_name(), "Parley");
+    }
 
     #[test]
     fn only_the_live_bundle_id_is_live() {

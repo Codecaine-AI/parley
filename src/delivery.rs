@@ -198,6 +198,16 @@ pub fn retry_due(captures: &Path, now: u64, forward: Forward) -> Report {
                 continue;
             }
         };
+        // Older Mac dev-site sends had no ingest key. Retire their markers without
+        // posting, while keeping legacy ParleyKit recordings eligible for retry.
+        if pending.key.is_none() && !dir.join("timeline.json").is_file() {
+            if let Err(err) = std::fs::rename(dir.join(PENDING), dir.join(FAILED)) {
+                parley_log(format!("deliver: could not retire {}: {err}", dir.display()));
+            } else {
+                report.given_up += 1;
+            }
+            continue;
+        }
         if pending.next_at > now {
             continue;
         }
@@ -364,11 +374,34 @@ mod tests {
     }
 
     #[test]
+    fn legacy_mac_send_is_retired_but_a_phone_import_still_retries() {
+        let captures = temp_captures();
+        let mac = captures.join("old.parley");
+        let phone = captures.join("phone.parley");
+        for dir in [&mac, &phone] {
+            std::fs::create_dir_all(dir).unwrap();
+            Pending::new("ses_old", "Old", None, "offline", 0)
+                .write(dir)
+                .unwrap();
+        }
+        std::fs::write(phone.join("timeline.json"), r#"{"session":"ses_old"}"#).unwrap();
+        let report = retry_due(&captures, 15_000, |dir, _| {
+            assert!(dir.ends_with("phone.parley"));
+            Ok(())
+        });
+        assert_eq!(report.given_up, 1);
+        assert_eq!(report.sent.len(), 1);
+        assert!(mac.join(FAILED).is_file());
+        assert!(!mac.join(PENDING).exists());
+        std::fs::remove_dir_all(captures).unwrap();
+    }
+
+    #[test]
     fn gives_up_after_a_day() {
         let captures = temp_captures();
         let bundle = captures.join("parley-2-b.parley");
         std::fs::create_dir_all(&bundle).unwrap();
-        let mut pending = Pending::new("ses_x", "X", None, "offline", 0);
+        let mut pending = Pending::new("ses_x", "X", Some("k"), "offline", 0);
         pending.next_at = GIVE_UP_AFTER_MS;
         pending.write(&bundle).unwrap();
         let report = retry_due(&captures, GIVE_UP_AFTER_MS, down);

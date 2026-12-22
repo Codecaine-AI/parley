@@ -1128,7 +1128,7 @@
                 "insert": "route"
               }
             ],
-            "Prints which session a browser tab capture goes to, without sending",
+            "Looks up a URL or browser tab in OpenCode without sending a capture",
             [
               {
                 "attributes": {
@@ -1317,7 +1317,7 @@
       },
       "text": [
         {
-          "insert": "Without "
+          "insert": "Use "
         },
         {
           "insert": "--session",
@@ -1326,7 +1326,25 @@
           }
         },
         {
-          "insert": ", an iPhone recording goes to the session it was addressed to, and a Mac capture of a dev site goes to the session it was routed to."
+          "insert": " to name the OpenCode session or "
+        },
+        {
+          "insert": "--clipboard",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to copy the summary. Without either flag, "
+        },
+        {
+          "insert": "send",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " checks the imported timeline first, then an older bundle’s saved destination."
         }
       ],
       "children": []
@@ -1339,7 +1357,25 @@
       },
       "text": [
         {
-          "insert": "Any other capture goes to the most recent active session."
+          "insert": "Without a destination, "
+        },
+        {
+          "insert": "send",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " checks for a root session whose title matches the app. It then tries "
+        },
+        {
+          "insert": "$OPENCODE_SESSION_ID",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", followed by the newest open root session."
         }
       ],
       "children": []
@@ -1352,13 +1388,7 @@
       },
       "text": [
         {
-          "insert": "--reroute",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is needed to send an iPhone recording to a "
+          "insert": "Changing a recorded destination requires "
         },
         {
           "insert": "--session",
@@ -1367,7 +1397,16 @@
           }
         },
         {
-          "insert": " other than its recorded one. "
+          "insert": " and "
+        },
+        {
+          "insert": "--reroute",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". "
         },
         {
           "insert": "Safety and Recovery",

@@ -117,7 +117,7 @@
                     "text": "Copy `summary.md` to the clipboard"
                   },
                   {
-                    "text": "When a destination is found, send the capture to its OpenCode session"
+                    "text": "Paste with `⌘V` or use `parley send` to post the bundle to OpenCode"
                   },
                   {
                     "text": "Send the finished bundle to the Hub work trail when configured"
@@ -470,7 +470,7 @@
           }
         },
         {
-          "insert": ": which OpenCode session gets a capture, and how the clipboard paste and Copy image work."
+          "insert": " covers the clipboard, manual OpenCode commands, and retries for iPhone uploads."
         }
       ],
       "children": []

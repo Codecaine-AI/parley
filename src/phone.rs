@@ -1328,7 +1328,7 @@ fn serve_http(port: u16, config: IngestConfig) -> Result<()> {
     if config.route_opencode {
         crate::delivery::spawn_retries(config.captures_dir(), config.hooks.forward, mark_sent);
     }
-    let connections = crate::ingest_http::Connections::default();
+    let connections = &HTTP_CONNECTIONS;
     for stream in listener.incoming().flatten() {
         let Some(permit) = connections.acquire() else {
             drop(stream);
@@ -1366,6 +1366,15 @@ fn spawn_usb_poller(config: IngestConfig) {
                 }
             }
         });
+}
+
+static HTTP_CONNECTIONS: std::sync::LazyLock<crate::ingest_http::Connections> =
+    std::sync::LazyLock::new(Default::default);
+
+/// A Dev idle timeout must not interrupt an upload or a USB bundle build.
+pub fn ingest_busy() -> bool {
+    HTTP_CONNECTIONS.active()
+        || ingested().values().any(|state| matches!(state, IngestState::Processing))
 }
 
 /// Where a recording is in its ingest.

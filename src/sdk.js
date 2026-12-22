@@ -1,7 +1,7 @@
 // Parley dev SDK, served by the Parley app at http://127.0.0.1:47777/sdk.js.
 // <script src="http://127.0.0.1:47777/sdk.js" data-session="ses_…"></script>
 // or data-directory="/abs/project" to use that project's newest OpenCode session.
-// Registers this tab with Parley while it's open, so a Mac capture of it is sent to that
+// Registers this tab with Parley while it's open, so `parley route` can find its
 // session. It does nothing outside localhost unless data-token (the ingest token) is set.
 // When Parley asks for it (loopback pages only), it also tells Parley what's under clicks and
 // marks (element, component, source file:line), video seeks, console errors and failed

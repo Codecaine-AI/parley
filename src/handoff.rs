@@ -360,10 +360,6 @@ pub struct Config {
     /// `false` turns Screen-capture auto-crop off; an object overrides its settings.
     #[serde(default)]
     pub autocrop: Option<serde_json::Value>,
-    /// `false` keeps Mac captures of a dev site on the clipboard instead of sending them to the
-    /// site's OpenCode session (`routing`).
-    #[serde(default)]
-    pub auto_send: Option<bool>,
     /// Feature flag: shows **Export Last Capture as Video…** in the menu (default off).
     #[serde(default)]
     pub video_export: Option<bool>,
@@ -504,7 +500,7 @@ pub fn load_config_from(path: &Path) -> Config {
         .unwrap_or_default()
 }
 
-/// The config in `value`. A key whose value doesn't fit (`"autoSend": "maybe"`) is dropped and
+/// The config in `value`. A key whose value doesn't fit (`"videoExport": "maybe"`) is dropped and
 /// logged on its own, so one bad setting never resets the others to their defaults.
 fn config_from_value(value: serde_json::Value) -> Config {
     let serde_json::Value::Object(map) = value else {
@@ -608,11 +604,6 @@ pub fn ensure_ingest_token_in(path: &Path) -> Result<String> {
 
 pub fn ensure_ingest_token() -> Result<String> {
     ensure_ingest_token_in(&default_config_path())
-}
-
-/// Whether Mac captures of a dev site go straight to its session (`autoSend`, default on).
-pub fn auto_send() -> bool {
-    config().auto_send.unwrap_or(true)
 }
 
 /// Whether the menu offers video export (`videoExport`, default off). `parley export` works
@@ -1912,13 +1903,13 @@ mod tests {
             (r#"{}"#, true),
             (r#"{"captureDictates":false}"#, false),
             (r#"{"captureDictates":true}"#, true),
-            (r#"{"captureDictates":"off","autoSend":false}"#, true),
+            (r#"{"captureDictates":"off","videoExport":false}"#, true),
         ] {
             fs::write(&path, text).unwrap();
             assert_eq!(load_config_from(&path).dictates_after_capture(), expected, "{text}");
         }
         // A bad value drops only that key.
-        assert_eq!(load_config_from(&path).auto_send, Some(false));
+        assert_eq!(load_config_from(&path).video_export, Some(false));
         assert!(capture_dictates(), "tests never read the config file");
     }
 
@@ -1926,10 +1917,10 @@ mod tests {
     fn apple_locale_round_trips_and_keeps_other_keys() {
         let fixture = Fixture::new();
         let path = fixture.0.join("config.json");
-        fs::write(&path, br#"{"ingestToken":"abc","autoSend":false}"#).unwrap();
+        fs::write(&path, br#"{"ingestToken":"abc","videoExport":false}"#).unwrap();
         let config = load_config_from(&path);
         assert_eq!(apple_locale_from(&config), None);
-        assert_eq!(config.auto_send, Some(false));
+        assert_eq!(config.video_export, Some(false));
 
         for (value, expected) in [
             ("zh-TW".into(), Some("zh-TW")),
@@ -1941,7 +1932,7 @@ mod tests {
             let config = load_config_from(&path);
             assert_eq!(apple_locale_from(&config).as_deref(), expected);
             assert_eq!(config.ingest_token.as_deref(), Some("abc"));
-            assert_eq!(config.auto_send, Some(false));
+            assert_eq!(config.video_export, Some(false));
         }
         let raw: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
         assert!(raw.get("appleLocale").is_none());
@@ -1951,7 +1942,7 @@ mod tests {
     fn transcriber_preference_round_trips_and_keeps_other_keys() {
         let fixture = Fixture::new();
         let path = fixture.0.join("config.json");
-        fs::write(&path, br#"{"ingestToken":"abc","autoSend":false}"#).unwrap();
+        fs::write(&path, br#"{"ingestToken":"abc","videoExport":false}"#).unwrap();
         let config = load_config_from(&path);
         assert_eq!((&config.transcriber, &config.hex_model), (&None, &None));
         assert_eq!(hex_language_from(&config), "en");
@@ -1963,7 +1954,7 @@ mod tests {
         assert_eq!(config.hex_model.as_deref(), Some("parakeet_v3"));
         assert_eq!(hex_language_from(&config), "nl");
         assert_eq!(config.ingest_token.as_deref(), Some("abc"));
-        assert_eq!(config.auto_send, Some(false));
+        assert_eq!(config.video_export, Some(false));
         {
             use std::os::unix::fs::PermissionsExt;
             let mode = fs::metadata(&path).unwrap().permissions().mode();
@@ -1977,29 +1968,29 @@ mod tests {
         let path = fixture.0.join("config.json");
         fs::write(
             &path,
-            br#"{"transcriber":"command","autoSend":false,"transcribeCommand":"whisper {audio}","transcribeTimeoutSeconds":"soon"}"#,
+            br#"{"transcriber":"command","videoExport":false,"transcribeCommand":"whisper {audio}","transcribeTimeoutSeconds":"soon"}"#,
         )
         .unwrap();
         let config = load_config_from(&path);
         assert_eq!(config.transcriber.as_deref(), Some("command"));
-        assert_eq!(config.auto_send, Some(false));
+        assert_eq!(config.video_export, Some(false));
     }
 
     #[test]
-    fn auto_send_defaults_on_and_the_toggle_keeps_other_keys() {
+    fn legacy_auto_send_is_preserved_as_an_unknown_key() {
         let fixture = Fixture::new();
         let path = fixture.0.join("config.json");
         fs::write(
             &path,
-            br#"{"ingestToken":"abc","retention":{"mediaDays":7}}"#,
+            br#"{"ingestToken":"abc","autoSend":true,"retention":{"mediaDays":7}}"#,
         )
         .unwrap();
-        assert_eq!(load_config_from(&path).auto_send, None);
-        set_config_value_in(&path, "autoSend", serde_json::Value::Bool(false)).unwrap();
+        set_config_value_in(&path, "videoExport", serde_json::Value::Bool(false)).unwrap();
         let config = load_config_from(&path);
-        assert_eq!(config.auto_send, Some(false));
+        assert_eq!(config.video_export, Some(false));
         assert_eq!(config.ingest_token.as_deref(), Some("abc"));
         let raw: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(raw["autoSend"], true);
         assert_eq!(raw["retention"]["mediaDays"], 7);
         {
             use std::os::unix::fs::PermissionsExt;
@@ -2093,7 +2084,6 @@ mod tests {
         assert_eq!(cfg.agent_host.as_deref(), Some("studio"));
         assert_eq!(cfg.video_export, Some(true));
         assert_eq!(cfg.pill_style.as_deref(), Some("glass"));
-        assert_eq!(cfg.auto_send, None);
         assert_eq!(cfg.native_pill, None);
         assert!(cfg.usb_apps.is_empty());
         // Both spellings of one field: one is kept rather than neither.
@@ -2158,9 +2148,8 @@ mod tests {
         // Files written before experiments were removed still load, and their flags count for
         // nothing: the old alias no longer turns app state on.
         let old = config(
-            r#"{"autoSend": false, "appState": true, "experiments": {"place": true, "box-mark": "yes"}}"#,
+            r#"{"appState": true, "experiments": {"place": true, "box-mark": "yes"}}"#,
         );
-        assert_eq!(old.auto_send, Some(false));
         assert!(old.saves_app_state());
         assert!(!config(r#"{"experiments": {"agentContext": true}}"#).saves_app_state());
     }

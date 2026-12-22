@@ -2,8 +2,8 @@
 //!
 //! A project adds `<script src="http://127.0.0.1:47777/sdk.js" data-session="ses_…"></script>`
 //! (or `data-directory`) to its dev build. The script registers the page with the ingest server
-//! and heartbeats while the tab is open; a Mac capture of that tab is then sent to the session
-//! (`routing`). Registrations last `TTL_MS` past the last heartbeat.
+//! and heartbeats while the tab is open; `parley route` can look up its session.
+//! Registrations last `TTL_MS` past the last heartbeat.
 //!
 //! Without the ingest token, only a page on a loopback origin, calling from this Mac, may
 //! register, and only for its own origin. Any other origin must send the token as a bearer.

@@ -78,7 +78,16 @@
       "props": {},
       "text": [
         {
-          "insert": "In the app, every finished Annotate capture goes to the clipboard. A Mac capture of a browser tab can also go to a destination, an OpenCode session on this Mac or on the agent host. This page covers how Parley picks that session, retries delivery, and copies captures. Cabled iPhone and ParleyKit recordings use the same delivery, as "
+          "insert": "Parley copies the summary of each local Annotate recording to the clipboard. Recording a dev site never triggers an OpenCode post. To post a bundle, use "
+        },
+        {
+          "insert": "parley send",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". See "
         },
         {
           "insert": "iPhone and ParleyKit",
@@ -90,7 +99,7 @@
           }
         },
         {
-          "insert": " describes."
+          "insert": " for uploads from paired apps."
         }
       ],
       "children": []
@@ -103,7 +112,7 @@
       },
       "text": [
         {
-          "insert": "Routing Glossary"
+          "insert": "Delivery Terms"
         }
       ],
       "children": []
@@ -114,7 +123,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The routing code and this page give each of these terms one meaning."
+          "insert": "A capture can record an app on screen and name a different session for delivery."
         }
       ],
       "children": []
@@ -147,40 +156,40 @@
           ],
           [
             "Destination",
-            "Where a capture is delivered: an OpenCode session on this Mac or the agent host. The clipboard always gets the capture too, so no destination means clipboard only. Do not call it a target, which is what was recorded."
+            "The OpenCode session that receives a bundle on this Mac or the agent host."
           ],
           [
             "Recorded destination",
             [
               {
-                "insert": "The session a recording carries: a ParleyKit timeline's top-level "
+                "insert": "The top-level "
               },
               {
+                "insert": "session",
                 "attributes": {
                   "code": true
-                },
-                "insert": "session"
+                }
               },
               {
-                "insert": ", or the destination an earlier routing wrote into "
+                "insert": " in a ParleyKit timeline or "
               },
               {
+                "insert": "destination.session",
                 "attributes": {
                   "code": true
-                },
-                "insert": "parley.json"
+                }
               },
               {
-                "insert": "."
+                "insert": " in an older Mac manifest."
               }
             ]
           ],
           [
-            "Ladder",
-            "The dev-site routing rules: the page's registration, else the loopback port's folder and the newest session there."
+            "Route lookup",
+            "A manual check for an OpenCode session that matches a URL. It sends nothing."
           ]
         ],
-        "title": "Routing terms"
+        "title": "Delivery terms"
       },
       "children": []
     },
@@ -203,7 +212,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A Mac recording in Area, Window or Screen mode is routed while its bundle is built. A cabled iPhone capture is not routed this way. The outline follows "
+          "insert": "The Mac app handles Area, Window, Screen, and cabled iPhone recordings in "
         },
         {
           "insert": "src/ui.rs",
@@ -216,7 +225,7 @@
           }
         },
         {
-          "insert": " from the end of the recording to the send."
+          "insert": ". ParleyKit uploads use a separate delivery path."
         }
       ],
       "children": []
@@ -227,107 +236,34 @@
       "props": {
         "steps": [
           {
+            "text": "Complete a Local Recording",
             "steps": [
               {
+                "text": "Build the Bundle",
                 "steps": [
                   {
-                    "kind": "note",
-                    "text": "Routing runs on a thread while the bundle is built"
+                    "text": "Write the keyframes, contact sheet, manifest, and summary"
                   },
                   {
-                    "steps": [
-                      {
-                        "text": "Leave the capture for the clipboard only"
-                      },
-                      {
-                        "text": "Stop routing"
-                      }
-                    ],
-                    "text": "If `autoSend` is `false` or `PARLEY_NO_OPENCODE` is set"
+                    "text": "Copy the summary to the clipboard"
                   },
                   {
-                    "text": "Run the ladder with `routing::route_capture`",
-                    "trace": true
+                    "text": "Show Copied on the completed capsule"
                   }
-                ],
-                "text": "Start Routing"
+                ]
               },
               {
+                "text": "Share the Capture",
                 "steps": [
                   {
-                    "kind": "note",
-                    "text": "Routing never delays this phase"
+                    "text": "For a chat or terminal, paste the summary with `⌘V`"
                   },
                   {
-                    "text": "Build the bundle"
-                  },
-                  {
-                    "text": "Copy the bundle to the clipboard"
-                  },
-                  {
-                    "text": "Show Completed on the island"
+                    "text": "For a direct OpenCode post, run `parley send <bundle> --session <id>`"
                   }
-                ],
-                "text": "Copy the Capture"
-              },
-              {
-                "steps": [
-                  {
-                    "kind": "note",
-                    "text": "`route_arrived` in `ParleyCoordinator` runs this phase"
-                  },
-                  {
-                    "steps": [
-                      {
-                        "text": "Log that the capture stayed on the clipboard"
-                      },
-                      {
-                        "text": "Stop routing"
-                      }
-                    ],
-                    "text": "If ✕ kept the capture first"
-                  },
-                  {
-                    "steps": [
-                      {
-                        "text": "Send at once with `send_completed`"
-                      }
-                    ],
-                    "text": "When the ladder found a session"
-                  },
-                  {
-                    "steps": [
-                      {
-                        "text": "Leave the capture on the clipboard"
-                      }
-                    ],
-                    "text": "When no route came back"
-                  }
-                ],
-                "text": "Act When the Route Arrives"
-              },
-              {
-                "steps": [
-                  {
-                    "text": "Write the destination into `parley.json` and `summary.md`"
-                  },
-                  {
-                    "text": "Queue the bundle into the session with `delivery::deliver`",
-                    "trace": true
-                  },
-                  {
-                    "steps": [
-                      {
-                        "text": "Write `.deliver.json` for the retry loop"
-                      }
-                    ],
-                    "text": "If the queue call fails"
-                  }
-                ],
-                "text": "Send"
+                ]
               }
-            ],
-            "text": "Route a Finished Mac Capture"
+            ]
           }
         ]
       },
@@ -341,16 +277,25 @@
       },
       "text": [
         {
-          "insert": "The log line "
+          "insert": "A "
         },
         {
-          "insert": "finish: copied at … · routed at …",
+          "insert": "parley route",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " shows when the capture was copied and when its route arrived."
+          "insert": " lookup never changes the bundle or selects a session for "
+        },
+        {
+          "insert": "parley send",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -363,43 +308,7 @@
       },
       "text": [
         {
-          "insert": "Turn routing off with Send dev-site captures to OpenCode in Settings › General, or with "
-        },
-        {
-          "insert": "\"autoSend\": false",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in "
-        },
-        {
-          "insert": "config.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". The environment variable "
-        },
-        {
-          "insert": "PARLEY_NO_OPENCODE=1",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " (or legacy "
-        },
-        {
-          "insert": "SCRAWL_NO_OPENCODE=1",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ") also turns it off."
+          "insert": "If you configured the Hub, it still receives completed recordings for the work trail."
         }
       ],
       "children": []
@@ -412,7 +321,7 @@
       },
       "text": [
         {
-          "insert": "Reading the Tab"
+          "insert": "Look Up a Browser Tab"
         }
       ],
       "children": []
@@ -423,25 +332,34 @@
       "props": {},
       "text": [
         {
-          "insert": "Routing starts from the browser tab's URL. "
+          "insert": "Run "
         },
         {
-          "insert": "routing::browser_tab_url",
+          "insert": "parley route",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " reads it with "
+          "insert": " with "
         },
         {
-          "insert": "osascript",
+          "insert": "--url",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " and waits at most 6 s, which covers the one-time Automation prompt."
+          "insert": " or "
+        },
+        {
+          "insert": "--browser",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Both forms check for a matching OpenCode session."
         }
       ],
       "children": []
@@ -454,7 +372,16 @@
       },
       "text": [
         {
-          "insert": "An Area or Screen capture reads the browser in front when the recording ends, else the captured window's browser. A Window capture reads only the captured window's app."
+          "insert": "Use "
+        },
+        {
+          "insert": "--url",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to check a specific address without reading the browser’s front tab."
         }
       ],
       "children": []
@@ -480,7 +407,34 @@
       },
       "text": [
         {
-          "insert": "macOS asks once whether Parley can control the browser. If you decline, captures stay on the clipboard."
+          "insert": "With "
+        },
+        {
+          "insert": "--browser",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "shared::ax::browser::browser_tab_url",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " waits up to 6 seconds for "
+        },
+        {
+          "insert": "osascript",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". If you deny Automation access, the command cannot read the tab."
         }
       ],
       "children": []
@@ -493,13 +447,13 @@
       },
       "text": [
         {
-          "insert": "routing::capture_url",
+          "insert": "routing::route",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " returns the URL as a "
+          "insert": " uses "
         },
         {
           "insert": "privacy::WholeUrl",
@@ -508,7 +462,7 @@
           }
         },
         {
-          "insert": ", held in memory only. Its whole form looks up the "
+          "insert": " to look up the "
         },
         {
           "insert": "/sdk.js",
@@ -517,7 +471,7 @@
           }
         },
         {
-          "insert": " registration."
+          "insert": " registration in memory."
         }
       ],
       "children": [
@@ -533,7 +487,7 @@
       },
       "text": [
         {
-          "insert": "Its clean form, with no query, fragment or login, is all that is kept or printed. "
+          "insert": "The "
         },
         {
           "insert": "privacy::CleanUrl",
@@ -542,7 +496,7 @@
           }
         },
         {
-          "insert": " is the only type that a destination, a registration or a log line holds a URL in."
+          "insert": " in a destination or registration omits the query, fragment, and login."
         }
       ],
       "children": []
@@ -568,7 +522,7 @@
       },
       "text": [
         {
-          "insert": "The Ladder"
+          "insert": "How the Lookup Works"
         }
       ],
       "children": []
@@ -588,17 +542,10 @@
           "insert": " in "
         },
         {
-          "insert": "src/routing.rs",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "src/routing.rs"
-            }
-          }
+          "insert": " in "
         },
         {
-          "insert": " tries two rungs in this order. The "
+          "insert": " checks the registration before it checks the local server. The "
         },
         {
           "insert": "via",
@@ -607,7 +554,7 @@
           }
         },
         {
-          "insert": " field of the destination names the rung that matched."
+          "insert": " field identifies the match."
         }
       ],
       "children": []
@@ -654,16 +601,13 @@
       },
       "text": [
         {
-          "insert": "A "
-        },
-        {
           "insert": "data-session",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " registration goes to that session."
+          "insert": " names the session directly."
         }
       ],
       "children": []
@@ -676,7 +620,7 @@
       },
       "text": [
         {
-          "insert": "A "
+          "insert": "For "
         },
         {
           "insert": "data-directory",
@@ -685,7 +629,7 @@
           }
         },
         {
-          "insert": " registration goes to the newest open root session of that folder's project."
+          "insert": ", the command looks up the newest open root session in that project."
         }
       ],
       "children": []
@@ -742,7 +686,7 @@
       },
       "text": [
         {
-          "insert": "The capture goes to the newest open root session in that project."
+          "insert": "The command looks up the newest open root session in that project."
         }
       ],
       "children": []
@@ -755,7 +699,7 @@
       },
       "text": [
         {
-          "insert": "Otherwise the capture stays on the clipboard, and the log line gives the reason."
+          "insert": "If no session matches, the command prints the reason."
         }
       ],
       "children": []
@@ -766,7 +710,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The rungs share these rules for projects and session reads."
+          "insert": "Both lookups use the same rules for projects and session reads."
         }
       ],
       "children": []
@@ -907,7 +851,7 @@
       },
       "text": [
         {
-          "insert": "All session reads of one capture share "
+          "insert": "All session reads for one lookup share "
         },
         {
           "insert": "SESSIONS_BUDGET",
@@ -916,7 +860,7 @@
           }
         },
         {
-          "insert": " (3 s), counted from the first request. "
+          "insert": " (3 seconds) from the first request. "
         },
         {
           "insert": "handoff::api_get_within",
@@ -925,16 +869,7 @@
           }
         },
         {
-          "insert": " talks HTTP to the local OpenCode V2 server, with a 400 ms connect limit ("
-        },
-        {
-          "insert": "SERVER_CONNECT_TIMEOUT",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ")."
+          "insert": " allows 400 ms to connect to the local OpenCode V2 server."
         }
       ],
       "children": [
@@ -1033,7 +968,16 @@
       "props": {},
       "text": [
         {
-          "insert": "A dev page can name its session with one dev-only script tag. Parley serves "
+          "insert": "A dev page can register a session for "
+        },
+        {
+          "insert": "parley route",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Parley serves "
         },
         {
           "insert": "src/sdk.js",
@@ -1046,7 +990,25 @@
           }
         },
         {
-          "insert": " itself on its ingest port: 47777 for Parley and 47778 for Parley Dev."
+          "insert": " on port "
+        },
+        {
+          "insert": "47777",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for Parley and "
+        },
+        {
+          "insert": "47778",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for Parley Dev."
         }
       ],
       "children": []
@@ -1078,7 +1040,7 @@
           }
         },
         {
-          "insert": " names the session. "
+          "insert": " names a session. Use "
         },
         {
           "insert": "data-directory=\"/abs/path/to/project\"",
@@ -1087,7 +1049,7 @@
           }
         },
         {
-          "insert": " names a project, and its most recently active open root session gets the capture."
+          "insert": " to look up the most recently active open root session in a project."
         }
       ],
       "children": []
@@ -1520,7 +1482,7 @@
           }
         },
         {
-          "insert": ", which an earlier routing wrote."
+          "insert": " from an older Mac capture."
         }
       ],
       "children": []
@@ -1531,16 +1493,22 @@
       "props": {},
       "text": [
         {
-          "insert": "A routed capture keeps its destination in "
-        },
-        {
-          "insert": "parley.json",
+          "insert": "parley import",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " and in the "
+          "insert": " preserves a supplied "
+        },
+        {
+          "insert": "timeline.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in the bundle. Older Mac captures can also show "
         },
         {
           "insert": "<destination>",
@@ -1549,16 +1517,7 @@
           }
         },
         {
-          "insert": " tag of "
-        },
-        {
-          "insert": "summary.md",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", after "
+          "insert": " after "
         },
         {
           "insert": "<bundle>",
@@ -1567,16 +1526,16 @@
           }
         },
         {
-          "insert": ". "
+          "insert": " in "
         },
         {
-          "insert": "routing::record_destination",
+          "insert": "summary.md",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " writes both."
+          "insert": ". New Mac recordings omit that tag."
         }
       ],
       "children": []
@@ -1746,7 +1705,7 @@
       },
       "text": [
         {
-          "insert": "Delivery and Retries"
+          "insert": "ParleyKit Delivery and Retries"
         }
       ],
       "children": []
@@ -1756,6 +1715,9 @@
       "type": "paragraph",
       "props": {},
       "text": [
+        {
+          "insert": "For a ParleyKit upload with a session, "
+        },
         {
           "insert": "delivery::deliver",
           "attributes": {
@@ -1847,7 +1809,16 @@
       },
       "text": [
         {
-          "insert": "If the send fails, deliver writes "
+          "insert": "If the post fails, "
+        },
+        {
+          "insert": "delivery::deliver",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " writes "
         },
         {
           "insert": ".deliver.json",
@@ -1856,7 +1827,16 @@
           }
         },
         {
-          "insert": " into the bundle and reports the capture as queued. The island shows \"Copied · couldn't reach <title>\"."
+          "insert": " and reports the upload as queued. Manual "
+        },
+        {
+          "insert": "parley send",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " calls do not queue retries."
         }
       ],
       "children": []
@@ -1891,7 +1871,7 @@
       },
       "text": [
         {
-          "insert": "After a day of failed tries, the marker is renamed "
+          "insert": "After a day of failed tries, Parley renames the marker to "
         },
         {
           "insert": ".deliver-failed.json",
@@ -1900,16 +1880,16 @@
           }
         },
         {
-          "insert": ". Each try is logged to "
+          "insert": ". It also retires old Mac markers without posting when both the ingest key and "
         },
         {
-          "insert": "parley.log",
+          "insert": "timeline.json",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": "."
+          "insert": " are absent."
         }
       ],
       "children": []
@@ -2096,7 +2076,7 @@
       },
       "text": [
         {
-          "insert": "Pending sends",
+          "insert": "iPhone inbox",
           "attributes": {
             "bold": true
           }
@@ -2115,7 +2095,7 @@
       },
       "text": [
         {
-          "insert": "Copy image is not a delivery. It cancels no pending automatic send, and an iPhone capture stays in the inbox."
+          "insert": "Copy image leaves the iPhone capture in the inbox."
         }
       ],
       "children": []
@@ -2128,7 +2108,7 @@
       },
       "text": [
         {
-          "insert": "✕ cancels a pending automatic send before the route arrives, and the capture stays on the clipboard."
+          "insert": "Closing the completed capsule with ✕ marks its capture as handled. The clipboard keeps its contents."
         }
       ],
       "children": []
@@ -2158,7 +2138,7 @@
           }
         },
         {
-          "insert": " prints where a capture goes and sends nothing. The rows follow the order of the command's flags. "
+          "insert": " prints a match or the reason it found none. "
         },
         {
           "insert": "Command-Line Tool",
@@ -2193,7 +2173,7 @@
                 "insert": "parley route --url <url>"
               }
             ],
-            "The ladder's destination as JSON, or clipboard only with the reason"
+            "The matching session as JSON, or the reason no session matched"
           ],
           [
             [

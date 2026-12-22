@@ -3,7 +3,7 @@
 //! Everything is decided and written here: `~/.config/parley/config.json` keeps its other keys
 //! and its `0600` mode (it holds the ingest token).
 //!
-//! One window for every mode. Panes: General (launch at login, sending dev-site captures, the
+//! One window for every mode. Panes: General (launch at login, lowering playback, the
 //! bar's position), Shortcuts (the keys of all three modes: Dictate's keys and how they are
 //! pressed; Annotate's Record, Draw, Undo stroke and Cancel recording; Capture's chord, the
 //! dictation after a Capture and the server it posts to), Recording (microphone, transcriber,
@@ -933,6 +933,9 @@ mod login {
     pub fn set_login_item(on: bool) -> anyhow::Result<()> {
         use objc2::runtime::Bool;
         use objc2_foundation::NSError;
+        if on && crate::app_identity::Variant::current() == crate::app_identity::Variant::Dev {
+            anyhow::bail!("Parley Dev only runs on demand");
+        }
         let service =
             main_app_service().ok_or_else(|| anyhow::anyhow!("not running from Parley.app"))?;
         let mut error: Option<objc2::rc::Retained<NSError>> = None;
@@ -998,9 +1001,9 @@ pub const SKILL_COMMAND: &str = "bunx skills add Codecaine-AI/parley";
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct View {
+    pub app_name: &'static str,
     pub version: String,
     pub login: LoginView,
-    pub auto_send: bool,
     /// Where the one bar sits: `"bottom"` or `"top"` (`barPosition`).
     pub bar_position: &'static str,
     /// Settings › Shortcuts: Record, Undo stroke and Capture.
@@ -1445,7 +1448,7 @@ fn shortcut_view(
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(tag = "action", rename_all = "kebab-case")]
 pub enum Action {
-    /// A settings control: `launchAtLogin`, `autoSend`, `videoExport`, `lowerPlayback`,
+    /// A settings control: `launchAtLogin`, `videoExport`, `lowerPlayback`,
     /// `liveAudio`, `liveWords`, `appState`, `captureDictates` (bool), `barPosition`
     /// ("bottom"/"top"), `captureServer` (an http or https address, "" for none),
     /// `playbackLevel` (u8), `microphone` ("default" or a device id), `transcriber`
@@ -1795,7 +1798,7 @@ impl Panel {
                 }
             }
             (
-                "autoSend" | "videoExport" | "lowerPlayback" | "liveAudio" | "liveWords"
+                "videoExport" | "lowerPlayback" | "liveAudio" | "liveWords"
                 | "appState" | "captureDictates",
                 serde_json::Value::Bool(on),
             ) => write(key, (*on).into()),
@@ -1964,13 +1967,13 @@ impl Panel {
             Permission::SpeechRecognition,
         ];
         View {
+            app_name: crate::app_identity::Variant::current().display_name(),
             version: env!("CARGO_PKG_VERSION").to_owned(),
             login: LoginView {
                 on: matches!(login, LoginItem::On | LoginItem::NeedsApproval),
                 available: login != LoginItem::Unavailable,
                 needs_approval: login == LoginItem::NeedsApproval,
             },
-            auto_send: config.auto_send.unwrap_or(true),
             bar_position: match config.bar_position_setting() {
                 crate::native::pill::BarPosition::Top => "top",
                 crate::native::pill::BarPosition::Bottom => "bottom",
@@ -2865,6 +2868,25 @@ mod tests {
     }
 
     #[test]
+    fn legacy_auto_send_is_absent_from_settings_and_cannot_be_changed() {
+        let dir = TempDir::new("legacy-send");
+        let mut host = fake(&dir);
+        std::fs::write(&host.path, r#"{"autoSend":true,"lowerPlayback":true}"#).unwrap();
+        let mut panel = Panel::default();
+        let view = serde_json::to_value(panel.view(&host)).unwrap();
+        assert!(view.get("autoSend").is_none());
+        assert_eq!(view["lowerPlayback"], true);
+        panel.on(
+            Action::Set {
+                key: "autoSend".into(),
+                value: false.into(),
+            },
+            &mut host,
+        );
+        assert_eq!(crate::shared::settings::read_config(&host.path)["autoSend"], true);
+    }
+
+    #[test]
     fn toggles_and_popups_write_their_keys() {
         let dir = TempDir::new("set");
         let mut host = fake(&dir);
@@ -2879,7 +2901,6 @@ mod tests {
                 host,
             )
         };
-        assert!(panel.view(&host).auto_send);
         assert!(!panel.view(&host).lower_playback);
         assert_eq!(panel.view(&host).playback_level, 20);
         set(&mut panel, &mut host, "lowerPlayback", true.into());
@@ -2910,7 +2931,6 @@ mod tests {
         assert!(!Panel::default().view(&host).app_state);
         set(&mut panel, &mut host, "appState", true.into());
         assert!(Panel::default().view(&host).app_state);
-        set(&mut panel, &mut host, "autoSend", false.into());
         set(&mut panel, &mut host, "videoExport", true.into());
         set(&mut panel, &mut host, "transcriber", "hex".into());
         assert_eq!(
@@ -2919,7 +2939,7 @@ mod tests {
         );
         set(&mut panel, &mut host, "transcriber", "nonsense".into());
         let view = panel.view(&host);
-        assert!(!view.auto_send && view.video_export);
+        assert!(view.video_export);
         assert_eq!(view.retention.preset, Some("month"));
         assert_eq!(
             view.retention.note,
@@ -3241,9 +3261,9 @@ mod tests {
             }
         );
         assert_eq!(
-            parse(r#"{"action":"set","key":"autoSend","value":true}"#),
+            parse(r#"{"action":"set","key":"lowerPlayback","value":true}"#),
             Action::Set {
-                key: "autoSend".into(),
+                key: "lowerPlayback".into(),
                 value: true.into()
             }
         );
@@ -4303,10 +4323,10 @@ mod tests {
         });
         assert!(!line.contains("secret.example"), "{line}");
         let line = log_line(&Action::Set {
-            key: "autoSend".into(),
+            key: "lowerPlayback".into(),
             value: false.into(),
         });
-        assert!(line.contains("autoSend"));
+        assert!(line.contains("lowerPlayback"));
     }
 
     /// The menu bar and the tour name the three modes with their keys as they are now.

@@ -248,36 +248,11 @@ fn bar_keys(
     }
 }
 
-fn completed_label(inbox_count: usize, note: Option<&str>) -> String {
+fn completed_label(inbox_count: usize) -> String {
     match inbox_count {
-        0 => note.unwrap_or("Copied").to_owned(),
+        0 => "Copied".to_owned(),
         1 => "From iPhone".to_owned(),
         n => format!("{n} from iPhone"),
-    }
-}
-
-fn truncate_title(title: &str, max: usize) -> String {
-    if title.chars().count() > max {
-        format!(
-            "{}…",
-            title.chars().take(max - 1).collect::<String>().trim_end()
-        )
-    } else {
-        title.to_owned()
-    }
-}
-
-/// A session title short enough for the island.
-fn island_title(title: &str) -> String {
-    truncate_title(title, 24)
-}
-
-/// The Completed island's lead once a local capture's send is done.
-fn completed_delivery_note(delivery: &crate::delivery::Delivery, title: &str) -> String {
-    match delivery {
-        crate::delivery::Delivery::Sent { .. } => format!("Sent to {title}"),
-        crate::delivery::Delivery::Queued { .. } => format!("Copied · couldn't reach {title}"),
-        crate::delivery::Delivery::Saved => "Copied".to_owned(),
     }
 }
 
@@ -388,7 +363,6 @@ fn island_content_width(
     clock: &str,
     iphone: bool,
     chips: bool,
-    completed_note: Option<&str>,
 ) -> f32 {
     let divider = 1.0 + 2.0 * DIVIDER_MX;
     let inner = match phase {
@@ -428,7 +402,7 @@ fn island_content_width(
                 + 8.0
                 + measure_text(
                     window,
-                    &completed_label(inbox_count, completed_note),
+                    &completed_label(inbox_count),
                     HUD_TEXT,
                     FontWeight::SEMIBOLD,
                 )
@@ -871,9 +845,6 @@ pub struct ParleyCoordinator {
     iphone: Option<PhoneDevice>,
     /// The bundle the Completed island is showing.
     completed_dir: Option<PathBuf>,
-    /// The Completed island's lead text for a local capture sent to a session ("Sent to …"),
-    /// instead of "Copied".
-    completed_note: Option<String>,
     /// Capture's message while the Completed island shows it instead of a capture
     /// (`Pres::Message`): its text and whether the press failed. Any new phase clears it.
     capture_message: Option<(String, bool)>,
@@ -889,9 +860,6 @@ pub struct ParleyCoordinator {
     /// `sync_tap_inputs` is applying the queue: a call from inside it does nothing, so no input
     /// overtakes one queued before it.
     applying_tap_inputs: bool,
-    /// A local capture copied while its route is still being worked out; ✕ clears it,
-    /// keeping the capture on the clipboard whatever the route says.
-    routing: Option<PathBuf>,
     inbox: crate::inbox::Inbox,
     /// The mode the last recording used; the picker opens on it.
     last_mode: SelectionMode,
@@ -975,14 +943,12 @@ impl ParleyCoordinator {
             selected_keyframe: 0,
             iphone: None,
             completed_dir: None,
-            completed_note: None,
             capture_message: None,
             message_mode: crate::native::pill::BarMode::Capture,
             capture_waiting: CaptureMessages::default(),
             dictate: Default::default(),
             dictation: None,
             applying_tap_inputs: false,
-            routing: None,
             inbox: crate::inbox::Inbox::load_default(),
             last_mode: SelectionMode::load_last_used(),
             open_iphone_when_found: false,
@@ -2153,7 +2119,7 @@ impl ParleyCoordinator {
                 }
             }
             IslandPhase::Completed { inbox_count, .. } => Pres::Completed {
-                label: completed_label(inbox_count, self.completed_note.as_deref()),
+                label: completed_label(inbox_count),
             },
         };
         PillSnapshot {
@@ -2499,7 +2465,6 @@ impl ParleyCoordinator {
         if self.capture_message.is_none()
             && let Some(dir) = self.completed_dir.clone()
         {
-            self.keep_pending_send(&dir);
             self.mark_handled(&dir);
         }
         self.dismiss_island(cx);
@@ -2520,8 +2485,8 @@ impl ParleyCoordinator {
     }
 
     /// The Completed island's Copy image chip: the contact sheet goes on the clipboard as a
-    /// PNG, for an app that takes an image but not a file path. Copying is not a delivery, so
-    /// a pending route still sends and the capture stays in the iPhone inbox.
+    /// PNG, for an app that takes an image but not a file path. Copying leaves the capture
+    /// in the iPhone inbox.
     pub fn copy_completed_image(&mut self, _cx: &mut Context<Self>) {
         let Some(dir) = self.completed_dir.clone() else {
             return;
@@ -2531,81 +2496,6 @@ impl ParleyCoordinator {
                 parley_log(format!("copy image error: {err:#}"));
             }
         });
-    }
-
-    /// Cancels an automatic send of `dir` while its route is worked out.
-    fn keep_pending_send(&mut self, dir: &std::path::Path) {
-        if self.routing.as_deref() == Some(dir) {
-            self.routing = None;
-            parley_log(format!(
-                "routing: kept {} on the clipboard while its route was worked out",
-                dir.display()
-            ));
-        }
-    }
-
-    /// Sends a finished local capture to the session it was routed to, and says how that went
-    /// on the Completed island and in the review window.
-    fn send_completed(
-        &mut self,
-        dir: PathBuf,
-        dest: crate::model::Destination,
-        cx: &mut Context<Self>,
-    ) {
-        let title = island_title(&dest.title);
-        if self.completed_dir.as_deref() == Some(dir.as_path()) {
-            self.completed_note = Some(format!("Sending to {title}…"));
-        }
-        if self
-            .review_bundle
-            .as_ref()
-            .is_some_and(|(shown, _)| *shown == dir)
-        {
-            self.review_status = Some(format!("Sending to {title}…"));
-        }
-        let (sender, receiver) = flume::bounded(1);
-        let send_dir = dir.clone();
-        let spawned = std::thread::Builder::new()
-            .name("parley-send".into())
-            .spawn(move || {
-                if let Err(err) =
-                    crate::handoff::load_bundle(&send_dir).and_then(|(_, mut bundle)| {
-                        crate::routing::record_destination(&send_dir, &mut bundle, dest.clone())
-                    })
-                {
-                    parley_log(format!("routing: couldn't record the destination: {err:#}"));
-                }
-                let _ = sender.send(crate::delivery::deliver(
-                    &send_dir,
-                    &dest.session,
-                    &dest.title,
-                    None,
-                    crate::handoff::send_bundle_to_session,
-                ));
-            });
-        if spawned.is_err() {
-            self.completed_note = None;
-            return;
-        }
-        cx.spawn(async move |entity, cx| {
-            let Ok(delivery) = receiver.recv_async().await else {
-                return;
-            };
-            let _ = entity.update(cx, |coord, cx| {
-                if coord.completed_dir.as_deref() == Some(dir.as_path()) {
-                    coord.completed_note = Some(completed_delivery_note(&delivery, &title));
-                }
-                if coord
-                    .review_bundle
-                    .as_ref()
-                    .is_some_and(|(shown, _)| *shown == dir)
-                {
-                    coord.review_status = Some(delivery.status("Copied to clipboard"));
-                }
-                cx.notify();
-            });
-        })
-        .detach();
     }
 
     /// The UI loop's tick: advances the springs unless a new capsule window awaits its second
@@ -3262,7 +3152,6 @@ impl ParleyCoordinator {
         // media teardown, transcription, and PNG encoding run on a background worker.
         drop(rec._metal_overlay);
         self.set_island_phase(IslandPhase::Processing);
-        self.completed_note = None;
         cx.notify();
         if matches!(source, CaptureSource::Lab) {
             let duration_ms = rec.started.elapsed().as_millis() as u64;
@@ -3282,26 +3171,6 @@ impl ParleyCoordinator {
             .detach();
             return;
         }
-
-        // A capture that ends on a dev site goes to its project's session; work that out (reading
-        // the browser tab, the port's process, the sessions) while the bundle is built.
-        let screen = matches!(source, CaptureSource::Screen { .. });
-        // A window capture is of that window's app, whatever is in front at the end.
-        let front = screen
-            .then(|| {
-                (target.mode != CaptureMode::Window)
-                    .then(crate::capture::frontmost_app_info)
-                    .flatten()
-                    .and_then(|(_, _, id)| id)
-            })
-            .flatten();
-        let captured = target.bundle_id.clone();
-        let finish_started = Instant::now();
-        let route = screen.then(|| {
-            std::thread::spawn(move || {
-                crate::routing::route_capture(front.as_deref(), captured.as_deref())
-            })
-        });
 
         cx.spawn(async move |entity, cx| {
             let result = cx
@@ -3387,75 +3256,26 @@ impl ParleyCoordinator {
                 })
                 .await;
 
-            // The capture is copied and shown as done as soon as it's built; routing (the
-            // browser tab, the port's process, OpenCode's sessions) can take seconds, or longer
-            // when the server is down, so its outcome follows when it's ready.
-            let routed = entity
-                .update(cx, |coord, cx| {
-                    let (finalized, duration_ms) = result;
-                    let mut frame_count = 1;
-                    let mut routed = None;
-                    coord.completed_dir = None;
-                    if let Ok((dir, bundle, _)) = finalized {
-                        frame_count = bundle.keyframes.len();
-                        let _ = crate::handoff::copy_bundle_to_clipboard(&dir);
-                        coord.completed_dir = Some(dir.clone());
-                        if route.is_some() {
-                            coord.routing = Some(dir.clone());
-                            routed = Some(dir.clone());
-                        }
-                        coord.set_review_bundle((dir, bundle), coord.completed_note.clone());
-                    }
-                    coord.set_island_phase(IslandPhase::Completed {
-                        finished_at: Instant::now(),
-                        frame_count,
-                        duration_ms,
-                        inbox_count: 0,
-                    });
-                    cx.notify();
-                    routed
-                })
-                .ok()
-                .flatten();
-            let copied_ms = finish_started.elapsed().as_millis();
-            let Some(dir) = routed else {
-                return;
-            };
-            let route = cx
-                .background_executor()
-                .spawn(async move { route.and_then(|route| route.join().ok().flatten()) })
-                .await;
-            parley_log(format!(
-                "finish: copied at {copied_ms}ms · routed at {}ms",
-                finish_started.elapsed().as_millis()
-            ));
-            let _ = entity.update(cx, |coord, cx| coord.route_arrived(dir, route, cx));
+            let _ = entity.update(cx, |coord, cx| {
+                let (finalized, duration_ms) = result;
+                let mut frame_count = 1;
+                coord.completed_dir = None;
+                if let Ok((dir, bundle, _)) = finalized {
+                    frame_count = bundle.keyframes.len();
+                    let _ = crate::handoff::copy_bundle_to_clipboard(&dir);
+                    coord.completed_dir = Some(dir.clone());
+                    coord.set_review_bundle((dir, bundle), None);
+                }
+                coord.set_island_phase(IslandPhase::Completed {
+                    finished_at: Instant::now(),
+                    frame_count,
+                    duration_ms,
+                    inbox_count: 0,
+                });
+                cx.notify();
+            });
         })
         .detach();
-    }
-
-    /// Acts on a local capture's route once it's worked out, unless ✕ on the Completed island
-    /// kept the capture on the clipboard first.
-    fn route_arrived(
-        &mut self,
-        dir: PathBuf,
-        route: Option<crate::model::Destination>,
-        cx: &mut Context<Self>,
-    ) {
-        if self.routing.as_deref() != Some(dir.as_path()) {
-            if route.is_some() {
-                parley_log(format!(
-                    "routing: {} was kept on the clipboard before its route arrived",
-                    dir.display()
-                ));
-            }
-            return;
-        }
-        self.routing = None;
-        if let Some(dest) = route {
-            self.send_completed(dir, dest, cx);
-            cx.notify();
-        }
     }
 }
 
@@ -3526,7 +3346,6 @@ impl Render for HudPillWindow {
         let highlight_p = ease_out_cubic(motion::age(coord.highlight_since) / HIGHLIGHT_FADE_S);
         let clock = format_clock(elapsed_ms);
         let has_iphone = coord.iphone.is_some();
-        let completed_note = coord.completed_note.clone();
         // The Recording capsule's trailing group: switch chips or controls, and the swap between.
         let chips = if matches!(phase, IslandPhase::Recording) {
             coord.reveal.is_open()
@@ -3545,14 +3364,7 @@ impl Render for HudPillWindow {
             .then_some(coord.reveal_outgoing)
             .flatten()
             .filter(|_| swap_age < enter_s.max(exit_s));
-        let target_width = island_content_width(
-            window,
-            target_phase,
-            &clock,
-            has_iphone,
-            chips,
-            completed_note.as_deref(),
-        );
+        let target_width = island_content_width(window, target_phase, &clock, has_iphone, chips);
         let snap_initial_width =
             phase_age < 0.025 && matches!(phase, IslandPhase::Selecting { .. }) && opacity < 0.35;
         let switch_layout = switch.map(|morph| {
@@ -3845,7 +3657,7 @@ impl Render for HudPillWindow {
                             .ml(px(8.0))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(rgb(TEXT_COLOR))
-                            .child(completed_label(inbox_count, completed_note.as_deref())),
+                            .child(completed_label(inbox_count)),
                     ),
             )
             .child(island_divider())
@@ -4851,7 +4663,7 @@ impl Render for BundleReviewWindow {
                     div()
                         .text_size(px(16.0))
                         .font_weight(FontWeight::SEMIBOLD)
-                        .child("Parley"),
+                        .child(crate::app_identity::Variant::current().display_name()),
                 )
                 .child(
                     div()
@@ -6187,6 +5999,24 @@ pub fn run_start_benchmark() {
     });
 }
 
+/// Only Dev has a deadline. A busy sample starts a fresh idle period.
+struct DevIdle {
+    last_use: Instant,
+}
+
+impl DevIdle {
+    fn for_app(app: crate::app_identity::Variant, now: Instant) -> Option<Self> {
+        (app == crate::app_identity::Variant::Dev).then_some(Self { last_use: now })
+    }
+
+    fn expired(&mut self, now: Instant, busy: bool) -> bool {
+        if busy {
+            self.last_use = now;
+        }
+        now.duration_since(self.last_use) >= Duration::from_secs(30 * 60)
+    }
+}
+
 /// Runs the GPUI desktop app, optionally opening an initial `.parley` bundle in the Review window
 /// or starting recording immediately.
 pub fn run_app(
@@ -6199,6 +6029,14 @@ pub fn run_app(
     app.run(move |cx: &mut App| {
         parley_log(format!("run_app started pid={}", std::process::id()));
         platform::keep_alive(cx);
+        let variant = crate::app_identity::Variant::current();
+        // Remove registrations made by older Dev builds. SMAppService targets this bundle only.
+        if variant == crate::app_identity::Variant::Dev
+            && matches!(crate::settings::login_item(), crate::settings::LoginItem::On | crate::settings::LoginItem::NeedsApproval)
+            && let Err(err) = crate::settings::set_login_item(false)
+        {
+            parley_log(format!("Could not remove Parley Dev from login items: {err}"));
+        }
         // ⌘W, Esc, the close button or Parley itself: every way a window closes ends up here.
         cx.on_window_closed(|cx| cx.defer(platform::hand_back_keys))
             .detach();
@@ -6292,6 +6130,8 @@ pub fn run_app(
         let loop_coord = coordinator.clone();
         cx.spawn(async move |cx| {
             let mut shown_status: Option<String> = None;
+            let mut idle = DevIdle::for_app(variant, Instant::now());
+            let mut next_check = Instant::now();
             loop {
                 cx.background_executor()
                     .timer(Duration::from_millis(8))
@@ -6310,6 +6150,9 @@ pub fn run_app(
                     set_status_icon(status_icon(loop_coord.read(cx).is_recording()));
                     if let Some(ref rx) = menu_rx {
                         while let Ok(action) = rx.try_recv() {
+                            if let Some(timer) = &mut idle {
+                                timer.last_use = Instant::now();
+                            }
                             match action {
                                 MenuAction::ToggleCapture => {
                                     loop_coord.update(cx, |coord, cx| coord.record_or_finish(cx));
@@ -6450,6 +6293,30 @@ pub fn run_app(
                     if !loop_coord.read(cx).capture_waiting.0.is_empty() {
                         loop_coord.update(cx, |coord, cx| coord.show_waiting_capture_message(cx));
                     }
+                    if let Some(timer) = &mut idle && Instant::now() >= next_check {
+                        let now = Instant::now();
+                        next_check = now + Duration::from_secs(1);
+                        let coord = loop_coord.read(cx);
+                        let busy = coord.is_island_visible()
+                            || coord.active_recording.is_some()
+                            || coord.dictation.is_some()
+                            || coord.settings.is_some()
+                            || coord.onboarding.is_some()
+                            || coord.shortcut.is_pending()
+                            || coord.gate.is_pending()
+                            || shown_status.is_some()
+                            || crate::features::capture::Press::running()
+                            || crate::phone::ingest_busy()
+                            || cx.windows().iter().any(|window| {
+                                window.downcast::<BundleReviewWindow>().is_some()
+                                    || window.downcast::<HistoryWindow>().is_some()
+                            });
+                        if timer.expired(now, busy) {
+                            parley_log("Parley Dev idle for 30 minutes, quitting");
+                            crate::features::dictate::cleanup::clear_original();
+                            should_quit = true;
+                        }
+                    }
                 });
                 if should_quit {
                     let _ = cx.update(|cx| cx.quit());
@@ -6502,6 +6369,19 @@ impl tap_inputs::Target for TapInputs<'_, '_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_dev_quits_after_thirty_uninterrupted_idle_minutes() {
+        use crate::app_identity::Variant;
+        let start = Instant::now();
+        assert!(DevIdle::for_app(Variant::Live, start).is_none());
+        let mut timer = DevIdle::for_app(Variant::Dev, start).unwrap();
+        let deadline = start + Duration::from_secs(1800);
+        assert!(!timer.expired(deadline - Duration::from_secs(1), false));
+        assert!(!timer.expired(deadline, true));
+        assert!(!timer.expired(deadline + Duration::from_secs(1799), false));
+        assert!(timer.expired(deadline + Duration::from_secs(1800), false));
+    }
 
     /// A Capture message that comes while Annotate has the bar is never lost: it waits, with any
     /// that come after it, and each shows in order once the bar is free.
@@ -6792,26 +6672,12 @@ mod tests {
     #[test]
     fn clock_template_is_width_stable() {
         assert_eq!(clock_template("12:34"), "00:00");
-        assert_eq!(completed_label(0, None), "Copied");
-        assert_eq!(completed_label(0, Some("Sent to PARLEY")), "Sent to PARLEY");
-        assert_eq!(completed_label(1, Some("Sent to PARLEY")), "From iPhone");
-        assert_eq!(completed_label(3, None), "3 from iPhone");
-        assert_eq!(island_title("PARLEY"), "PARLEY");
-        assert_eq!(
-            island_title("Make Mac captures route to the site session"),
-            "Make Mac captures route…"
-        );
-        let queued = crate::delivery::Delivery::Queued {
-            title: "PARLEY".into(),
-            error: "offline".into(),
-        };
-        assert_eq!(
-            completed_delivery_note(&queued, "PARLEY"),
-            "Copied · couldn't reach PARLEY"
-        );
-        let sent = crate::delivery::Delivery::Sent {
-            title: "PARLEY".into(),
-        };
-        assert_eq!(completed_delivery_note(&sent, "PARLEY"), "Sent to PARLEY");
+    }
+
+    #[test]
+    fn completed_label_distinguishes_clipboard_from_iphone_inbox() {
+        assert_eq!(completed_label(0), "Copied");
+        assert_eq!(completed_label(1), "From iPhone");
+        assert_eq!(completed_label(3), "3 from iPhone");
     }
 }

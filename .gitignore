@@ -9,6 +9,7 @@
 
 # Docs System edit journals
 .changesets/
+/docs/.doc-history/
 
 # Docs System index cache
 .index/

@@ -1,5 +1,5 @@
-//! The front tab's URL of a browser, through AppleScript. Annotate's dev-site routing and
-//! Capture both ask here. The first time macOS asks whether Parley may control the browser
+//! The front tab's URL of a browser, through AppleScript. Capture and the explicit
+//! `parley route --browser` command ask here. The first time macOS asks whether Parley may control the browser
 //! (Automation); a denial or no answer in time gives no URL, never an error.
 
 use std::process::{Command, Stdio};

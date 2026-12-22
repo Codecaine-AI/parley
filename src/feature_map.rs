@@ -147,8 +147,9 @@ fn feature_map() -> Map {
 fn the_scanner_sees_known_keys() {
     let sources = sources();
     let keys = config_keys(&sources);
+    assert!(!keys.contains("autoSend"), "retired dev-site send setting");
     for key in [
-        "autoSend",
+        "videoExport",
         "appState",
         "shortcuts",
         "retention",

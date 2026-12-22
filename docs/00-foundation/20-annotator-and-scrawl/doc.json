@@ -57,7 +57,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Parley ships only as a local macOS build from Codecaine-AI/parley. Upstream's Scrawl.app can stay installed beside it."
+          "insert": "Build Parley for macOS from "
+        },
+        {
+          "insert": "Codecaine-AI/parley",
+          "attributes": {
+            "link": "https://github.com/Codecaine-AI/parley"
+          }
+        },
+        {
+          "insert": ". You can keep Scrawl.app installed beside it."
         }
       ],
       "children": []
@@ -864,7 +873,7 @@
       },
       "text": [
         {
-          "insert": "Agents test in Parley Dev.app and never in the live app. Open it with "
+          "insert": "For tests, open Parley Dev with "
         },
         {
           "insert": "open -a \"$HOME/Applications/Parley Dev.app\"",
@@ -873,7 +882,7 @@
           }
         },
         {
-          "insert": "."
+          "insert": ". Choose Quit Parley Dev from its menu when you finish."
         }
       ],
       "children": []

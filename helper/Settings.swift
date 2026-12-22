@@ -7,7 +7,7 @@ import SwiftUI
 // `parley-helper settings [--pane P] [--icon PNG] [--render DIR]`: the Settings window.
 // Parley decides everything (`src/settings.rs`) and sends what to show as JSON lines on stdin:
 //   {"type":"state","version":"0.3.2","login":{"on":false,"available":true,"needsApproval":false},
-//    "autoSend":true,"barPosition":"bottom","dictateKeys":{"keys":[{"id":"fn","label":"fn"},…],
+//    "barPosition":"bottom","dictateKeys":{"keys":[{"id":"fn","label":"fn"},…],
 //    "isDefault":false,"default":"rightOption","defaultLabel":"Right ⌥","recording":false,"error":null},
 //    "dictateMode":{"selected":"tap",…},"captureDictates":true,
 //    "captureServer":{"value":"","inUse":"https://knowledge.lascari.dev","error":null},
@@ -22,7 +22,7 @@ import SwiftUI
 //    "capturesSize":"1.2 GB","capturesDir":{"path":"~/Captures","custom":true},"permissions":[{"permission":"microphone","status":"granted",…}]}
 //   {"type":"show","pane":"permissions"}  {"type":"request"|"open-settings","permission":"…"}
 //   {"type":"close"}
-// Clicks and key presses go back on stdout, e.g. {"action":"set","key":"autoSend","value":false},
+// Clicks and key presses go back on stdout, e.g. {"action":"set","key":"lowerPlayback","value":false},
 // {"action":"record-shortcut","kind":"record"}, {"action":"shortcut","kind":"record",
 // "keyCode":15,"modifiers":6144,"key":"r","reserved":false}, {"action":"cancel-shortcut"},
 // {"action":"reset-shortcut","kind":"undo"},
@@ -212,9 +212,9 @@ struct SettingsCommandLine: Decodable, Equatable {
 }
 
 struct SettingsState: Decodable, Equatable {
+  var appName = "Parley"
   var version = "0.3.2"
   var login = SettingsLogin()
-  var autoSend = true
   var barPosition = "bottom"
   var shortcuts: [SettingsShortcut] = [
     SettingsShortcut(),
@@ -1078,7 +1078,7 @@ struct SettingsView: View {
         item(.permissions)
         item(.agents)
       }
-      section("Parley")
+      section(model.state.appName)
       item(.about)
       Spacer()
     }
@@ -1190,14 +1190,12 @@ struct SettingsView: View {
   private var general: some View {
     VStack(spacing: 0) {
       SettingsGroup {
-        SettingsRow(title: "Launch at login", enabled: state.login.available) {
-          SettingsSwitch(on: state.login.on, enabled: state.login.available) { model.set("launchAtLogin", $0) }
+        if state.appName == "Parley" {
+          SettingsRow(title: "Launch at login", enabled: state.login.available) {
+            SettingsSwitch(on: state.login.on, enabled: state.login.available) { model.set("launchAtLogin", $0) }
+          }
+          SettingsSeparator()
         }
-        SettingsSeparator()
-        SettingsRow(title: "Send dev-site captures to OpenCode") {
-          SettingsSwitch(on: state.autoSend) { model.set("autoSend", $0) }
-        }
-        SettingsSeparator()
         SettingsRow(title: "Bar position") {
           SettingsPopup(
             value: state.barPosition == "top" ? "Top" : "Bottom",
@@ -1214,7 +1212,9 @@ struct SettingsView: View {
           PlaybackLevelRow(model: model, level: state.playbackLevel)
         }
       }
-      if state.login.needsApproval {
+      if state.appName == "Parley Dev" {
+        SettingsCaption(text: "Parley Dev quits after 30 minutes of inactivity.")
+      } else if state.login.needsApproval {
         SettingsCaption(text: "Allow Parley in System Settings › General › Login Items.")
       } else if !state.login.available {
         SettingsCaption(text: "Launch at login works in the installed Parley.app.")
@@ -1492,7 +1492,7 @@ struct SettingsView: View {
             Image(nsImage: icon).resizable().interpolation(.high).frame(width: 40, height: 40)
           }
           VStack(alignment: .leading, spacing: 1) {
-            Text("Parley").font(.system(size: 14, weight: .semibold)).foregroundStyle(theme.text)
+            Text(state.appName).font(.system(size: 14, weight: .semibold)).foregroundStyle(theme.text)
             Text("Version \(state.version)").font(.system(size: 12).monospacedDigit()).foregroundStyle(theme.secondary)
           }
           Spacer()
@@ -1503,6 +1503,8 @@ struct SettingsView: View {
       SettingsHeader("Links")
       SettingsGroup {
         link("Source", "github.com/Codecaine-AI/parley", "https://github.com/Codecaine-AI/parley")
+        SettingsSeparator()
+        link("Docs", "Parley documentation", "https://github.com/Codecaine-AI/parley/tree/main/docs")
         SettingsSeparator()
         SettingsRow(title: "Welcome tour") {
           SettingsButton(title: "Show") { model.act("tour") }
@@ -1572,7 +1574,7 @@ struct PermissionLine: View {
       Spacer(minLength: 8)
       ZStack(alignment: .trailing) {
         if row.granted && row.relaunch {
-          SettingsButton(title: "Reopen Parley") { model.act("reopen") }
+          SettingsButton(title: "Reopen \(model.state.appName)") { model.act("reopen") }
         } else if row.granted {
           HStack(spacing: 5) {
             Image(systemName: "checkmark.circle.fill").foregroundStyle(theme.positive)
@@ -1832,6 +1834,7 @@ final class SettingsWindow: NSObject, NSApplicationDelegate, NSWindowDelegate {
           switch type {
           case "state":
             guard let state else { return }
+            self.window?.title = "\(state.appName) Settings"
             self.model.show(state)
             self.listen(state.listening)
             self.updateMeter()

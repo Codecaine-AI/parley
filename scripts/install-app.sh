@@ -143,7 +143,7 @@ cat > "${CONTENTS_DIR}/Info.plist" <<PLIST
   <key>NSSpeechRecognitionUsageDescription</key>
   <string>Parley transcribes your narration on this Mac.</string>
   <key>NSAppleEventsUsageDescription</key>
-  <string>Parley reads the address of the browser tab you captured, to send a capture of a dev site to its project's session.</string>
+  <string>${APP_NAME} reads the active tab address for app shots and browser lookups.</string>
 </dict>
 </plist>
 PLIST
@@ -215,6 +215,10 @@ if [[ "${1:-}" != --dev && "${APP_DIR}" == "${DEFAULT_APP_DIR}" && -d "${OLD_APP
     fi
   done
   rm -rf "${OLD_APP_DIR}"
+fi
+if [[ "${1:-}" == --dev ]]; then
+  echo "Installed ${APP_DIR}. Open it only while testing."
+  exit 0
 fi
 open -a "${APP_DIR}" || (sleep 0.3 && open -n -a "${APP_DIR}")
 sleep 0.3

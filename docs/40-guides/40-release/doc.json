@@ -24,25 +24,16 @@
       "props": {},
       "text": [
         {
-          "insert": "Parley ships only as local macOS builds from "
+          "insert": "Build the macOS app locally from "
         },
         {
           "insert": "Codecaine-AI/parley",
           "attributes": {
-            "code": true
+            "link": "https://github.com/Codecaine-AI/parley"
           }
         },
         {
-          "insert": ". This repo left the upstream "
-        },
-        {
-          "insert": "kitlangton/scrawl",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " fork network and publishes no GitHub releases, DMGs, Sparkle appcasts, Homebrew casks, or Windows zips."
+          "insert": ". This repository has left the upstream fork network. It publishes no GitHub releases, DMGs, Sparkle appcasts, Homebrew casks, or Windows archives."
         }
       ],
       "children": []
@@ -188,7 +179,7 @@
                 "insert": "~/Applications/Parley Dev.app"
               },
               {
-                "insert": " beside the live app"
+                "insert": " beside the live app and leaves Parley Dev stopped"
               }
             ],
             "Build, Test, and Install"

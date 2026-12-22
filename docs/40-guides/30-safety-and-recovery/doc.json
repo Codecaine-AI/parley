@@ -841,7 +841,16 @@
           }
         },
         {
-          "insert": " covers dev-site routing: "
+          "insert": " covers the "
+        },
+        {
+          "insert": "parley route",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " lookup. "
         },
         {
           "insert": "sdk",
@@ -850,7 +859,7 @@
           }
         },
         {
-          "insert": " looks up a registered tab, "
+          "insert": " checks registrations, "
         },
         {
           "insert": "listener_dir",
@@ -901,7 +910,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Re-send a capture only to the destination it recorded. "
+          "insert": "Check the recorded destination before you send a bundle again. "
         },
         {
           "insert": "handoff::recorded_destination",
@@ -923,7 +932,7 @@
           }
         },
         {
-          "insert": " reads that destination, and "
+          "insert": " reads it for "
         },
         {
           "insert": "parley send",
@@ -932,7 +941,7 @@
           }
         },
         {
-          "insert": " uses it. "
+          "insert": ". "
         },
         {
           "insert": "Routing and Delivery",
@@ -944,7 +953,7 @@
           }
         },
         {
-          "insert": " describes routing."
+          "insert": " explains how Parley handles old delivery attempts."
         }
       ],
       "children": []
@@ -1005,7 +1014,7 @@
       },
       "text": [
         {
-          "insert": "For a Mac capture of a dev site, read "
+          "insert": "For an older Mac bundle, check "
         },
         {
           "insert": "destination.session",
@@ -1032,7 +1041,7 @@
           }
         },
         {
-          "insert": " reads it when "
+          "insert": " uses this value when "
         },
         {
           "insert": "timeline.json",
