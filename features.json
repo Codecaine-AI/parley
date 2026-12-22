@@ -584,24 +584,13 @@
     },
 
     {
-      "id": "devsite-routing",
-      "group": "delivery",
-      "name": "Dev-site captures to their session",
-      "says": "A capture that ends on a localhost dev site goes to that project's newest OpenCode session, and is still copied.",
-      "status": "stable@0.3.4",
-      "platforms": ["mac"],
-      "note": "Reads the browser's tab URL, which only the Mac does; /sdk.js registrations route everywhere.",
-      "config": [{ "key": "autoSend", "value": "false", "does": "Keep dev-site captures on the clipboard" }],
-      "docs": ["README.md#sending-captures-of-a-dev-site-to-its-session", "docs/10-system-design/50-routing-and-delivery"]
-    },
-    {
       "id": "sdk-js",
       "group": "delivery",
       "name": "/sdk.js page registration",
       "says": "A dev page that loads Parley's /sdk.js names its session or project folder.",
       "status": "stable@0.3.4",
       "platforms": ["mac", "linux"],
-      "docs": ["README.md#sending-captures-of-a-dev-site-to-its-session"]
+      "docs": ["docs/10-system-design/50-routing-and-delivery"]
     },
     {
       "id": "delivery-retries",
@@ -783,10 +772,19 @@
       "docs": ["README.md#settings"]
     },
     {
+      "id": "dev-lifecycle",
+      "group": "settings",
+      "name": "Parley Dev on demand",
+      "says": "The Dev installer leaves the app stopped. Its named menu has a separate Quit action. Dev quits after 30 idle minutes.",
+      "status": "branch:t3/dev-lifecycle-settings-docs",
+      "platforms": ["mac"],
+      "docs": ["README.md#test-alongside-parley"]
+    },
+    {
       "id": "launch-at-login",
       "group": "settings",
       "name": "Launch at login",
-      "says": "A switch in General.",
+      "says": "Launch live Parley at login from General. Parley Dev runs only on demand.",
       "status": "stable@0.3.4",
       "platforms": ["mac", "linux"],
       "docs": ["README.md#settings"]
@@ -910,7 +908,7 @@
       "says": "Queue a capture into a session (refusing a different one than recorded without --reroute); see where a URL would route.",
       "status": "stable@0.3.4",
       "platforms": ["mac", "linux"],
-      "docs": ["skills/parley/SKILL.md", "README.md#sending-captures-of-a-dev-site-to-its-session"]
+      "docs": ["skills/parley/SKILL.md", "docs/10-system-design/50-routing-and-delivery"]
     },
     {
       "id": "cli-reprocess",

@@ -673,25 +673,16 @@
           }
         },
         {
-          "insert": ". Dev never quits, replaces, or relinks the live Parley.app, Scrawl.app, "
+          "insert": ". It installs the signed app, links "
         },
         {
-          "insert": "/usr/local/bin/parley",
+          "insert": "parley-dev",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ", or "
-        },
-        {
-          "insert": "~/bin/parley",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
+          "insert": ", and leaves Parley Dev stopped. It keeps the live app, Scrawl.app, and the live command links intact."
         }
       ],
       "children": []
@@ -797,6 +788,21 @@
             "Annotator Dev.app, Parley Dev.app"
           ],
           [
+            "After installation",
+            "Parley starts",
+            "Parley Dev stays closed"
+          ],
+          [
+            "At login",
+            "Starts if enabled",
+            "Stays closed"
+          ],
+          [
+            "When idle",
+            "Stays open",
+            "Quits after 30 idle minutes"
+          ],
+          [
             "Shortcuts",
             [
               {
@@ -863,16 +869,7 @@
       },
       "text": [
         {
-          "insert": "Both modes also quit every "
-        },
-        {
-          "insert": "target/debug/parley",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " process."
+          "insert": "Activity in Parley Dev resets the idle timer. An open Settings, History, Review, or onboarding window keeps Dev running."
         }
       ],
       "children": []
@@ -885,7 +882,7 @@
       },
       "text": [
         {
-          "insert": "Start Dev with "
+          "insert": "Start Parley Dev with "
         },
         {
           "insert": "open -a \"$HOME/Applications/Parley Dev.app\"",
@@ -894,16 +891,7 @@
           }
         },
         {
-          "insert": ", and use "
-        },
-        {
-          "insert": "parley-dev",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " for its command."
+          "insert": ". After testing, select Quit Parley Dev from its menu."
         }
       ],
       "children": []
@@ -1009,7 +997,7 @@
       },
       "text": [
         {
-          "insert": "Relaunch After the Shell Exits"
+          "insert": "Relaunch the Live App After the Shell Exits"
         }
       ],
       "children": []
@@ -1020,7 +1008,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The install script starts the app from your shell, and an agent shell tool can kill it when the command returns. If "
+          "insert": "The shell can stop the live app when the installer exits. If "
         },
         {
           "insert": "pgrep -fl Parley.app",
@@ -1038,7 +1026,7 @@
           }
         },
         {
-          "insert": " or the Dev app path."
+          "insert": ". A stopped Parley Dev is the expected result of a Dev install."
         }
       ],
       "children": []

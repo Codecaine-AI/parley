@@ -1954,17 +1954,14 @@
                     "text": "Build the bundle with `finalize_capture_bundle`"
                   },
                   {
-                    "text": "Copy the bundle to the clipboard"
+                    "text": "Copy the summary to the clipboard"
                   },
                   {
                     "text": "Show the finished capsule",
                     "trace": true
-                  },
-                  {
-                    "text": "Route the capture when a route applies"
                   }
                 ],
-                "text": "Build and Deliver"
+                "text": "Build and Copy"
               }
             ],
             "text": "Record a Mac Capture"
@@ -1978,9 +1975,6 @@
       "type": "paragraph",
       "props": {},
       "text": [
-        {
-          "insert": "Keyframes and the transcript are made inside the bundle build, on "
-        },
         {
           "insert": "Keyframes and Images",
           "attributes": {
@@ -2003,7 +1997,7 @@
           }
         },
         {
-          "insert": ". Routing is on "
+          "insert": " explain how Parley builds the bundle. "
         },
         {
           "insert": "Routing and Delivery",
@@ -2015,7 +2009,7 @@
           }
         },
         {
-          "insert": "."
+          "insert": " covers pasting and manual sends."
         }
       ],
       "children": []

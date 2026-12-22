@@ -2553,7 +2553,7 @@
       },
       "text": [
         {
-          "insert": "With "
+          "insert": "Set "
         },
         {
           "insert": "PARLEY_NO_OPENCODE",
@@ -2562,7 +2562,7 @@
           }
         },
         {
-          "insert": " set, or with "
+          "insert": " or run "
         },
         {
           "insert": "parley serve --no-opencode",
@@ -2571,16 +2571,16 @@
           }
         },
         {
-          "insert": ", nothing is sent and the reply says saved. The "
+          "insert": " to save uploads without posting to OpenCode. The reply says "
         },
         {
-          "insert": "autoSend",
+          "insert": "saved",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " setting does not apply to ingest."
+          "insert": "."
         }
       ],
       "children": []

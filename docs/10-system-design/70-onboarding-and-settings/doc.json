@@ -1612,25 +1612,16 @@
       "props": {},
       "text": [
         {
-          "insert": "⌘, while the menu is open, the menu's "
+          "insert": "Choose Settings… from the menu, press "
         },
         {
-          "insert": "Settings…",
+          "insert": "⌘,",
           "attributes": {
-            "bold": true
+            "code": true
           }
         },
         {
-          "insert": ", and "
-        },
-        {
-          "insert": "Open Settings",
-          "attributes": {
-            "bold": true
-          }
-        },
-        {
-          "insert": " on the tour's last screen open the window. The table lists its seven panes in sidebar order."
+          "insert": " with the menu open, or choose Open Settings after the tour. The window title identifies Parley Settings or Parley Dev Settings."
         }
       ],
       "children": []
@@ -1646,7 +1637,7 @@
         "rows": [
           [
             "General",
-            "Launch at login, Send dev-site captures to OpenCode, Lower other audio while recording, Bar position (bottom or top)"
+            "Launch at login (live app only), Lower other audio while recording, Bar position (bottom or top)"
           ],
           [
             "Recording",
@@ -1670,7 +1661,7 @@
           ],
           [
             "About",
-            "Version, Website and Source links, Welcome tour"
+            "App name, version, Source and Docs links, Welcome tour"
           ]
         ],
         "title": "Settings panes"
@@ -1799,7 +1790,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The top section lists Annotate Screen, Choose What to Record…, Capture App Shot, and Dictate. Below it sit Open Latest Capture, History…, Recent Captures, Export Last Capture as Video…, Settings…, and Quit Parley."
+          "insert": "The top section lists Annotate Screen, Choose What to Record…, Capture App Shot, and Dictate. Below it sit Open Latest Capture, History…, Recent Captures, Export Last Capture as Video…, Settings…, and the app’s Quit command."
         }
       ],
       "children": [
@@ -1812,7 +1803,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The export item shows only with "
+          "insert": "Only "
         },
         {
           "insert": "videoExport",
@@ -1821,7 +1812,7 @@
           }
         },
         {
-          "insert": " on."
+          "insert": " enables the export item. Choose Quit Parley Dev to close the test app or Quit Parley to close the live app."
         }
       ],
       "children": []
@@ -1860,7 +1851,25 @@
       "props": {},
       "text": [
         {
-          "insert": "Parley.app ships without Sparkle, so the menu and About hide updates."
+          "insert": "Local builds omit Sparkle. In About, Source opens "
+        },
+        {
+          "insert": "Codecaine-AI/parley",
+          "attributes": {
+            "link": "https://github.com/Codecaine-AI/parley"
+          }
+        },
+        {
+          "insert": " and Docs opens "
+        },
+        {
+          "insert": "Parley documentation",
+          "attributes": {
+            "link": "https://github.com/Codecaine-AI/parley/tree/main/docs"
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -1871,7 +1880,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Launch at login uses "
+          "insert": "Only the installed Parley.app offers Launch at login through "
         },
         {
           "insert": "SMAppService.mainApp",
@@ -1880,7 +1889,7 @@
           }
         },
         {
-          "insert": " and works only inside an installed app bundle."
+          "insert": ". Parley Dev hides the switch and shows its 30-minute idle limit."
         }
       ],
       "children": []
@@ -3692,28 +3701,7 @@
       "props": {},
       "text": [
         {
-          "insert": "General holds Launch at login, Send dev-site captures to OpenCode ("
-        },
-        {
-          "insert": "autoSend",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", from "
-        },
-        {
-          "insert": "Routing and Delivery",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/50-routing-and-delivery"
-            }
-          }
-        },
-        {
-          "insert": "), and Lower other audio while recording ("
+          "insert": "General controls the bar position and Lower other audio while recording. "
         },
         {
           "insert": "src/playback.rs",
@@ -3726,7 +3714,7 @@
           }
         },
         {
-          "insert": ", "
+          "insert": " and "
         },
         {
           "insert": "helper/PlaybackVolume.swift",
@@ -3739,7 +3727,19 @@
           }
         },
         {
-          "insert": ")."
+          "insert": " manage audio. Mac recordings go to the clipboard. "
+        },
+        {
+          "insert": "Routing and Delivery",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-routing-and-delivery"
+            }
+          }
+        },
+        {
+          "insert": " covers manual OpenCode delivery."
         }
       ],
       "children": []
@@ -4408,16 +4408,16 @@
       "props": {},
       "text": [
         {
-          "insert": "A key whose value doesn't fit, such as "
+          "insert": "Parley drops an invalid value such as "
         },
         {
-          "insert": "\"autoSend\": \"maybe\"",
+          "insert": "\"lowerPlayback\": \"maybe\"",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ", is dropped and logged once. The other keys keep their values ("
+          "insert": " and logs it once. "
         },
         {
           "insert": "config_from_value",
@@ -4426,7 +4426,7 @@
           }
         },
         {
-          "insert": ")."
+          "insert": " keeps the other keys."
         }
       ],
       "children": []
@@ -4654,36 +4654,6 @@
               },
               {
                 "insert": " turns Screen auto-crop off, and an object changes its settings"
-              }
-            ]
-          ],
-          [
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "autoSend"
-              }
-            ],
-            "bool",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "true"
-              }
-            ],
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "false"
-              },
-              {
-                "insert": " keeps dev-site captures on the clipboard"
               }
             ]
           ],

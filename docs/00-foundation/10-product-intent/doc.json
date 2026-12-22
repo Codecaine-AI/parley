@@ -232,7 +232,7 @@
               {
                 "steps": [
                   {
-                    "text": "Deliver the bundle by auto-routing, or press `⌘V` to paste the clipboard into the agent"
+                    "text": "Paste the Mac summary into the agent with `⌘V`, or send the bundle with `parley send`"
                   },
                   {
                     "text": "The agent opens `contact-sheet.png` first, at the absolute path the paste names"
@@ -498,7 +498,7 @@
       },
       "text": [
         {
-          "insert": "Starting ("
+          "insert": "Start with "
         },
         {
           "insert": "⌥⇧S",
@@ -507,7 +507,7 @@
           }
         },
         {
-          "insert": "), marking ("
+          "insert": ", mark the screen with "
         },
         {
           "insert": "⇧",
@@ -516,7 +516,7 @@
           }
         },
         {
-          "insert": "), and delivering (auto-routing or "
+          "insert": ", and paste the summary with "
         },
         {
           "insert": "⌘V",
@@ -525,7 +525,7 @@
           }
         },
         {
-          "insert": " of the clipboard) must feel instant."
+          "insert": ". Each action must feel instant."
         }
       ],
       "children": []

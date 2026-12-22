@@ -1,11 +1,10 @@
-//! Where a Mac capture of a browser tab goes. When the capture ends on a browser showing a dev
-//! site, the bundle is sent to that project's OpenCode session instead of only the clipboard:
+//! Explicit `parley route` lookup for a URL. This command never sends a capture.
 //!
 //! 1. The page registered itself through Parley's `/sdk.js` (`web`): its session, or the session
 //!    for the directory it named.
 //! 2. The tab is on a loopback host: the process listening on that port, its working directory,
 //!    that directory's git root, and the most recently active root session in it.
-//! 3. Otherwise nothing: the capture stays on the clipboard.
+//! 3. Otherwise no session matches.
 //!
 //! See `docs/10-system-design/50-routing-and-delivery`.
 
@@ -15,10 +14,9 @@ use std::time::{Duration, Instant};
 
 use anyhow::Result;
 
-use crate::capture::parley_log;
 use crate::handoff::{ApiGet, OpenCodeSession};
-use crate::model::{Destination, ParleyBundle};
-use crate::shared::ax::browser::{browser_kind, browser_tab_url, run_with_timeout};
+use crate::model::Destination;
+use crate::shared::ax::browser::run_with_timeout;
 use crate::shared::privacy::WholeUrl;
 use crate::web::Registration;
 
@@ -106,23 +104,6 @@ pub fn is_loopback_host(host: &str) -> bool {
     }
     host.parse::<std::net::Ipv4Addr>()
         .is_ok_and(|ip| ip.is_loopback())
-}
-
-// MARK: The browser tab
-
-/// The URL a capture was of: the browser in front when it finished, else the captured window's
-/// browser. From here on it is a `WholeUrl`: routing may look a tab up by its whole URL, and
-/// whatever it stores or logs of it is the clean form, without query, fragment or login.
-pub fn capture_url(
-    front_bundle_id: Option<&str>,
-    target_bundle_id: Option<&str>,
-) -> Option<WholeUrl> {
-    [front_bundle_id, target_bundle_id]
-        .into_iter()
-        .flatten()
-        .filter(|id| browser_kind(id).is_some())
-        .find_map(browser_tab_url)
-        .and_then(|url| WholeUrl::new(&url))
 }
 
 // MARK: Port → project
@@ -325,49 +306,22 @@ pub fn route_tab(tab: &WholeUrl, hooks: &Hooks) -> std::result::Result<Destinati
     by_directory(&mut api, &dir, "localhost")
 }
 
-fn routing_enabled() -> bool {
-    crate::handoff::auto_send() && crate::app_identity::env_os("PARLEY_NO_OPENCODE").is_none()
-}
-
-/// Decides where a capture that just finished goes; `None` (logged) keeps it on the clipboard.
-pub fn route_capture(
-    front_bundle_id: Option<&str>,
-    target_bundle_id: Option<&str>,
-) -> Option<Destination> {
-    if !routing_enabled() {
-        return None;
-    }
-    let url = capture_url(front_bundle_id, target_bundle_id)?;
-    match route_tab(&url, &Hooks::default()) {
-        Ok(dest) => {
-            parley_log(format!(
-                "routing: {url} → {} ({}) via {}",
-                dest.title, dest.session, dest.via
-            ));
-            Some(dest)
-        }
-        Err(reason) => {
-            parley_log(format!("routing: {url} stays on the clipboard: {reason}"));
-            None
-        }
-    }
-}
-
-/// Writes `dest` into the bundle's `parley.json` and `summary.md`.
-pub fn record_destination(dir: &Path, bundle: &mut ParleyBundle, dest: Destination) -> Result<()> {
-    bundle.destination = Some(dest);
-    std::fs::write(crate::app_identity::manifest_path(&dir), serde_json::to_vec_pretty(bundle)?)?;
-    std::fs::write(
-        dir.join("summary.md"),
-        crate::sketch::summary_markdown(bundle, dir),
-    )?;
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shared::ax::browser::Browser;
+    use crate::model::ParleyBundle;
+    use crate::shared::ax::browser::{Browser, browser_kind};
+
+    /// Writes `dest` into the bundle's `parley.json` and `summary.md`.
+    fn record_destination(dir: &Path, bundle: &mut ParleyBundle, dest: Destination) -> Result<()> {
+        bundle.destination = Some(dest);
+        std::fs::write(crate::app_identity::manifest_path(&dir), serde_json::to_vec_pretty(bundle)?)?;
+        std::fs::write(
+            dir.join("summary.md"),
+            crate::sketch::summary_markdown(bundle, dir),
+        )?;
+        Ok(())
+    }
 
     fn session(id: &str, dir: &str, updated: u64) -> OpenCodeSession {
         crate::handoff::fake_api::session(id, &id.to_uppercase(), dir, updated)

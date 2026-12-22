@@ -699,32 +699,23 @@ pub(super) fn set_status_text(text: &str) {
         let Some(button) = slot.as_ref().and_then(|bar| bar._item.button(mtm)) else {
             return;
         };
-        button.setImagePosition(NSCellImagePosition::ImageLeft);
-        button.setTitle(&NSString::from_str(text));
+        let title = crate::app_identity::Variant::current().status_title(text);
+        button.setImagePosition(if title.is_empty() {
+            NSCellImagePosition::ImageOnly
+        } else {
+            NSCellImagePosition::ImageLeft
+        });
+        button.setTitle(&NSString::from_str(&title));
     });
 }
 
 /// Shows the unhandled iPhone capture count beside the menu bar icon.
 pub(super) fn set_status_inbox_count(count: usize) {
-    let Some(mtm) = MainThreadMarker::new() else {
-        return;
-    };
-    STATUS_BAR.with(|slot| {
-        let slot = slot.borrow();
-        let Some(button) = slot.as_ref().and_then(|bar| bar._item.button(mtm)) else {
-            return;
-        };
-        button.setImagePosition(if count == 0 {
-            NSCellImagePosition::ImageOnly
-        } else {
-            NSCellImagePosition::ImageLeft
-        });
-        button.setTitle(&NSString::from_str(&if count == 0 {
-            String::new()
-        } else {
-            count.to_string()
-        }));
-    });
+    if count == 0 {
+        set_status_text("");
+    } else {
+        set_status_text(&count.to_string());
+    }
 }
 
 impl ParleyMenuTarget {
@@ -821,7 +812,8 @@ pub(super) fn install_status_bar() -> Option<flume::Receiver<MenuAction>> {
             let _: () = msg_send![center, addObserver: &*target, selector: sel!(clearOriginalDictation:), name: &*name, object: std::ptr::null::<AnyObject>(), suspensionBehavior: 4usize];
         }
     }
-    let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str("Parley"));
+    let name = crate::app_identity::Variant::current().display_name();
+    let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str(name));
 
     let add = |title: &str, action: objc2::runtime::Sel| {
         let item = unsafe {
@@ -894,7 +886,7 @@ pub(super) fn install_status_bar() -> Option<flume::Receiver<MenuAction>> {
     if let Some(item) = menu.itemAtIndex(menu.numberOfItems() - 1) {
         item.setKeyEquivalent(&NSString::from_str(","));
     }
-    add("Quit Parley", sel!(quitApp:));
+    add(&format!("Quit {name}"), sel!(quitApp:));
     if let Some(item) = menu.itemAtIndex(menu.numberOfItems() - 1) {
         item.setKeyEquivalent(&NSString::from_str("q"));
     }
@@ -903,6 +895,7 @@ pub(super) fn install_status_bar() -> Option<flume::Receiver<MenuAction>> {
 
     let item = NSStatusBar::systemStatusBar().statusItemWithLength(-1.0);
     if let Some(button) = item.button(mtm) {
+        button.setToolTip(Some(&NSString::from_str(name)));
         if let Some(img) = StatusIcon::Idle.image() {
             button.setImage(Some(&img));
         } else {

@@ -347,6 +347,10 @@ pub struct Press;
 static RUNNING: AtomicBool = AtomicBool::new(false);
 
 impl Press {
+    pub fn running() -> bool {
+        RUNNING.load(Ordering::Acquire)
+    }
+
     pub fn begin() -> Option<Self> {
         (!RUNNING.swap(true, Ordering::AcqRel)).then_some(Self)
     }

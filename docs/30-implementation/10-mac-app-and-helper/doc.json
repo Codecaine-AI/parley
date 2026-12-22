@@ -1379,7 +1379,7 @@
           }
         },
         {
-          "insert": " reads "
+          "insert": " reads the app’s "
         },
         {
           "insert": "CFBundleIdentifier",
@@ -1388,16 +1388,7 @@
           }
         },
         {
-          "insert": " of the "
-        },
-        {
-          "insert": ".app",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " holding the executable once per process. Only "
+          "insert": " once per process. Only "
         },
         {
           "insert": "ai.codecaine.parley",
@@ -1406,7 +1397,7 @@
           }
         },
         {
-          "insert": " gives Live. Parley Dev.app, "
+          "insert": " selects the live app. Parley Dev.app, "
         },
         {
           "insert": "target/debug/parley",
@@ -1415,7 +1406,7 @@
           }
         },
         {
-          "insert": ", and every other path give Dev."
+          "insert": ", and other builds use Dev state. At startup, Dev tries to remove its own login item if an older build registered it."
         }
       ],
       "children": []
@@ -1430,6 +1421,31 @@
           "Dev"
         ],
         "rows": [
+          [
+            "App name",
+            "Parley",
+            "Parley Dev"
+          ],
+          [
+            "Menu bar when idle",
+            "Icon",
+            "Icon and Parley Dev"
+          ],
+          [
+            "Quit command",
+            "Quit Parley",
+            "Quit Parley Dev"
+          ],
+          [
+            "Launch at login",
+            "Available in the installed app",
+            "Unavailable"
+          ],
+          [
+            "Idle limit",
+            "None",
+            "Quits after 30 idle minutes"
+          ],
           [
             "Bundle id",
             [
@@ -2400,7 +2416,7 @@
       },
       "text": [
         {
-          "insert": "The live app and Parley Dev.app must run at the same time. A development build must never read or write the live app's state."
+          "insert": "Parley and Parley Dev can run together. A development build must never read or write the live app’s state."
         }
       ],
       "children": []

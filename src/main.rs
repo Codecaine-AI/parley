@@ -580,9 +580,8 @@ enum Command {
         /// Path to `.parley` bundle directory or `latest`.
         #[arg(default_value = "latest")]
         bundle: PathBuf,
-        /// Target OpenCode session ID (`ses_...`). If omitted, an iPhone recording goes to the
-        /// session it was addressed to, a Mac capture of a dev site to the session it was routed
-        /// to, anything else to the most recent active session.
+        /// Target OpenCode session ID (`ses_...`). Defaults to the recorded destination
+        /// for an iPhone import or older Mac capture, then the most recent active session.
         #[arg(long)]
         session: Option<String>,
         /// Send an iPhone recording to `--session` even though it was addressed to another.
@@ -592,8 +591,8 @@ enum Command {
         #[arg(long)]
         clipboard: bool,
     },
-    /// Print which OpenCode session a capture of a browser tab would be sent to, without
-    /// sending: a page registered through `/sdk.js`, else the project serving a localhost port.
+    /// Look up a browser tab’s OpenCode session without sending anything. Try its
+    /// `/sdk.js` registration, then the project serving a localhost port.
     Route {
         /// The tab's URL.
         #[arg(long, conflicts_with = "browser")]

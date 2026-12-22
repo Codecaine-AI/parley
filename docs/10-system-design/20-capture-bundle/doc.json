@@ -404,7 +404,7 @@
           }
         },
         {
-          "insert": ". Recording, auto-crop, app shots, routing, and retention add the other files. Orange marks heavy media ("
+          "insert": ". Recording, auto-crop, app shots, phone delivery, and retention add the other files. Orange marks heavy media ("
         },
         {
           "insert": "handoff::HEAVY_MEDIA",
@@ -1877,7 +1877,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Copy image is not a delivery. A pending automatic send still goes, and an iPhone capture stays in the inbox."
+          "insert": "Copy image leaves an iPhone capture in the inbox."
         }
       ],
       "children": []
@@ -1888,28 +1888,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A capture of a dev site can also go to an OpenCode session, as "
-        },
-        {
-          "insert": "Routing and Delivery",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/50-routing-and-delivery"
-            }
-          }
-        },
-        {
-          "insert": " describes. "
-        },
-        {
-          "insert": "routing::record_destination",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " then writes "
+          "insert": "New Mac recordings have no OpenCode destination. Older bundles can still contain "
         },
         {
           "insert": "destination",
@@ -1918,7 +1897,7 @@
           }
         },
         {
-          "insert": " into "
+          "insert": " in "
         },
         {
           "insert": "parley.json",
@@ -1936,7 +1915,7 @@
           }
         },
         {
-          "insert": " into "
+          "insert": " in "
         },
         {
           "insert": "summary.md",
@@ -1945,7 +1924,28 @@
           }
         },
         {
-          "insert": "."
+          "insert": ". "
+        },
+        {
+          "insert": "Routing and Delivery",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-routing-and-delivery"
+            }
+          }
+        },
+        {
+          "insert": " explains how "
+        },
+        {
+          "insert": "parley send",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " uses that session."
         }
       ],
       "children": []
@@ -2698,7 +2698,7 @@
             "type": "AutocropInfo"
           },
           {
-            "description": "The OpenCode session that a dev-site capture went to, so `parley send` recovers to the same place.",
+            "description": "The session saved in an older Mac bundle. `parley send` can reuse it.",
             "name": "destination",
             "required": false,
             "type": "Destination"
@@ -3380,7 +3380,7 @@
       "id": "ss-dest",
       "type": "state-shape",
       "props": {
-        "description": "The OpenCode session a dev-site capture went to. Delivery recovery reads it before any resend.",
+        "description": "An older Mac bundle can record an OpenCode destination for recovery.",
         "example": "{\n  \"session\": \"ses_4f2a91c0\",\n  \"title\": \"Fix the header\",\n  \"via\": \"localhost\",\n  \"url\": \"http://localhost:5173/settings\",\n  \"directory\": \"/Users/you/code/app\"\n}",
         "fields": [
           {
@@ -3391,7 +3391,7 @@
           {
             "name": "title",
             "type": "String",
-            "description": "The session title. The `For session:` line shows the id when it is empty."
+            "description": "The session title. The paste shows the session ID when the title is empty."
           },
           {
             "name": "via",

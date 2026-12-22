@@ -16,6 +16,10 @@ pub struct Connections(Arc<AtomicUsize>);
 pub struct Permit(Arc<AtomicUsize>);
 
 impl Connections {
+    pub fn active(&self) -> bool {
+        self.0.load(Ordering::Acquire) != 0
+    }
+
     pub fn acquire(&self) -> Option<Permit> {
         self.0
             .try_update(Ordering::AcqRel, Ordering::Acquire, |active| {
@@ -86,12 +90,16 @@ mod tests {
     #[test]
     fn connection_limit_releases_capacity_on_drop() {
         let connections = Connections::default();
+        assert!(!connections.active());
         let mut permits: Vec<_> = (0..MAX_CONNECTIONS)
             .map(|_| connections.acquire().unwrap())
             .collect();
         assert!(connections.acquire().is_none());
+        assert!(connections.active());
         permits.pop();
         assert!(connections.acquire().is_some());
+        drop(permits);
+        assert!(!connections.active());
     }
 
     #[test]
