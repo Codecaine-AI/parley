@@ -776,7 +776,7 @@
       "group": "settings",
       "name": "Parley Dev on demand",
       "says": "The Dev installer leaves the app stopped. Its named menu has a separate Quit action. Dev quits after 30 idle minutes.",
-      "status": "branch:t3/dev-lifecycle-settings-docs",
+      "status": "main",
       "platforms": ["mac"],
       "docs": ["README.md#test-alongside-parley"]
     },
