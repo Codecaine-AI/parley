@@ -8,7 +8,9 @@ use std::fmt::Write as _;
 
 use crate::agent_context::{events as event_line_texts, mark_text, without_positions};
 use crate::model::*;
-use crate::sketch::{context_value, describe_event, marks_on};
+use crate::sketch::{
+    context_value, describe_event, mark_on_keyframe, marks_on, settled_events,
+};
 
 /// Read first, after the line that names the contact sheet by its absolute path
 /// (`instructions`). The paste on the clipboard and `summary.md` carry the same text.
@@ -311,34 +313,80 @@ fn touches(a: [f32; 4], b: [f32; 4]) -> bool {
         && b[1] <= a[3] + PIN_TOUCH
 }
 
+/// The clicks that cut a click keyframe, as `(event, keyframe)` indexes: the last click at most
+/// `CLICK_ANCHOR_MS` before the keyframe that its `event` describes, and the clicks that
+/// `settled_events` folds into that one (a double-click cuts one keyframe).
+fn click_frames(bundle: &ParleyBundle) -> Vec<(usize, usize)> {
+    let settled = settled_clicks(&bundle.events);
+    let mut cut: Vec<(usize, usize)> = Vec::new();
+    for (index, frame) in bundle.keyframes.iter().enumerate() {
+        // A drag or swipe keyframe has reason Click too, but no click of its own.
+        let clicked = frame.event.starts_with("clicked") || frame.event.starts_with("tapped");
+        if frame.reason != KeyframeReason::Click || !clicked {
+            continue;
+        }
+        let taken = |i: &usize| cut.iter().any(|(own, _)| own == i);
+        let own = bundle
+            .events
+            .iter()
+            .enumerate()
+            .filter(|(i, event)| {
+                matches!(event, InteractionEvent::Click { t, .. }
+                    if *t <= frame.t && *t + CLICK_ANCHOR_MS >= frame.t)
+                    && !taken(i)
+                    // `keyframes` describes a click keyframe by its own click.
+                    && describe_event(event) == frame.event
+            })
+            // Two clicks can read the same; the keyframe's `cursor` is its own click's point.
+            .max_by_key(|(_, event)| {
+                let here = matches!(event, InteractionEvent::Click { x, y, .. }
+                    if frame.cursor == Some([*x, *y]));
+                (here, event.timestamp_ms())
+            })
+            .map(|(i, _)| i);
+        let Some(own) = own else { continue };
+        let folded = settled
+            .iter()
+            .find(|clicks| clicks.last() == Some(&own))
+            .map_or(&[][..], |clicks| &clicks[..clicks.len() - 1]);
+        let folded: Vec<usize> = folded.iter().copied().filter(|i| !taken(i)).collect();
+        cut.extend(folded.into_iter().chain([own]).map(|i| (i, index)));
+    }
+    cut
+}
+
+/// The clicks of `events` as `settled_events` folds them: the indexes of each settled click,
+/// the one that stays last.
+fn settled_clicks(events: &[InteractionEvent]) -> Vec<Vec<usize>> {
+    let mut clicks: Vec<usize> = (0..events.len())
+        .filter(|&i| matches!(events[i], InteractionEvent::Click { .. }))
+        .collect();
+    clicks.sort_by_key(|&i| events[i].timestamp_ms());
+    let mut settled: Vec<Vec<usize>> = Vec::new();
+    for i in clicks {
+        // Each click folds into the latest one it repeats, which is never this long before it.
+        let near = |clicks: &&Vec<usize>| {
+            let last = clicks.last().map_or(0, |&last| events[last].timestamp_ms());
+            last + CLICK_ANCHOR_MS >= events[i].timestamp_ms()
+        };
+        let back = settled.iter().rev().take_while(near).position(|clicks| {
+            clicks.last().is_some_and(|&last| {
+                settled_events(&[events[last].clone(), events[i].clone()]).len() == 1
+            })
+        });
+        let mut clicks = back.map_or_else(Vec::new, |n| settled.remove(settled.len() - 1 - n));
+        clicks.push(i);
+        settled.push(clicks);
+    }
+    settled
+}
+
 /// App events and context changes; with app state on, also clicks, keys, drags and windows.
 fn event_lines(bundle: &ParleyBundle, agent_context: bool) -> Vec<(u64, String)> {
     if agent_context {
-        // The click that cut a click keyframe is that moment's <action>, so it is not an event
-        // too: the last click at most `CLICK_ANCHOR_MS` before the keyframe that its `event`
-        // describes goes, before `agent_context::events` folds repeats.
-        let mut cut: Vec<usize> = Vec::new();
-        for frame in &bundle.keyframes {
-            // A drag or swipe keyframe has reason Click too, but no click of its own.
-            let clicked = frame.event.starts_with("clicked") || frame.event.starts_with("tapped");
-            if frame.reason != KeyframeReason::Click || !clicked {
-                continue;
-            }
-            let own = bundle
-                .events
-                .iter()
-                .enumerate()
-                .filter(|(i, event)| {
-                    matches!(event, InteractionEvent::Click { t, .. }
-                        if *t <= frame.t && *t + CLICK_ANCHOR_MS >= frame.t)
-                        && !cut.contains(i)
-                        // `keyframes` describes a click keyframe by its own click.
-                        && describe_event(event) == frame.event
-                })
-                .max_by_key(|(_, event)| event.timestamp_ms())
-                .map(|(i, _)| i);
-            cut.extend(own);
-        }
+        // The clicks that cut a click keyframe are that moment's <action>, so they are not
+        // events too. They go before `agent_context::events` folds repeats.
+        let cut: Vec<usize> = click_frames(bundle).into_iter().map(|(i, _)| i).collect();
         if cut.is_empty() {
             return event_line_texts(bundle);
         }
@@ -374,17 +422,25 @@ fn event_lines(bundle: &ParleyBundle, agent_context: bool) -> Vec<(u64, String)>
 
 /// Each click's, pin's and mark's place that names something (`model::Place`), as
 /// `(t, keyframe, <place … />)` in time order. `keyframe` is the index in `bundle.keyframes` of
-/// the frame a box owns, so its place sits in that moment beside its boxed line. A place with
-/// source `none` stays in `parley.json` only.
+/// the frame that shows the click or the mark, so its place sits in that moment beside its
+/// action or its line. A place with source `none` stays in `parley.json` only.
 fn place_tags(bundle: &ParleyBundle) -> Vec<(u64, Option<usize>, String)> {
-    let clicks = bundle.events.iter().filter_map(|event| match event {
-        InteractionEvent::Click {
-            t,
-            place: Some(place),
-            ..
-        } => Some(("click".to_owned(), *t, None, place)),
-        _ => None,
-    });
+    let click_frames = click_frames(bundle);
+    let clicks = bundle
+        .events
+        .iter()
+        .enumerate()
+        .filter_map(|(index, event)| match event {
+            InteractionEvent::Click {
+                t,
+                place: Some(place),
+                ..
+            } => {
+                let frame = click_frames.iter().find(|(i, _)| *i == index);
+                Some(("click".to_owned(), *t, frame.map(|(_, f)| *f), place))
+            }
+            _ => None,
+        });
     let strokes = bundle
         .strokes
         .iter()
@@ -396,7 +452,7 @@ fn place_tags(bundle: &ParleyBundle) -> Vec<(u64, Option<usize>, String)> {
                 None if stroke.boxed => "box".to_owned(),
                 None => "mark".to_owned(),
             };
-            let frame = stroke.boxed.then(|| box_keyframe(bundle, index)).flatten();
+            let frame = mark_keyframe(bundle, index);
             stroke
                 .place
                 .as_ref()
@@ -411,15 +467,11 @@ fn place_tags(bundle: &ParleyBundle) -> Vec<(u64, Option<usize>, String)> {
     tags
 }
 
-/// The index of the keyframe that the box mark of stroke `index` owns.
-fn box_keyframe(bundle: &ParleyBundle, index: usize) -> Option<usize> {
-    let file = bundle
-        .marks
-        .iter()
-        .find(|m| m.shape == Shape::Box && m.strokes.contains(&index))?
-        .frame
-        .as_ref()?;
-    bundle.keyframes.iter().position(|k| &k.file == file)
+/// The index of the keyframe that shows the mark of stroke `index`.
+fn mark_keyframe(bundle: &ParleyBundle, index: usize) -> Option<usize> {
+    let mark = bundle.marks.iter().find(|m| m.strokes.contains(&index))?;
+    let frames = &bundle.keyframes;
+    frames.iter().position(|k| mark_on_keyframe(mark, k))
 }
 
 /// `<place for="click" t="0:04" source="accessibility" id="opt:a" block="block:intro" … />`.
@@ -837,5 +889,66 @@ mod tests {
         assert!(!moment(2).contains("<place for=\"click\""), "{out}");
         assert!(moment(3).contains("id=\"first\""), "{out}");
         assert!(moment(3).contains("id=\"second\""), "{out}");
+    }
+
+    fn click(t: u64, x: f32, button: &str, role: &str) -> InteractionEvent {
+        InteractionEvent::Click {
+            t,
+            x,
+            y: 0.5,
+            button: Some(button.into()),
+            label: Some("Files".into()),
+            role: Some(role.into()),
+            place: None,
+        }
+    }
+
+    /// The bundle of `events` with the click keyframes that `keyframes` cuts for `cut`.
+    fn clicked(events: Vec<InteractionEvent>, cut: &[(u64, usize)]) -> ParleyBundle {
+        let frames: Vec<_> = cut
+            .iter()
+            .enumerate()
+            .map(|(i, (t, event))| {
+                let InteractionEvent::Click { x, y, .. } = &events[*event] else {
+                    unreachable!()
+                };
+                serde_json::json!({
+                    "index": i + 1, "t": t, "reason": "click", "file": format!("{i}.png"),
+                    "event": describe_event(&events[*event]), "cursor": [x, y]
+                })
+            })
+            .collect();
+        let mut b = bundle(serde_json::json!([]), frames.into());
+        b.events = events;
+        b
+    }
+
+    #[test]
+    fn a_click_keyframe_takes_only_the_clicks_that_settled_into_its_own() {
+        // The third click repeats the second, so the fourth settles alone and nothing else goes.
+        let events = vec![
+            click(1_000, 0.10, "left", "link"),
+            click(1_200, 0.14, "left", "button"),
+            click(1_400, 0.12, "left", "button"),
+            click(1_600, 0.16, "left", "button"),
+        ];
+        assert_eq!(settled_events(&events).len(), 3);
+        assert_eq!(click_frames(&clicked(events, &[(1_850, 3)])), [(3, 0)]);
+        // Two buttons at nearly one point: each keyframe takes its own button's clicks.
+        let events = vec![
+            click(1_000, 0.100, "left", "button"),
+            click(1_150, 0.102, "right", "button"),
+            click(1_750, 0.102, "right", "button"),
+        ];
+        assert_eq!(
+            click_frames(&clicked(events, &[(1_250, 0), (2_000, 2)])),
+            [(0, 0), (1, 1), (2, 1)]
+        );
+        // A click after the keyframe is never its own, however near.
+        let events = vec![
+            click(1_000, 0.1, "left", "button"),
+            click(2_000, 0.1, "left", "button"),
+        ];
+        assert_eq!(click_frames(&clicked(events, &[(1_900, 0)])), [(0, 0)]);
     }
 }
