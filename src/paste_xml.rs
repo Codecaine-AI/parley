@@ -779,4 +779,42 @@ mod tests {
             "only with app state on"
         );
     }
+
+    /// A mark's keyframe is at its end, so its start alone would put its place in the moment
+    /// before.
+    #[test]
+    fn a_place_sits_in_the_moment_that_shows_its_mark() {
+        let mut pin = mark("m1", "pin", 4000, [0.5, 0.5, 0.5, 0.5], Some(1));
+        pin["frame"] = "frames/frame-02.png".into();
+        let mut b = bundle(
+            serde_json::json!([pin]),
+            serde_json::json!([{
+                "index": 1, "t": 1000, "reason": "scene_change", "file": "frames/frame-01.png",
+                "event": ""
+            }, {
+                "index": 2, "t": 4500, "reason": "mark", "file": "frames/frame-02.png",
+                "event": "pin 1", "markId": "m1"
+            }]),
+        );
+        b.strokes = vec![Stroke {
+            t0: 4000,
+            t1: 4100,
+            fw: 1000,
+            fh: 1000,
+            on: None,
+            pin: Some(1),
+            laser: false,
+            boxed: false,
+            place: Some(Place {
+                id: Some("pinned".into()),
+                source: PlaceSource::Accessibility,
+                ..Place::default()
+            }),
+            pts: vec![5000, 5000, 0],
+        }];
+        let out = summary_xml(&b, std::path::Path::new("/b.parley"), true);
+        let moment = |n: usize| out.split("<moment n=").nth(n).expect("the moment");
+        assert!(!moment(1).contains("<place "), "{out}");
+        assert!(moment(2).contains("id=\"pinned\""), "{out}");
+    }
 }

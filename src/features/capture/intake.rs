@@ -402,7 +402,10 @@ mod tests {
             .unwrap()
             .port();
         let failed = post(&format!("http://127.0.0.1:{port}"), &item()).unwrap_err();
-        assert!(matches!(failed, PostFailed::Unreachable(_)), "{failed:?}");
+        let PostFailed::Unreachable(why) = &failed else {
+            panic!("{failed:?}");
+        };
+        assert!(why.contains("curl: (7)"), "the log keeps curl's reason: {why}");
     }
 
     #[test]
