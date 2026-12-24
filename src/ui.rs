@@ -1034,18 +1034,15 @@ impl ParleyCoordinator {
             .is_some_and(|rec| rec.pause.is_paused())
     }
 
-    /// The cancel key went down at each of `presses` (ms on the capture clock, oldest first),
-    /// in any app. The picker closes. A running recording pauses, and a paused one is thrown
-    /// away, at any delay; one press reported twice counts once (`pause::classify`).
-    pub fn press_cancel_key(&mut self, presses: &[u64], cx: &mut Context<Self>) {
+    /// The cancel key went down at `at_ms` (on the capture clock), in any app. The picker
+    /// closes. A running recording pauses, and a paused one is thrown away, at any delay; one
+    /// press reported twice counts once (`pause::classify`).
+    pub fn press_cancel_key(&mut self, at_ms: u64, cx: &mut Context<Self>) {
         if self.is_selecting() {
             self.cancel_recording(cx);
             return;
         }
-        for &at_ms in presses {
-            let Some(rec) = self.active_recording.as_mut() else {
-                return;
-            };
+        if let Some(rec) = self.active_recording.as_mut() {
             let change = rec.pause.press(at_ms);
             self.apply_pause_change(change, cx);
         }
@@ -2181,7 +2178,7 @@ impl ParleyCoordinator {
                 } else if !self.telemetry.keys_live() {
                     // With the key tap on, the tap reports this press itself.
                     let now_ms = self.telemetry.elapsed_ms();
-                    self.press_cancel_key(&[now_ms], cx);
+                    self.press_cancel_key(now_ms, cx);
                 }
             }
             PillAction::TogglePause => {
@@ -6358,7 +6355,7 @@ impl tap_inputs::Target for TapInputs<'_, '_> {
     }
 
     fn annotate_cancel(&mut self, at_ms: u64) {
-        self.coord.press_cancel_key(&[at_ms], self.cx);
+        self.coord.press_cancel_key(at_ms, self.cx);
     }
 
     fn capture_shortcut(&mut self) {

@@ -7,24 +7,13 @@
 // the stored id is a UUIDv5 of both, and a repeated post of one record makes one row.
 // Each file is { name, role, content_type, base64 }. The hub hashes the bytes itself.
 import type { Database } from "bun:sqlite";
-import { HttpError, httpError } from "./errors.ts";
-import { NS, pythonJson, stamp, uuid5 } from "./ids.ts";
-import { cleanupId, transcriptionId } from "./ids.ts";
-import type { Confirm, DeviceId, RecordingId, Rows, Sha256 } from "./record.ts";
-import { sha256Hex } from "./record.ts";
+import { httpError } from "./errors.ts";
+import { NS, cleanupId, pythonJson, stamp, transcriptionId, uuid5 } from "./ids.ts";
+import type { Confirm, DeviceId, Obj, RecordingId, Rows, Sha256 } from "./record.ts";
+import { bad, isObj, obj, sha256Hex } from "./record.ts";
 
 export type Kind = "record" | "transcript" | "annotation" | "appshot";
 
-const bad = (message: string) => httpError(400, "bad_record", message);
-
-type Obj = Record<string, unknown>;
-const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
-
-function obj(parent: Obj, key: string): Obj {
-  const v = parent[key];
-  if (!isObj(v)) throw bad(`${key} must be an object`);
-  return v;
-}
 function str(o: Obj, key: string, max = 1_000_000): string {
   const v = o[key];
   if (typeof v !== "string") throw bad(`${key} must be a string`);
@@ -353,5 +342,3 @@ export const confirmTranscript = (confirm: Confirm, client: string) => ({
   client_id: client,
   ...confirm,
 });
-
-export const isHttpError = (e: unknown): e is HttpError => e instanceof HttpError;

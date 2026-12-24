@@ -12,10 +12,8 @@ pub struct Word {
     pub start: f64,
     pub end: f64,
 }
-pub struct Window<'a> {
+pub struct Window {
     pub unit: usize,
-    pub words: &'a [Word],
-    pub start: usize,
     pub offset: usize,
     pub gaps: Vec<f64>,
 }
@@ -48,7 +46,7 @@ pub fn clean(
     raw: &str,
     words: &[Word],
     terms: &[String],
-    score: impl FnMut(Window<'_>) -> Option<Vec<[f64; 2]>>,
+    score: impl FnMut(Window) -> Option<Vec<[f64; 2]>>,
 ) -> Output {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         attempt(raw, words, terms, score, |_, _| {})
@@ -66,7 +64,7 @@ fn attempt(
     raw: &str,
     words: &[Word],
     terms: &[String],
-    mut score: impl FnMut(Window<'_>) -> Option<Vec<[f64; 2]>>,
+    mut score: impl FnMut(Window) -> Option<Vec<[f64; 2]>>,
     mut audit: impl FnMut(usize, &guard::Plan),
 ) -> Option<Output> {
     if words.is_empty()
@@ -96,7 +94,6 @@ fn attempt(
     let mut deleted = vec![false; words.len()];
     for (unit, range) in units.iter().enumerate() {
         let offset = range.start;
-        let left = units[unit.saturating_sub(2)].start;
         let right = units.get(unit + 1).unwrap_or(range).end;
         let gaps = range
             .clone()
@@ -110,8 +107,6 @@ fn attempt(
             .collect();
         let scores = score(Window {
             unit,
-            words: &words[left..right],
-            start: offset - left,
             offset,
             gaps,
         })?;

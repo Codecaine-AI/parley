@@ -15,19 +15,13 @@ use crate::audio::RecordedAudio;
 use crate::model::TranscriptData;
 use crate::shared::speech;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Engine {
     Apple,
     Hex,
     Command,
+    #[default]
     Deepgram,
-}
-
-/// Deepgram.
-impl Default for Engine {
-    fn default() -> Self {
-        Self::Deepgram
-    }
 }
 
 impl Engine {

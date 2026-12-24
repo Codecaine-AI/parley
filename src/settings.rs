@@ -490,7 +490,7 @@ impl Shortcuts {
         shortcuts.dictate = crate::shared::settings::dictate_in(path, Variant::current());
         let stored = crate::shared::settings::shortcuts_in(&config);
         let mut saved = Vec::new();
-        for kind in ShortcutKind::STORED {
+        for kind in ShortcutKind::ALL {
             if let Some(cfg) = crate::shared::settings::chord_in(&config, kind_key(kind))
                 .and_then(|s| from_stored(kind, s))
             {

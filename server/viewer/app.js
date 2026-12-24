@@ -127,22 +127,14 @@ const wordCount = (t) => (typeof t === "string" && t.trim() ? t.trim().split(/\s
 
 const SOURCE = { transcriber: "Transcriber", "wispr-flow": "Wispr Flow", parley: "Parley" };
 const KIND = {
-  transcript: { label: "Transcript", plural: "Transcripts" },
-  annotation: { label: "Annotation", plural: "Annotations" },
-  appshot: { label: "App shot", plural: "App shots" },
+  transcript: { label: "Transcript" },
+  annotation: { label: "Annotation" },
+  appshot: { label: "App shot" },
 };
 /// The filters that only transcripts have. Any of them set lists the transcripts alone.
 const TRANSCRIPT_FILTERS = ["source", "mode", "audio"];
 
 // ---- API ----------------------------------------------------------------------------------------
-
-class ApiError extends Error {
-  constructor(status, code, message) {
-    super(message || code || `HTTP ${status}`);
-    this.status = status;
-    this.code = code;
-  }
-}
 
 async function api(path, signal) {
   let r;
@@ -150,7 +142,7 @@ async function api(path, signal) {
     r = await fetch(path, { signal, headers: { Accept: "application/json" } });
   } catch (e) {
     if (e.name === "AbortError") throw e;
-    throw new ApiError(0, "network", "The viewer did not answer. Check the connection.");
+    throw new Error("The viewer did not answer. Check the connection.");
   }
   if (!r.ok) {
     let body = {};
@@ -159,7 +151,7 @@ async function api(path, signal) {
     } catch {
       // A reply with no JSON body keeps the status only.
     }
-    throw new ApiError(r.status, body.error, body.message || body.error || `HTTP ${r.status}`);
+    throw new Error(body.message || body.error || `HTTP ${r.status}`);
   }
   return r.json();
 }
@@ -806,12 +798,7 @@ function refilter(changed) {
 let searchTimer = 0;
 $("q").addEventListener("input", () => {
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => {
-    syncKind("q");
-    drawRail();
-    browse.page = 1;
-    loadList();
-  }, 250);
+  searchTimer = setTimeout(() => refilter("q"), 250);
 });
 $("q").addEventListener("keydown", (e) => {
   if (e.key === "Enter") refilter("q");
@@ -1230,10 +1217,8 @@ function renderAnnotation(data) {
   const sheetFigure = sheet
     ? (() => {
         const fig = image(sheet, `The contact sheet of the annotation in ${a.app || "an app"}`, "sheet");
-        if (fig.tagName === "FIGURE") {
-          fig.dataset.region = "contact-sheet";
-          fig.append(h("figcaption", { text: `Contact sheet · ${number(moments || 1)} ${moments === 1 || !moments ? "moment" : "moments"}` }));
-        }
+        fig.dataset.region = "contact-sheet";
+        fig.append(h("figcaption", { text: `Contact sheet · ${number(moments || 1)} ${moments === 1 || !moments ? "moment" : "moments"}` }));
         return fig;
       })()
     : h("p", { class: "note", text: "No contact sheet was sent." });

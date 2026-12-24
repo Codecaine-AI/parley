@@ -30,6 +30,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use crate::app_identity::Variant;
+use crate::handoff::base64;
 use crate::shared::log::parley_log;
 
 /// The Transcriber Hub client's folder under the home folder: `config.json`, `hub-cert.pem`,
@@ -324,30 +325,6 @@ pub fn post(target: &Target, body: &Path) -> Answer {
 }
 
 // ---------------------------------------------------------------- bodies
-
-const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
-/// Standard base64 with padding.
-pub fn base64(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
-    for chunk in bytes.chunks(3) {
-        let n = chunk.len();
-        let b = [
-            chunk[0],
-            *chunk.get(1).unwrap_or(&0),
-            *chunk.get(2).unwrap_or(&0),
-        ];
-        let v = (u32::from(b[0]) << 16) | (u32::from(b[1]) << 8) | u32::from(b[2]);
-        for i in 0..4 {
-            if i <= n {
-                out.push(B64[((v >> (18 - 6 * i)) & 63) as usize] as char);
-            } else {
-                out.push('=');
-            }
-        }
-    }
-    out
-}
 
 /// A Unix time in ms as an ISO 8601 UTC time with ms (`2026-12-10T09:30:00.123Z`).
 pub fn iso_ms(ms: u64) -> String {

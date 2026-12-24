@@ -111,12 +111,12 @@ export const artifactPath = (sha: Sha256) => `artifacts/${sha.slice(0, 2)}/${sha
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SHA = /^[0-9a-f]{64}$/;
 
-const bad = (message: string) => httpError(400, "bad_record", message);
+export const bad = (message: string) => httpError(400, "bad_record", message);
 
-type Obj = Record<string, unknown>;
-const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+export type Obj = Record<string, unknown>;
+export const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 
-function obj(parent: Obj, key: string): Obj {
+export function obj(parent: Obj, key: string): Obj {
   const v = parent[key];
   if (!isObj(v)) throw bad(`${key} must be an object`);
   return v;

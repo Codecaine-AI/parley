@@ -39,7 +39,6 @@ pub fn is_t3code(bundle_id: Option<&str>) -> bool {
 /// post or a sensitive app.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OpenedThread {
-    pub link: String,
     pub environment_id: String,
     pub thread_id: String,
 }
@@ -198,13 +197,12 @@ pub fn is_composer(role: &str, subrole: &str) -> bool {
 /// At most this many elements are looked at in one search.
 pub const MAX_NODES: usize = 4_000;
 
-/// The elements under `root` in tree order, `root` first, each once, at most `max_nodes`; never
+/// The elements under `root` in tree order, `root` first, each once, at most `MAX_NODES`; never
 /// anything in or under a secure field. `visit` gets each with its role and subrole and says
 /// whether to stop. `stop` is checked before each Accessibility request; `None` when it fired.
 fn walk<T: Tree>(
     tree: &T,
     root: &T::Element,
-    max_nodes: usize,
     stop: &dyn Fn() -> bool,
     mut visit: impl FnMut(&T::Element, &str, &str) -> bool,
 ) -> Option<()> {
@@ -212,7 +210,7 @@ fn walk<T: Tree>(
     let mut stack = vec![root.clone()];
     let mut looked = 0;
     while let Some(element) = stack.pop() {
-        if looked >= max_nodes {
+        if looked >= MAX_NODES {
             break;
         }
         if !seen.insert(tree.key(&element)) {
@@ -247,7 +245,7 @@ fn walk<T: Tree>(
 /// The first web area under `window`: T3 Code's page.
 fn web_area<T: Tree>(tree: &T, window: &T::Element, stop: &dyn Fn() -> bool) -> Option<T::Element> {
     let mut found = None;
-    walk(tree, window, MAX_NODES, stop, |element, role, _| {
+    walk(tree, window, stop, |element, role, _| {
         if role == "AXWebArea" {
             found = Some(element.clone());
         }
@@ -262,11 +260,10 @@ fn web_area<T: Tree>(tree: &T, window: &T::Element, stop: &dyn Fn() -> bool) -> 
 pub fn find_composer<T: Tree>(
     tree: &T,
     page: &T::Element,
-    max_nodes: usize,
     stop: &dyn Fn() -> bool,
 ) -> Option<T::Element> {
     let mut found = None;
-    walk(tree, page, max_nodes, stop, |element, role, subrole| {
+    walk(tree, page, stop, |element, role, subrole| {
         if is_composer(role, subrole) {
             found = Some(element.clone());
         }
@@ -342,7 +339,7 @@ pub fn look<T: Tree>(
         Some(true) => return confirmed(),
         Some(false) => {}
     }
-    let Some(composer) = find_composer(tree, &page, MAX_NODES, stop) else {
+    let Some(composer) = find_composer(tree, &page, stop) else {
         return if stop() {
             out_of_time
         } else {
@@ -461,7 +458,6 @@ mod tests {
 
     fn thread() -> OpenedThread {
         OpenedThread {
-            link: "t3code://threads/env-1/thread-new".into(),
             environment_id: "env-1".into(),
             thread_id: "thread-new".into(),
         }
@@ -752,7 +748,7 @@ mod tests {
     fn privacy_the_composer_is_the_last_text_area_and_never_a_secure_field() {
         let p = page(NEW);
         assert_eq!(
-            find_composer(&p.tree, &p.page, MAX_NODES, &never),
+            find_composer(&p.tree, &p.page, &never),
             Some(p.composer)
         );
         assert!(!is_composer("AXTextArea", "AXSecureTextField"));
@@ -762,6 +758,6 @@ mod tests {
         let window = tree.add(None, &[("AXRole", "AXWindow")]);
         let group = tree.add(Some(window), &[("AXRole", "AXGroup")]);
         tree.link(group, window);
-        assert_eq!(find_composer(&tree, &window, MAX_NODES, &never), None);
+        assert_eq!(find_composer(&tree, &window, &never), None);
     }
 }

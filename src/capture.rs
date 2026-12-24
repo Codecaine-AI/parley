@@ -234,10 +234,9 @@ pub enum ShortcutKind {
 }
 
 impl ShortcutKind {
-    /// The chord rows Settings › Shortcuts shows and checks against each other.
+    /// The chord rows Settings › Shortcuts shows and checks against each other, and the config
+    /// stores.
     pub const ALL: [Self; 3] = [Self::Record, Self::Undo, Self::Capture];
-    /// Every shortcut the config stores.
-    pub const STORED: [Self; 3] = [Self::Record, Self::Undo, Self::Capture];
 
     pub fn default_config(self) -> ShortcutConfig {
         match self {
@@ -494,9 +493,6 @@ pub fn shortcut_matches(
     let is_key = keycode == layout_code || keycode == kind.ansi_code();
     if !cfg.is_default_for(kind) || !is_key {
         return false;
-    }
-    if kind == ShortcutKind::Undo {
-        return carbon_modifiers(cmd, ctrl, alt, shift) == cfg.carbon_modifiers;
     }
     Variant::current().shortcut_aliases() && alt && (shift || (ctrl && cmd))
 }
@@ -1220,22 +1216,6 @@ impl SharedCaptureTelemetry {
         !self.shortcuts_paused.load(Ordering::Acquire)
             && u32::from(keycode) == self.cancel_key.load(Ordering::Acquire)
             && held & (CARBON_CMD_KEY | CARBON_CONTROL_KEY) == 0
-    }
-
-    /// Undo's key codes and modifiers, for a poller that reads key state (Windows).
-    #[allow(dead_code)]
-    pub fn undo_keys(&self) -> Option<([u16; 2], u32)> {
-        let packed = self.undo_combo.load(Ordering::Acquire);
-        (packed != u64::MAX).then(|| {
-            let code = |shift: u32| (packed >> shift & 0xFFFF) as u16;
-            ([code(32), code(16)], (packed & 0xFFFF) as u32)
-        })
-    }
-
-    /// The cancel key's code.
-    #[allow(dead_code)]
-    pub fn cancel_key(&self) -> u16 {
-        self.cancel_key.load(Ordering::Acquire) as u16
     }
 
     /// The cancel key went down (in any app). It joins the ordered queue (`take_inputs`), and
@@ -2879,7 +2859,7 @@ mod tests {
                 label: shortcut_label(modifiers, key),
             }
         };
-        for kind in ShortcutKind::STORED {
+        for kind in ShortcutKind::ALL {
             let live = hotkey_combos_in(Variant::Live, kind, &default_in(Variant::Live, kind));
             let dev = hotkey_combos_in(Variant::Dev, kind, &default_in(Variant::Dev, kind));
             assert_eq!(dev.len(), 1, "{kind:?}: no aliases in Dev");
