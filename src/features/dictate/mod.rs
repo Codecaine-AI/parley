@@ -245,7 +245,7 @@ fn deliver_prepared<O: Outside>(outside: &O, queue_dir: &Path, heard: &Heard,
             failed: false,
         },
     };
-    let (delivery, message, failed) = match put {
+    let (delivery, mut message, failed) = match put {
         Put::Refused => {
             parley_log("Dictate: a password field or manager has focus; nothing inserted");
             return Outcome::failed("Not inserted: a password field has focus");
@@ -281,6 +281,9 @@ fn deliver_prepared<O: Outside>(outside: &O, queue_dir: &Path, heard: &Heard,
         }
         Err(error) => {
             parley_log(format!("Dictate: not queued: {error}"));
+            if delivery == Delivery::None {
+                message = Some("Not inserted: the words could not be saved");
+            }
             None
         }
     };

@@ -73,6 +73,15 @@ type Failure = HttpError | Internal;
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
 
+/** A path segment without its percent escapes, or as it came when one is malformed. */
+const unescaped = (segment: string): string => {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+};
+
 const RECONFIRM = /^\/v1\/records\/([^/]+)\/reconfirm$/;
 
 /// A synchronous step whose throw is a Failure.
@@ -197,7 +206,7 @@ export function createHub(config: HubConfig) {
     Effect.gen(function* () {
       const device = yield* authenticate(req, ctx);
       yield* windowOpen;
-      const id = yield* attempt(() => parseRecordingId(decodeURIComponent(rawId)));
+      const id = yield* attempt(() => parseRecordingId(unescaped(rawId)));
       ctx.recording = id;
       const posted = yield* body(req);
       const held = yield* attempt(() => parseHeld(posted, id));
