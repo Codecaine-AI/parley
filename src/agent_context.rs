@@ -825,6 +825,32 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_double_click_that_cut_a_keyframe_is_only_its_action() {
+        let click = |t, label: &str| InteractionEvent::Click {
+            t,
+            x: 0.1,
+            y: 0.5,
+            button: None,
+            label: Some(format!("“{label}”")),
+            role: Some("button".into()),
+            place: None,
+        };
+        let mut b = bundle(
+            Vec::new(),
+            vec![
+                keyframe(1, 100, KeyframeReason::SceneChange, ""),
+                keyframe(2, 2_450, KeyframeReason::Click, ""),
+            ],
+        );
+        b.keyframes[1].event = "clicked button “Files” (x 0.10, y 0.50)".into();
+        // The click at 0:00 is apart from the double-click, so it stays an event.
+        b.events = vec![click(500, "Files"), click(2_000, "Files"), click(2_200, "Files")];
+        let all = paste(&b);
+        assert!(all.contains("- 0:00 clicked button “Files”\n"), "{all}");
+        assert_eq!(all.matches("clicked button “Files”").count(), 2, "{all}");
+    }
+
     fn paste(b: &ParleyBundle) -> String {
         crate::paste_xml::summary_xml(b, std::path::Path::new("/b"), true)
     }

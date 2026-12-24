@@ -779,4 +779,63 @@ mod tests {
             "only with app state on"
         );
     }
+
+    /// A click's keyframe is a moment after the click, and a mark's is at its end, so the time of
+    /// the action alone would put its place in the moment before.
+    #[test]
+    fn a_place_sits_in_the_moment_that_shows_its_click_or_mark() {
+        let mut pin = mark("m1", "pin", 4000, [0.5, 0.5, 0.5, 0.5], Some(1));
+        pin["frame"] = "frames/frame-02.png".into();
+        let mut b = bundle(
+            serde_json::json!([pin]),
+            serde_json::json!([{
+                "index": 1, "t": 1000, "reason": "scene_change", "file": "frames/frame-01.png",
+                "event": ""
+            }, {
+                "index": 2, "t": 4500, "reason": "mark", "file": "frames/frame-02.png",
+                "event": "pin 1", "markId": "m1"
+            }, {
+                "index": 3, "t": 6250, "reason": "click", "file": "frames/frame-03.png",
+                "event": "clicked (x 0.50, y 0.50)"
+            }]),
+        );
+        let place = |id: &str| {
+            Some(Place {
+                id: Some(id.into()),
+                source: PlaceSource::Accessibility,
+                ..Place::default()
+            })
+        };
+        b.strokes = vec![Stroke {
+            t0: 4000,
+            t1: 4100,
+            fw: 1000,
+            fh: 1000,
+            on: None,
+            pin: Some(1),
+            laser: false,
+            boxed: false,
+            place: place("pinned"),
+            pts: vec![5000, 5000, 0],
+        }];
+        // A double-click: the keyframe shows both, so both places are its own.
+        for (t, id) in [(5800, "first"), (6000, "second")] {
+            b.events.push(InteractionEvent::Click {
+                t,
+                x: 0.5,
+                y: 0.5,
+                button: None,
+                label: None,
+                role: None,
+                place: place(id),
+            });
+        }
+        let out = summary_xml(&b, std::path::Path::new("/b.parley"), true);
+        let moment = |n: usize| out.split("<moment n=").nth(n).expect("the moment");
+        assert!(!moment(1).contains("<place "), "{out}");
+        assert!(moment(2).contains("id=\"pinned\""), "{out}");
+        assert!(!moment(2).contains("<place for=\"click\""), "{out}");
+        assert!(moment(3).contains("id=\"first\""), "{out}");
+        assert!(moment(3).contains("id=\"second\""), "{out}");
+    }
 }
