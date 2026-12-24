@@ -8,7 +8,7 @@ use std::fmt::Write as _;
 
 use crate::agent_context::{events as event_line_texts, mark_text, without_positions};
 use crate::model::*;
-use crate::sketch::{context_value, describe_event, marks_on};
+use crate::sketch::{context_value, describe_event, mark_on_keyframe, marks_on};
 
 /// Read first, after the line that names the contact sheet by its absolute path
 /// (`instructions`). The paste on the clipboard and `summary.md` carry the same text.
@@ -374,7 +374,7 @@ fn event_lines(bundle: &ParleyBundle, agent_context: bool) -> Vec<(u64, String)>
 
 /// Each click's, pin's and mark's place that names something (`model::Place`), as
 /// `(t, keyframe, <place … />)` in time order. `keyframe` is the index in `bundle.keyframes` of
-/// the frame a box owns, so its place sits in that moment beside its boxed line. A place with
+/// the frame that shows a mark, so its place sits in that moment beside its line. A place with
 /// source `none` stays in `parley.json` only.
 fn place_tags(bundle: &ParleyBundle) -> Vec<(u64, Option<usize>, String)> {
     let clicks = bundle.events.iter().filter_map(|event| match event {
@@ -396,7 +396,7 @@ fn place_tags(bundle: &ParleyBundle) -> Vec<(u64, Option<usize>, String)> {
                 None if stroke.boxed => "box".to_owned(),
                 None => "mark".to_owned(),
             };
-            let frame = stroke.boxed.then(|| box_keyframe(bundle, index)).flatten();
+            let frame = mark_keyframe(bundle, index);
             stroke
                 .place
                 .as_ref()
@@ -411,15 +411,11 @@ fn place_tags(bundle: &ParleyBundle) -> Vec<(u64, Option<usize>, String)> {
     tags
 }
 
-/// The index of the keyframe that the box mark of stroke `index` owns.
-fn box_keyframe(bundle: &ParleyBundle, index: usize) -> Option<usize> {
-    let file = bundle
-        .marks
-        .iter()
-        .find(|m| m.shape == Shape::Box && m.strokes.contains(&index))?
-        .frame
-        .as_ref()?;
-    bundle.keyframes.iter().position(|k| &k.file == file)
+/// The index of the keyframe that shows the mark of stroke `index`.
+fn mark_keyframe(bundle: &ParleyBundle, index: usize) -> Option<usize> {
+    let mark = bundle.marks.iter().find(|m| m.strokes.contains(&index))?;
+    let frames = &bundle.keyframes;
+    frames.iter().position(|k| mark_on_keyframe(mark, k))
 }
 
 /// `<place for="click" t="0:04" source="accessibility" id="opt:a" block="block:intro" … />`.
@@ -778,5 +774,43 @@ mod tests {
             !summary_xml(&b, std::path::Path::new("/b.parley"), false).contains("<places>"),
             "only with app state on"
         );
+    }
+
+    /// A mark's keyframe is at its end, so its start alone would put its place in the moment
+    /// before.
+    #[test]
+    fn a_place_sits_in_the_moment_that_shows_its_mark() {
+        let mut pin = mark("m1", "pin", 4000, [0.5, 0.5, 0.5, 0.5], Some(1));
+        pin["frame"] = "frames/frame-02.png".into();
+        let mut b = bundle(
+            serde_json::json!([pin]),
+            serde_json::json!([{
+                "index": 1, "t": 1000, "reason": "scene_change", "file": "frames/frame-01.png",
+                "event": ""
+            }, {
+                "index": 2, "t": 4500, "reason": "mark", "file": "frames/frame-02.png",
+                "event": "pin 1", "markId": "m1"
+            }]),
+        );
+        b.strokes = vec![Stroke {
+            t0: 4000,
+            t1: 4100,
+            fw: 1000,
+            fh: 1000,
+            on: None,
+            pin: Some(1),
+            laser: false,
+            boxed: false,
+            place: Some(Place {
+                id: Some("pinned".into()),
+                source: PlaceSource::Accessibility,
+                ..Place::default()
+            }),
+            pts: vec![5000, 5000, 0],
+        }];
+        let out = summary_xml(&b, std::path::Path::new("/b.parley"), true);
+        let moment = |n: usize| out.split("<moment n=").nth(n).expect("the moment");
+        assert!(!moment(1).contains("<place "), "{out}");
+        assert!(moment(2).contains("id=\"pinned\""), "{out}");
     }
 }

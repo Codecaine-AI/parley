@@ -215,12 +215,13 @@ pub fn post(server: &str, item: &AppShotItem) -> Result<Launched, PostFailed> {
         .wait_with_output()
         .map_err(|e| PostFailed::Unreachable(e.to_string()))?;
     let text = String::from_utf8_lossy(&output.stdout);
-    if !output.status.success() && text.trim().is_empty() {
-        return Err(PostFailed::Unreachable(
-            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
-        ));
+    let answer = parse_answer(&text);
+    // With no answer curl still writes status 000, and its reason is on stderr.
+    let why = String::from_utf8_lossy(&output.stderr).trim().to_owned();
+    if matches!(answer, Err(PostFailed::Unreachable(_))) && !why.is_empty() {
+        return Err(PostFailed::Unreachable(why));
     }
-    parse_answer(&text)
+    answer
 }
 
 /// The T3 Code link of a launched thread: `t3code://threads/<environment>/<thread>`. T3 Code
@@ -402,7 +403,10 @@ mod tests {
             .unwrap()
             .port();
         let failed = post(&format!("http://127.0.0.1:{port}"), &item()).unwrap_err();
-        assert!(matches!(failed, PostFailed::Unreachable(_)), "{failed:?}");
+        let PostFailed::Unreachable(why) = &failed else {
+            panic!("{failed:?}");
+        };
+        assert!(why.contains("curl: (7)"), "the log keeps curl's reason: {why}");
     }
 
     #[test]

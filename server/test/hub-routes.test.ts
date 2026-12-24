@@ -284,6 +284,9 @@ describe("POST /v1/records/:id/reconfirm", () => {
     const bad = await post(h, "/v1/records/not-a-uuid/reconfirm", held(1));
     expect(bad.status).toBe(400);
     expect(await bad.json()).toEqual({ error: "bad_record", message: "recording_id must be a UUID" });
+    const malformed = await post(h, "/v1/records/%E0%A4%A/reconfirm", held(1));
+    expect(malformed.status).toBe(400);
+    expect(await malformed.json()).toEqual({ error: "bad_record", message: "recording_id must be a UUID" });
     const differs = await post(h, `/v1/records/${recordingId(1)}/reconfirm`, { ...held(1), recording_id: recordingId(2) });
     expect(await differs.json()).toEqual({ error: "bad_record", message: "recording_id in the body differs from the path" });
     const none = await post(h, `/v1/records/${recordingId(1)}/reconfirm`, held(1), null);

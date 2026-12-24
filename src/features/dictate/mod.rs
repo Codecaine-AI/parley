@@ -245,7 +245,7 @@ fn deliver_prepared<O: Outside>(outside: &O, queue_dir: &Path, heard: &Heard,
             failed: false,
         },
     };
-    let (delivery, message, failed) = match put {
+    let (delivery, mut message, failed) = match put {
         Put::Refused => {
             parley_log("Dictate: a password field or manager has focus; nothing inserted");
             return Outcome::failed("Not inserted: a password field has focus");
@@ -281,6 +281,9 @@ fn deliver_prepared<O: Outside>(outside: &O, queue_dir: &Path, heard: &Heard,
         }
         Err(error) => {
             parley_log(format!("Dictate: not queued: {error}"));
+            if delivery == Delivery::None {
+                message = Some("Not inserted: the words could not be saved");
+            }
             None
         }
     };
@@ -627,6 +630,7 @@ mod tests {
         /// The write moves the caret here instead, a place the words do not explain.
         write_jumps: Option<Caret>,
         send: Result<(), String>,
+        copy_fails: bool,
         paste_lands: bool,
         asked: RefCell<Vec<String>>,
         /// Every step of a paste, in order: route, clipboard, focus, dispatch, restore.
@@ -653,6 +657,7 @@ mod tests {
                 write_lands: true,
                 write_jumps: None,
                 send: Ok(()),
+                copy_fails: false,
                 paste_lands: true,
                 asked: RefCell::default(),
                 calls: RefCell::default(),
@@ -744,6 +749,9 @@ mod tests {
         }
         fn copy(&self, text: &str) -> Result<(), String> {
             self.asked.borrow_mut().push(format!("copy {text}"));
+            if self.copy_fails {
+                return Err("refused".into());
+            }
             *self.clipboard.borrow_mut() = text.to_owned();
             Ok(())
         }
@@ -1100,6 +1108,23 @@ mod tests {
         assert_eq!(fake.asked(), ["copy note"]);
         assert!(!outcome.failed);
         assert_eq!(queue::pending(&dir)[0].1.delivery, Delivery::Clipboard);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn words_that_reached_neither_the_clipboard_nor_the_queue_are_not_called_queued() {
+        let dir = queue::tests::temp("blocked");
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("file");
+        std::fs::write(&file, "in the way").unwrap();
+        let mut fake = Fake::new(insert::Field::default());
+        fake.copy_fails = true;
+        let lost = one(&fake, &file.join("queue"), "note", 1);
+        assert!(lost.failed);
+        assert_eq!(lost.message.as_deref(), Some("Not inserted: the words could not be saved"));
+        let kept = one(&fake, &dir.join("queue"), "note", 1);
+        assert!(kept.failed);
+        assert_eq!(kept.message.as_deref(), Some("Not inserted: kept in the queue"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
