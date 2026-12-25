@@ -322,6 +322,23 @@ const APP_SHOT_ITEMS =
   ` ${FILE_COUNT("appshot", "s.app_shot_id")} as files,` +
   " coalesce(s.selection, s.url, s.outline) as text from app_shots s";
 
+/// Each kind of the list in two parts. keys names every row by its kind, id and time. row reads the
+/// columns of one row by its id. A page sorts the keys of all rows, then reads only its own rows.
+const ITEM_SQL = {
+  transcript: {
+    keys: "select 'transcript' as kind, recording_id as id, recorded_at as at from recordings",
+    row: `${TRANSCRIPT_ITEMS} where r.recording_id = ?`,
+  },
+  annotation: {
+    keys: "select 'annotation' as kind, annotation_id as id, created_at as at from annotations",
+    row: `${ANNOTATION_ITEMS} where a.annotation_id = ?`,
+  },
+  appshot: {
+    keys: "select 'appshot' as kind, app_shot_id as id, taken_at as at from app_shots",
+    row: `${APP_SHOT_ITEMS} where s.app_shot_id = ?`,
+  },
+};
+
 /// The type each stored content type is served with. Text kinds go as plain text, never as HTML.
 const SERVED_TYPE: Record<string, string> = {
   "image/png": "image/png",
@@ -509,9 +526,9 @@ export function createViewer(config: ViewerConfig) {
     const since = params.get("since") ? sinceTime(params.get("since")!) : null;
     const trail = hasWorkTrail(db);
     const parts: string[] = [];
-    if (kind === "all" || kind === "transcript") parts.push(TRANSCRIPT_ITEMS);
-    if (trail && (kind === "all" || kind === "annotation")) parts.push(ANNOTATION_ITEMS);
-    if (trail && (kind === "all" || kind === "appshot")) parts.push(APP_SHOT_ITEMS);
+    if (kind === "all" || kind === "transcript") parts.push(ITEM_SQL.transcript.keys);
+    if (trail && (kind === "all" || kind === "annotation")) parts.push(ITEM_SQL.annotation.keys);
+    if (trail && (kind === "all" || kind === "appshot")) parts.push(ITEM_SQL.appshot.keys);
     if (!parts.length) return json({ total: 0, page, page_size: PAGE_SIZE, items: [] });
     const where: string[] = [];
     const args: SQLQueryBindings[] = [];
@@ -531,8 +548,11 @@ export function createViewer(config: ViewerConfig) {
     const total =
       db.query<{ n: number }, SQLQueryBindings[]>(`select count(*) as n from (${body})`).get(...args)?.n ?? 0;
     const rows = db
-      .query<ItemRow, SQLQueryBindings[]>(`${body} order by at desc, id limit ? offset ?`)
-      .all(...args, PAGE_SIZE, (page - 1) * PAGE_SIZE);
+      .query<Pick<ItemRow, "kind" | "id">, SQLQueryBindings[]>(
+        `${body} order by at desc, id limit ? offset ?`,
+      )
+      .all(...args, PAGE_SIZE, (page - 1) * PAGE_SIZE)
+      .flatMap((key) => db.query<ItemRow, [string]>(ITEM_SQL[key.kind].row).get(key.id) ?? []);
     return json({
       kind,
       total,
