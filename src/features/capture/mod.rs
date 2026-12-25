@@ -324,7 +324,6 @@ pub fn run(
         .clone()
         .filter(|_| follows_up(&shot))
         .map(|environment_id| OpenedThread {
-            link,
             environment_id,
             thread_id: launched.thread_id.clone(),
         });
@@ -424,7 +423,6 @@ mod live {
         }
 
         fn tab_url(&self, bundle_id: &str) -> Option<String> {
-            crate::shared::ax::browser::browser_kind(bundle_id)?;
             crate::shared::ax::browser::browser_tab_url(bundle_id)
         }
 
@@ -620,7 +618,6 @@ mod tests {
         assert_eq!(
             outcome.opened,
             Some(OpenedThread {
-                link: "t3code://threads/env/thread_1".into(),
                 environment_id: "env".into(),
                 thread_id: "thread_1".into(),
             }),
@@ -840,7 +837,7 @@ mod tests {
                 ..AppShot::default()
             }
         );
-        assert!(!fake.asked.borrow().iter().any(|a| a == "png"));
+        assert!(!fake.asked.borrow().iter().any(|a| a == "png" || a == "tab"));
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -921,19 +918,6 @@ mod tests {
             let shot = shot_of(&chrome(), browser_window(), Some(page.into()));
             assert_eq!(shot.withheld.as_deref(), Some("browser page"), "{page}");
         }
-    }
-
-    #[test]
-    fn an_app_with_no_proven_window_is_not_asked_for_its_tab() {
-        let root = temp("no-window-tab");
-        let read = WindowRead {
-            window: None,
-            ..browser_window()
-        };
-        let fake = Fake::new("Google Chrome", "com.google.Chrome", read);
-        run(&fake, &root, now(), &|_| false);
-        assert!(!fake.asked.borrow().iter().any(|a| a == "tab"));
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

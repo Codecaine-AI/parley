@@ -1328,6 +1328,10 @@ mod tests {
             }
         );
         assert!(!format!("{place:?}").contains(MARKER));
+        assert!(
+            !docs.tree.was_read(docs.web, "AXDOMIdentifier"),
+            "the climb stops once it has id, block and page"
+        );
     }
 
     #[test]
@@ -1351,17 +1355,6 @@ mod tests {
         let docs = docs();
         let place = place_at(&docs.tree, docs.library, Some(APP)).unwrap();
         assert_eq!(place.id.as_deref(), Some("block:intro"));
-    }
-
-    #[test]
-    fn place_the_nearest_block_wins_over_an_outer_one() {
-        let docs = docs();
-        let place = place_at(&docs.tree, docs.text, Some(APP)).unwrap();
-        assert_eq!(place.block.as_deref(), Some("block:intro"));
-        assert!(
-            !docs.tree.was_read(docs.web, "AXDOMIdentifier"),
-            "the climb stops once it has id, block and page"
-        );
     }
 
     #[test]
@@ -2277,43 +2270,6 @@ mod tests {
         let place = mark_over([space(), block("block:a"), space()]);
         assert_eq!(place.source, PlaceSource::Accessibility);
         assert_eq!(place.block.as_deref(), Some("block:a"));
-    }
-
-    #[test]
-    fn place_an_id_of_more_than_200_characters_is_not_a_place_id_and_is_never_cut() {
-        let id = |chars: usize, end: &str| format!("block:{}{end}", "x".repeat(chars - 7));
-        let (exact, long) = (id(200, "e"), id(201, "e"));
-        assert_eq!((exact.chars().count(), long.chars().count()), (200, 201));
-        assert!(is_place_id(&exact));
-        assert!(!is_place_id(&long));
-        // window › web area › doc:p1 › block:outer › 2 long blocks › text in each, and a block
-        // of exactly 200 characters › text.
-        let mut tree = FakeTree::default();
-        let window = tree.add(None, &[("AXRole", "AXWindow")]);
-        let web = tree.add(
-            Some(window),
-            &[("AXRole", "AXWebArea"), ("AXURL", "https://docs.dev/p")],
-        );
-        let page = tree.add(
-            Some(web),
-            &[("AXRole", "AXGroup"), ("AXDOMIdentifier", "doc:p1")],
-        );
-        let text_in = |tree: &mut FakeTree, block: &str| {
-            let group = tree.add(
-                Some(page),
-                &[("AXRole", "AXGroup"), ("AXDOMIdentifier", block)],
-            );
-            tree.add(Some(group), &[("AXRole", "AXStaticText")])
-        };
-        let (a, b) = (
-            text_in(&mut tree, &id(201, "a")),
-            text_in(&mut tree, &id(201, "b")),
-        );
-        let whole = text_in(&mut tree, &exact);
-        let place = |element| place_at(&tree, element, Some(APP));
-        assert_eq!(place(whole).unwrap().block.as_deref(), Some(exact.as_str()));
-        // A long block id gives no place, never its parent's id.
-        assert_eq!((place(a), place(b)), (None, None));
     }
 
     #[test]

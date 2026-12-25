@@ -28,7 +28,7 @@ import { Database, type SQLQueryBindings } from "bun:sqlite";
 import { constants } from "node:fs";
 import { lstat, open, realpath, stat, type FileHandle } from "node:fs/promises";
 import { join } from "node:path";
-import { HttpError, httpError, toFailure } from "./errors.ts";
+import { HttpError, codeOf, httpError, messageOf, toFailure } from "./errors.ts";
 import { FilesStore } from "./files.ts";
 import { hasWorkTrail } from "./migrate.ts";
 import { APP_NAMES, insights, type Insights } from "./insights.ts";
@@ -452,13 +452,7 @@ export function createViewer(config: ViewerConfig) {
       .get(id);
     // A take with no recorded_at has no device, as in export.ts: it never guesses a later owner.
     const device =
-      db
-        .query<Record<string, unknown>, [string]>(
-          "select d.* from devices d join recordings r on d.device_id = r.device_id" +
-            ' where r.recording_id = ? and d."from" <= r.recorded_at' +
-            ' order by d."from" desc limit 1',
-        )
-        .get(id) ?? null;
+      recording.recorded_at === null ? null : deviceAt(recording.device_id, recording.recorded_at);
     return json({ recording, transcriptions, cleanups, audio, device });
   }
 
@@ -824,11 +818,9 @@ export function createViewer(config: ViewerConfig) {
     const failure = toFailure(error);
     if (failure._tag === "HttpError")
       return json({ error: failure.code, message: failure.message }, failure.status, failure.headers);
-    const cause = failure.cause;
-    const code = cause instanceof Error && "code" in cause ? String(cause.code) : "internal";
-    const message = cause instanceof Error ? cause.message.slice(0, 300) : "unknown";
+    const { cause } = failure;
     process.stderr.write(
-      `${JSON.stringify({ time: clock().toISOString(), event: "error", listener: "viewer", route: at.name, code, message })}\n`,
+      `${JSON.stringify({ time: clock().toISOString(), event: "error", listener: "viewer", route: at.name, code: codeOf(cause), message: messageOf(cause) })}\n`,
     );
     return json({ error: "internal" }, 500);
   };

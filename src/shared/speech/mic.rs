@@ -31,7 +31,6 @@ impl Mic {
         self.cursor.take(&buffer).to_vec()
     }
 
-    /// Closes the microphone.
     pub fn close(self) {
         let _ = self.recorder.stop();
     }

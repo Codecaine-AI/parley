@@ -1681,7 +1681,6 @@ unsafe extern "C" fn key_tap_callback(
     event
 }
 
-/// Carbon modifier bits for a `CGEventFlags` word.
 /// Which cancel a key press is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum CancelPress {
@@ -1873,8 +1872,6 @@ mod tests {
     use super::*;
     use crate::model::TargetFrame;
 
-    /// Esc as the key tap sees it while the Dictate key is held: Right ⌃ sets the ⌃ flag
-    /// (Parley Dev), Right ⌥ the ⌥ flag (Parley). Either way it is the cancel key, not a chord.
     /// fn held through a right click, a middle click or a scroll, as the key tap sees them,
     /// is a chord: letting go of fn starts no dictation.
     #[test]

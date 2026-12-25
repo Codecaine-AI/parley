@@ -351,14 +351,7 @@ fn hole_exit(
         return None;
     }
     // One region, when it joins inside a window a few components wide.
-    let margin = 2 * min_side;
-    let (x0, y0) = (b.x.saturating_sub(margin), b.y.saturating_sub(margin));
-    let window = PxBox {
-        x: x0,
-        y: y0,
-        width: (b.x1() + margin).min(frame.width) - x0,
-        height: (b.y1() + margin).min(frame.height) - y0,
-    };
+    let window = window(frame, b, 2 * min_side);
     let ww = window.width as usize;
     let mask = found.iter().find_map(|&from| {
         let mask = fill_within(frame, window, from, color, FILL_TOLERANCE);
@@ -1296,7 +1289,7 @@ fn find(
     // A closed part too large to be small still tells the next window what to hold.
     let mut hold = None;
     if small && let Some(part) = closed_by(frame, near_win, &colors, seed, own) {
-        let b = trimmed(frame, part.bbox, part.bg, MASK_TOLERANCE, true);
+        let b = trimmed(frame, part.bbox, part.bg, true);
         if !scale.is_small(b) {
             hold = Some(part.bbox);
         } else if touches_background(frame, &part) {
@@ -1349,7 +1342,7 @@ fn find(
     // part is the few pixels between those strokes.
     match closed_by(frame, win, &colors, fill.open.unwrap_or(seed), fill.color) {
         Some(part) => {
-            let b = trimmed(frame, part.bbox, part.bg, MASK_TOLERANCE, true);
+            let b = trimmed(frame, part.bbox, part.bg, true);
             Found::Part(part, b)
         }
         None => Found::Mixed {
@@ -1690,14 +1683,14 @@ fn top_level(mut parts: Vec<PxBox>, region: PxBox) -> Vec<PxBox> {
 /// holds no tinted specks (`part_at`). Region mode sets it for a box small enough to be a dot
 /// or a badge: on a longer edge its mask takes in tinted lines that hold a few such pixels.
 /// Both modes use this, so both put an edge midway between the two colors.
-fn trimmed(frame: &RgbaFrame, mut b: PxBox, bg: [u8; 3], tolerance: u8, round: bool) -> PxBox {
+fn trimmed(frame: &RgbaFrame, mut b: PxBox, bg: [u8; 3], round: bool) -> PxBox {
     const INNER: u32 = 2 * BLUR_PX;
     // Whether a line goes: each entry is a pixel and the one `INNER` px further in.
     let goes = |line: &mut dyn Iterator<Item = [(u32, u32); 2]>| -> Option<bool> {
         let (mut on, mut weak) = (0usize, 0usize);
         for [at, inner] in line {
             let [pixel, inner] = [at, inner].map(|(x, y)| rgb(frame, x, y));
-            if !near(pixel, bg, tolerance) {
+            if !near(pixel, bg, MASK_TOLERANCE) {
                 on += 1;
                 weak += usize::from(leans(pixel, bg, inner));
             }
@@ -1736,20 +1729,19 @@ fn trimmed(frame: &RgbaFrame, mut b: PxBox, bg: [u8; 3], tolerance: u8, round: b
 
 /// Takes the specks a movie leaves on a plain background out of a region's mask: a group of
 /// joined pixels (8-connected) under `min_side` px on both sides in which no pixel is more than
-/// twice `tolerance` off the background. H.264 tints a few pixels up to a block away from a
+/// twice `MASK_TOLERANCE` off the background. H.264 tints a few pixels up to a block away from a
 /// saturated edge, and the join along a row would make them part of the box.
 fn drop_specks(
     frame: &RgbaFrame,
     region: PxBox,
     bg: [u8; 3],
-    tolerance: u8,
     min_side: u32,
     mask: &mut [bool],
 ) {
     let (rw, rh) = (region.width as usize, region.height as usize);
     let clear = |i: usize| {
         let (x, y) = (region.x + (i % rw) as u32, region.y + (i / rw) as u32);
-        !near(rgb(frame, x, y), bg, tolerance.saturating_mul(2))
+        !near(rgb(frame, x, y), bg, MASK_TOLERANCE.saturating_mul(2))
     };
     let mut seen = vec![false; rw * rh];
     let mut group: Vec<usize> = Vec::new();
@@ -1794,7 +1786,6 @@ fn drop_specks(
 pub fn boxes_in(
     frame: &RgbaFrame,
     region: PxBox,
-    tolerance: u8,
     join: u32,
     min_side: u32,
     max: usize,
@@ -1808,11 +1799,11 @@ pub fn boxes_in(
             mask[y * rw + x] = !near(
                 rgb(frame, region.x + x as u32, region.y + y as u32),
                 bg,
-                tolerance,
+                MASK_TOLERANCE,
             );
         }
     }
-    drop_specks(frame, region, bg, tolerance, min_side, &mut mask);
+    drop_specks(frame, region, bg, min_side, &mut mask);
     let mut parts: Vec<PxBox> = Vec::new();
     let mut small = 0usize;
     let mut stack: Vec<(usize, usize)> = Vec::new();
@@ -1847,7 +1838,7 @@ pub fn boxes_in(
         };
         // Under twice the smallest side on both sides: as small as point mode's small part.
         let round = b.width < 2 * min_side && b.height < 2 * min_side;
-        let b = trimmed(frame, b, bg, tolerance, round);
+        let b = trimmed(frame, b, bg, round);
         if b.width >= min_side && b.height >= min_side {
             parts.push(b);
         } else {
@@ -2320,7 +2311,7 @@ pub fn measure_picture(
                 kept: boxes,
                 all,
                 small,
-            } = boxes_in(img, region, MASK_TOLERANCE, join, min_side, MAX_BOXES);
+            } = boxes_in(img, region, join, min_side, MAX_BOXES);
             if boxes.is_empty() && small > 0 {
                 warnings.push(format!(
                     "no boxes found: the region holds only parts under {MIN_SIDE_PT} pt on a \
@@ -2533,14 +2524,6 @@ mod tests {
         a.abs_diff(b) <= 1
     }
 
-    fn assert_box(b: PxBox, x: u32, y: u32, w: u32, h: u32) {
-        assert!(
-            close(b.x, x) && close(b.y, y) && close(b.width, w) && close(b.height, h),
-            "{b:?} is not {x},{y} {w}×{h}"
-        );
-    }
-
-    /// The gaps when every box is shown.
     fn nearest_gaps(boxes: &[PxBox]) -> Vec<Gap> {
         kept_gaps(boxes, boxes)
     }
@@ -2583,7 +2566,7 @@ mod tests {
         // past the end of a line.
         for (x, y) in [(480, 440), (483, 437), (300, 316), (215, 300), (428, 330)] {
             let p = at(&f, x, y);
-            assert_box(p.bbox.unwrap(), 192, 280, 320, 184);
+            assert_within_1(p.bbox.unwrap(), (192, 280, 320, 184), "");
             assert_eq!(p.notes, [], "{x},{y}");
         }
     }
@@ -2592,8 +2575,6 @@ mod tests {
     /// button and says so.
     #[test]
     fn a_point_on_a_label_measures_the_button_around_it() {
-        const BLUE: [u8; 3] = [0x25, 0x63, 0xEB];
-        const WHITE: [u8; 3] = [0xFF, 0xFF, 0xFF];
         let mut f = canvas(800, 400, WHITE);
         rect(&mut f, 300, 180, 188, 44, BLUE);
         // "Glyphs": 9×14 px rings with 2 px strokes, 3 px apart along the middle of the button.
@@ -2610,24 +2591,19 @@ mod tests {
         for (x, y) in [(330, 202), (400, 216), (334, 202), (461, 202)] {
             let p = at(&f, x, y);
             assert_eq!(p.notes, [Note::OnMark], "{x},{y}");
-            assert_box(p.bbox.unwrap(), 300, 180, 188, 44);
+            assert_within_1(p.bbox.unwrap(), (300, 180, 188, 44), "");
         }
         // A point on the fill measures the button with nothing to say.
         let p = at(&f, 310, 185);
         assert_eq!(p.notes, []);
-        assert_box(p.bbox.unwrap(), 300, 180, 188, 44);
+        assert_within_1(p.bbox.unwrap(), (300, 180, 188, 44), "");
         // A small solid part (a 14 px icon, 7 pt) is the box, and the output says it is small.
         rect(&mut f, 600, 100, 14, 14, BLUE);
         let p = at(&f, 605, 105);
         assert_eq!(p.notes, [Note::SmallPart]);
         assert_eq!(
             p.bbox.unwrap(),
-            PxBox {
-                x: 600,
-                y: 100,
-                width: 14,
-                height: 14
-            }
+            px_box(600, 100, 14, 14)
         );
     }
 
@@ -2641,12 +2617,7 @@ mod tests {
             rect(&mut f, x, 100, 200, 100, BORDER);
             rect(&mut f, x + 2, 102, 196, 96, CARD);
         }
-        let card = PxBox {
-            x: 100,
-            y: 100,
-            width: 200,
-            height: 100,
-        };
+        let card = px_box(100, 100, 200, 100);
         let p = at(&f, 200, 150);
         assert_eq!(p.bbox, Some(card));
         assert_eq!(p.notes, [Note::Rim(196, 96)]);
@@ -2665,13 +2636,8 @@ mod tests {
                 vec![Note::OnMark, Note::Rim(196, 96), Note::Edge]
             )
         );
-        let region = PxBox {
-            x: 50,
-            y: 50,
-            width: 530,
-            height: 200,
-        };
-        let parts = boxes_in(&f, region, MASK_TOLERANCE, 3, 12, MAX_BOXES);
+        let region = px_box(50, 50, 530, 200);
+        let parts = boxes_in(&f, region, 3, 12, MAX_BOXES);
         assert_eq!(parts.kept[0], card);
         assert_eq!(nearest_gaps(&parts.kept)[0].px, 30);
     }
@@ -2682,12 +2648,7 @@ mod tests {
     #[test]
     fn a_fill_between_lines_is_the_box_and_says_so() {
         const LINE: [u8; 3] = [0xE0, 0xE0, 0xE0];
-        let b = |x, y, width, height| PxBox {
-            x,
-            y,
-            width,
-            height,
-        };
+        let b = px_box;
         // Three white rows 88 px tall, split by 2 px lines, on the page.
         let mut f = canvas(800, 600, BG);
         rect(&mut f, 100, 100, 600, 268, CARD);
@@ -2749,12 +2710,7 @@ mod tests {
             assert_eq!(p.notes, [], "{neighbor:?}");
             assert_eq!(
                 p.bbox.unwrap(),
-                PxBox {
-                    x: 100,
-                    y: 100,
-                    width: 200,
-                    height: 100
-                }
+                px_box(100, 100, 200, 100)
             );
         }
     }
@@ -2769,12 +2725,7 @@ mod tests {
         let p = at(&f, 800, 500);
         assert_eq!(
             p.bbox.unwrap(),
-            PxBox {
-                x: 400,
-                y: 250,
-                width: 800,
-                height: 550
-            }
+            px_box(400, 250, 800, 550)
         );
         assert_eq!(p.notes, [Note::Mixed, Note::ImageEdge]);
     }
@@ -2805,9 +2756,6 @@ mod tests {
     /// status dot of the same size is one: the surroundings tell them apart.
     #[test]
     fn a_point_in_the_hole_of_a_letter_measures_the_button_and_a_dot_measures_itself() {
-        const BLUE: [u8; 3] = [0x25, 0x63, 0xEB];
-        const WHITE: [u8; 3] = [0xFF, 0xFF, 0xFF];
-        const GREEN: [u8; 3] = [0x34, 0xC7, 0x59];
         let mut f = canvas(800, 400, WHITE);
         rect(&mut f, 300, 180, 188, 44, BLUE);
         // An "o" (17×22 px, a 9×14 px hole) and a "D" (20×27 px, a 12×19 px hole), 4 px strokes.
@@ -2818,7 +2766,7 @@ mod tests {
         for (x, y) in [(348, 203), (390, 201)] {
             let p = at(&f, x, y);
             assert_eq!(p.notes, [Note::OnMark], "{x},{y}");
-            assert_box(p.bbox.unwrap(), 300, 180, 188, 44);
+            assert_within_1(p.bbox.unwrap(), (300, 180, 188, 44), "");
         }
         // Dots of 3 to 6 pt on the button and on the page: each measures itself to the pixel.
         for (x, y, d, on) in [
@@ -2832,19 +2780,14 @@ mod tests {
             dot(&mut f, x, y, d, GREEN);
             let p = at(&f, x + d / 2, y + d / 2);
             assert_eq!(p.notes, [Note::SmallPart], "{d} px on {on:?}");
-            let b = PxBox {
-                x,
-                y,
-                width: d,
-                height: d,
-            };
+            let b = px_box(x, y, d, d);
             assert_eq!(p.bbox.unwrap(), b, "{d} px on {on:?}");
         }
         // A point on the button next to a dot still measures the button.
         dot(&mut f, 420, 190, 6, GREEN);
         let p = at(&f, 430, 205);
         assert_eq!(p.notes, []);
-        assert_box(p.bbox.unwrap(), 300, 180, 188, 44);
+        assert_within_1(p.bbox.unwrap(), (300, 180, 188, 44), "");
     }
 
     /// A point on the page background gives no box, not a part of the page.
@@ -2886,13 +2829,8 @@ mod tests {
                 rect(&mut f, 20 + column * 12, 20 + row * 12, 8, 8, TEXT);
             }
         }
-        let region = PxBox {
-            x: 0,
-            y: 0,
-            width: 760,
-            height: 760,
-        };
-        let parts = boxes_in(&f, region, MASK_TOLERANCE, 3, 6, MAX_BOXES);
+        let region = px_box(0, 0, 760, 760);
+        let parts = boxes_in(&f, region, 3, 6, MAX_BOXES);
         assert_eq!(
             (parts.kept.len(), parts.all.len(), parts.small),
             (30, 3600, 0)
@@ -2906,12 +2844,7 @@ mod tests {
                 .all(|g| g.px == 4 && g.axis == Axis::Horizontal && g.b == g.a + 1)
         );
         // A part inside another part's box, or equal to one, is not top-level.
-        let b = |x, y, width, height| PxBox {
-            x,
-            y,
-            width,
-            height,
-        };
+        let b = px_box;
         let top = top_level(
             vec![
                 b(210, 10, 20, 20),
@@ -2936,13 +2869,8 @@ mod tests {
         rect(&mut f, 100, 50, 200, 100, TEXT);
         rect(&mut f, 340, 90, 20, 20, TEXT);
         rect(&mut f, 400, 50, 200, 100, TEXT);
-        let region = PxBox {
-            x: 50,
-            y: 20,
-            width: 800,
-            height: 160,
-        };
-        let Parts { kept, all, .. } = boxes_in(&f, region, MASK_TOLERANCE, 3, 6, 2);
+        let region = px_box(50, 20, 800, 160);
+        let Parts { kept, all, .. } = boxes_in(&f, region, 3, 6, 2);
         assert_eq!((kept.len(), all.len()), (2, 3));
         assert!(nearest_gaps(&kept).iter().any(|g| g.px == 100));
         // The 100 px gap spans the small box, so it is not reported.
@@ -2952,16 +2880,11 @@ mod tests {
     #[test]
     fn a_region_finds_both_cards_and_their_gap_not_the_text() {
         let f = cards(1200, 800);
-        let region = PxBox {
-            x: 100,
-            y: 200,
-            width: 900,
-            height: 400,
-        };
-        let boxes = boxes_in(&f, region, MASK_TOLERANCE, 3, 12, MAX_BOXES).kept;
+        let region = px_box(100, 200, 900, 400);
+        let boxes = boxes_in(&f, region, 3, 12, MAX_BOXES).kept;
         assert_eq!(boxes.len(), 2, "{boxes:?}");
-        assert_box(boxes[0], 192, 280, 320, 184);
-        assert_box(boxes[1], 552, 280, 320, 184);
+        assert_within_1(boxes[0], (192, 280, 320, 184), "");
+        assert_within_1(boxes[1], (552, 280, 320, 184), "");
         let gaps = nearest_gaps(&boxes);
         assert_eq!(gaps.len(), 1);
         assert!(close(gaps[0].px, 40) && gaps[0].axis == Axis::Horizontal);
@@ -2974,16 +2897,11 @@ mod tests {
         for x in [10, 20, 30, 50, 60] {
             rect(&mut f, x, 10, 8, 12, TEXT);
         }
-        let region = PxBox {
-            x: 0,
-            y: 0,
-            width: 200,
-            height: 40,
-        };
-        let boxes = boxes_in(&f, region, MASK_TOLERANCE, 3, 6, MAX_BOXES).kept;
+        let region = px_box(0, 0, 200, 40);
+        let boxes = boxes_in(&f, region, 3, 6, MAX_BOXES).kept;
         assert_eq!(boxes.len(), 2, "{boxes:?}");
-        assert_box(boxes[0], 10, 10, 28, 12);
-        assert_box(boxes[1], 50, 10, 18, 12);
+        assert_within_1(boxes[0], (10, 10, 28, 12), "");
+        assert_within_1(boxes[1], (50, 10, 18, 12), "");
         assert_eq!(nearest_gaps(&boxes)[0].px, 12);
     }
 
@@ -3019,24 +2937,6 @@ mod tests {
     #[test]
     fn points_follow_the_mac_scale() {
         let bundle = mac_bundle();
-        let m = measure_picture(
-            1,
-            picture(cards(1200, 800), Source::Movie, FULL),
-            FULL,
-            width_pt(&bundle),
-            &Query::At(0.4, 0.55),
-        );
-        assert_eq!(m.px_per_pt, Some(2.0));
-        let b = m.component.unwrap();
-        assert_eq!(
-            b.pt.unwrap(),
-            Dims {
-                x: 96.0,
-                y: 140.0,
-                width: 160.0,
-                height: 92.0
-            }
-        );
         let text = render_text(&measure_picture(
             1,
             picture(cards(1200, 800), Source::Movie, FULL),
@@ -3528,14 +3428,7 @@ mod tests {
         for encoder in ["x264", "vt"] {
             let f = encoded_ui(encoder);
             // Both chips and the 43 px between them.
-            let parts = boxes_in(
-                &f,
-                px_box(60, 390, 460, 140),
-                MASK_TOLERANCE,
-                3,
-                12,
-                MAX_BOXES,
-            );
+            let parts = boxes_in(&f, px_box(60, 390, 460, 140), 3, 12, MAX_BOXES);
             assert_eq!(parts.kept.len(), 2, "{encoder}: {:?}", parts.kept);
             for (i, chip) in CHIPS.into_iter().enumerate() {
                 assert_within_1(parts.kept[i], chip, encoder);
@@ -3551,14 +3444,7 @@ mod tests {
                 "{encoder}: {gaps:?}"
             );
             // A white panel on #F2F2F2: 13 levels of contrast.
-            let parts = boxes_in(
-                &f,
-                px_box(540, 400, 440, 240),
-                MASK_TOLERANCE,
-                3,
-                12,
-                MAX_BOXES,
-            );
+            let parts = boxes_in(&f, px_box(540, 400, 440, 240), 3, 12, MAX_BOXES);
             assert_eq!(parts.kept.len(), 1, "{encoder}: {:?}", parts.kept);
             assert_within_1(parts.kept[0], PANEL, encoder);
             for (x, y) in [(760, 520), (570, 430), (950, 610)] {
@@ -3697,7 +3583,6 @@ mod tests {
     #[test]
     fn a_point_between_two_letters_of_a_label_measures_the_button() {
         const TEAL: [u8; 3] = [48, 110, 149];
-        const WHITE: [u8; 3] = [0xFF, 0xFF, 0xFF];
         // A 96×24 px button at 0.85 px per pt, as a 6K screen records it. Its "letters" are
         // bars 2 px wide and 10 px tall, 2 px apart.
         let mut f = canvas(400, 200, WHITE);

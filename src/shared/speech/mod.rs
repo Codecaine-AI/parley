@@ -256,7 +256,6 @@ impl Stream {
         self.samples.extend_from_slice(samples);
     }
 
-    /// How many samples it holds.
     pub fn len(&self) -> usize {
         self.samples.len()
     }
@@ -287,34 +286,27 @@ impl Stream {
         Ok(path)
     }
 
+    /// Transcribes what was pushed (`transcribe_dictation`), in a WAV in `dir` that is deleted
+    /// after. No samples is an empty transcript, with no engine asked.
     pub fn finish_dictation(self, dir: &Path, prefer_deepgram: bool) -> anyhow::Result<DictateResult> {
         if self.is_empty() {
-            return Ok(DictateResult { heard: self.finish(dir, prefer_deepgram)?, original: None,
-                vocabulary: vocabulary::Vocabulary::default() });
+            return Ok(DictateResult {
+                heard: Heard {
+                    transcript: TranscriptData {
+                        source: "none".into(),
+                        ..Default::default()
+                    },
+                    engine: Engine::Apple,
+                    fallback: None,
+                },
+                original: None,
+                vocabulary: vocabulary::Vocabulary::default(),
+            });
         }
         let wav = self.write_wav(dir)?;
         let result = transcribe_dictation(&wav, prefer_deepgram);
         let _ = std::fs::remove_file(wav);
         Ok(result)
-    }
-
-    /// Transcribes what was pushed (`transcribe`), in a WAV in `dir` that is deleted after.
-    /// No samples is an empty transcript, with no engine asked.
-    pub fn finish(self, dir: &Path, prefer_deepgram: bool) -> anyhow::Result<Heard> {
-        if self.is_empty() {
-            return Ok(Heard {
-                transcript: TranscriptData {
-                    source: "none".into(),
-                    ..Default::default()
-                },
-                engine: Engine::Apple,
-                fallback: None,
-            });
-        }
-        let wav = self.write_wav(dir)?;
-        let heard = transcribe(&wav, prefer_deepgram);
-        let _ = std::fs::remove_file(&wav);
-        Ok(heard)
     }
 }
 
@@ -466,7 +458,7 @@ mod tests {
         assert_eq!(samples.len(), 240);
         let _ = std::fs::remove_dir_all(&dir);
 
-        let heard = Stream::default().finish(&dir, true).unwrap();
+        let heard = Stream::default().finish_dictation(&dir, true).unwrap().heard;
         assert_eq!(heard.transcript.source, "none");
         assert!(heard.transcript.text.is_empty());
         assert!(!dir.exists(), "no WAV was written");

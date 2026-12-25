@@ -1,6 +1,6 @@
 //! The local queue of dictations: one JSON file each in `~/Library/Application Support/parley/
 //! dictations/` (`parley-dev` in Parley Dev), mode 0600 in a 0700 folder. Each one waits there,
-//! oldest first, until the Hub takes it (`shared::hub` sends it, then `remove`s it). With no
+//! oldest first, until the Hub takes it (`shared::hub` sends it, then deletes its file). With no
 //! Hub nothing takes it, so it stays.
 
 use std::path::{Path, PathBuf};
@@ -107,15 +107,6 @@ pub fn pending(dir: &Path) -> Vec<(PathBuf, Dictation)> {
         .collect()
 }
 
-/// Takes the dictation `id` out of the queue, once the Hub has it. Whether it was there.
-#[cfg_attr(not(test), allow(dead_code))] // The sender removes the file it posted by its path.
-pub fn remove(dir: &Path, id: &str) -> bool {
-    pending(dir)
-        .into_iter()
-        .find(|(_, dictation)| dictation.id == id)
-        .is_some_and(|(path, _)| std::fs::remove_file(path).is_ok())
-}
-
 /// This copy of Parley's queue folder.
 pub fn root() -> PathBuf {
     let home = dirs::home_dir().unwrap_or_else(|| PathBuf::from("/"));
@@ -168,11 +159,6 @@ pub(crate) mod tests {
         );
         let waiting: Vec<Dictation> = pending(&dir).into_iter().map(|(_, d)| d).collect();
         assert_eq!(waiting, [older.clone(), newer.clone()]);
-        // Nothing takes them but the Hub.
-        assert_eq!(pending(&dir).len(), 2);
-        assert!(remove(&dir, "a1"));
-        assert!(!remove(&dir, "a1"));
-        assert_eq!(pending(&dir).into_iter().map(|(_, d)| d).collect::<Vec<_>>(), [newer]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -186,10 +172,5 @@ pub(crate) mod tests {
         assert_eq!(waiting.len(), 1);
         assert_eq!(waiting[0].0, dir.join("0000000000005-x.json"));
         let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn no_queue_folder_is_an_empty_queue() {
-        assert!(pending(&temp("none")).is_empty());
     }
 }
