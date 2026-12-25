@@ -6,15 +6,19 @@
 //! - Tap (the default): a clean tap starts a dictation, the next inserts it, and a tap while
 //!   paused resumes. A tap is the key alone, down and up: Right Option + E stays an é.
 //! - Hold (`"dictateMode": "hold"`): down starts (or resumes), up inserts. A key or a click
-//!   while held makes it a chord: the dictation that press started is dropped.
+//!   while held makes it a chord: the dictation that press started is dropped. More keys of the
+//!   list held at once are one hold, up when the last one is (`shared::hotkeys::trigger`).
+//!   After the release nothing listens: a hold that a chord or Esc was part of pauses.
 //!
 //! A dictation can also start with no press (`begin`: Capture's new thread). Then the next tap
 //! inserts it in tap mode; in hold mode the next press and release of the key inserts it.
 //!
 //! The cancel key is no chord, in either mode, even with the Dictate key held (Right ⌃ + Esc).
 //! Esc pressed during a press of the key spends that press: Esc pauses, and letting go of the
-//! key then neither inserts (hold) nor resumes (tap). The next press of the key resumes, and a
-//! second Esc cancels.
+//! key then neither inserts (hold) nor resumes (tap), and a key or a click before the release
+//! drops and resumes nothing. The next press of the key resumes, and a second Esc cancels.
+//! Another key of the list resumes too, with the first still held: then the hold goes on, and
+//! its last release inserts.
 
 use crate::pause::{Change, Session};
 use crate::shared::hotkeys::modifier::{Edge, PressMode};
@@ -59,6 +63,8 @@ pub struct Controller {
     cancelled_in_press: bool,
     /// The dictation started with no press of the key (`begin`), and no press has taken it yet.
     begun_without_key: bool,
+    /// Hold mode: the key went down on this dictation, and its release has not come.
+    held: bool,
 }
 
 impl Controller {
@@ -78,18 +84,21 @@ impl Controller {
 
     /// An edge of the Dictate key (`shared::hotkeys::modifier`).
     pub fn key(&mut self, edge: Edge, mode: PressMode, now_ms: u64) -> Command {
-        if edge == Edge::Down {
-            self.cancelled_in_press = false;
-        } else if matches!(edge, Edge::Up { .. }) && std::mem::take(&mut self.cancelled_in_press) {
-            self.started_by_press = false;
-            self.resumed_by_press = false;
-            return Command::None;
-        }
         match mode {
-            PressMode::Tap => match edge {
-                Edge::Up { clean: true } => self.tap(now_ms),
-                Edge::Down | Edge::Chord | Edge::Up { clean: false } => Command::None,
-            },
+            PressMode::Tap => {
+                self.held = false;
+                match edge {
+                    Edge::Down => self.cancelled_in_press = false,
+                    Edge::Up { clean } => {
+                        let spent = std::mem::take(&mut self.cancelled_in_press);
+                        if clean && !spent {
+                            return self.tap(now_ms);
+                        }
+                    }
+                    Edge::Chord => {}
+                }
+                Command::None
+            }
             PressMode::Hold => self.hold(edge, now_ms),
         }
     }
@@ -106,8 +115,15 @@ impl Controller {
     fn hold(&mut self, edge: Edge, now_ms: u64) -> Command {
         match edge {
             Edge::Down => {
+                // Another key of the list joins a hold: what Esc spent stays spent, unless this
+                // key resumes it.
+                let joins = std::mem::replace(&mut self.held, true);
+                if !joins || self.phase() != Phase::Listening {
+                    self.cancelled_in_press = false;
+                }
                 self.started_by_press = false;
                 self.resumed_by_press = false;
+                let begun_without_key = std::mem::take(&mut self.begun_without_key);
                 match self.phase() {
                     Phase::Idle => {
                         self.started_by_press = true;
@@ -119,7 +135,7 @@ impl Controller {
                     }
                     // A dictation that started with no press: this press takes it, so its
                     // release inserts (a chord pauses it).
-                    Phase::Listening if std::mem::take(&mut self.begun_without_key) => {
+                    Phase::Listening if begun_without_key => {
                         self.resumed_by_press = true;
                         Command::None
                     }
@@ -129,19 +145,25 @@ impl Controller {
             Edge::Chord => {
                 if std::mem::take(&mut self.started_by_press) {
                     self.cancel()
-                } else if std::mem::take(&mut self.resumed_by_press) {
+                } else if std::mem::take(&mut self.resumed_by_press)
+                    && self.phase() == Phase::Listening
+                {
                     self.toggle_pause(now_ms)
                 } else {
                     Command::None
                 }
             }
-            Edge::Up { .. } => {
-                let ours = std::mem::take(&mut self.started_by_press)
-                    | std::mem::take(&mut self.resumed_by_press);
-                if ours && self.phase() == Phase::Listening {
+            Edge::Up { clean } => {
+                self.started_by_press = false;
+                self.resumed_by_press = false;
+                let spent = std::mem::take(&mut self.cancelled_in_press);
+                // A dictation that started on its own during the hold goes on.
+                if !std::mem::take(&mut self.held) || self.phase() != Phase::Listening {
+                    Command::None
+                } else if clean && !spent {
                     self.finish()
                 } else {
-                    Command::None
+                    self.toggle_pause(now_ms)
                 }
             }
         }
@@ -161,6 +183,7 @@ impl Controller {
         }
         self.started_by_press = false;
         self.resumed_by_press = false;
+        self.held = false;
         let command = self.start();
         self.begun_without_key = true;
         command
@@ -174,7 +197,13 @@ impl Controller {
     /// (`pause::Session::press`).
     pub fn cancel_key(&mut self, now_ms: u64) -> Command {
         self.cancelled_in_press = true;
-        self.apply(|s| s.press(now_ms))
+        let command = self.apply(|s| s.press(now_ms));
+        if command == Command::Pause {
+            // Esc spent the press: a chord in it acts on nothing.
+            self.started_by_press = false;
+            self.resumed_by_press = false;
+        }
+        command
     }
 
     /// The bar's Pause or Resume button.
@@ -547,5 +576,36 @@ mod tests {
         });
         assert_eq!(commands, [Command::Start]);
         assert_eq!(c.phase(), Phase::Paused);
+    }
+
+    /// The listener lets go of a held key (Settings records a shortcut, the list changes): the
+    /// hold ends paused, and the next one keeps the words too, as a key can still be down.
+    #[test]
+    fn a_hold_the_listener_lets_go_of_pauses_and_inserts_nothing() {
+        let (f18, f20) = (TriggerKey::F18.key_code(), TriggerKey::F20.key_code());
+        let (commands, c) = two_keys(&[(f18, true), (f20, true), (f20, false)], |i, l, c| {
+            if i == 1 {
+                assert_eq!(l.let_go(), [CHORDED]);
+                assert_eq!(c.key(CHORDED, PressMode::Hold, 500), Command::Pause);
+                assert_eq!(l.let_go(), []);
+            }
+        });
+        assert_eq!(commands, [Command::Start, Command::Resume, Command::Pause]);
+        assert_eq!(c.phase(), Phase::Paused);
+    }
+
+    /// F18 came up while the key tap was off: a hold of F20 does not wait for it for good.
+    #[test]
+    fn a_release_that_went_by_unseen_holds_nothing_up() {
+        let (f18, f20) = (TriggerKey::F18.key_code(), TriggerKey::F20.key_code());
+        let events = [(f18, true), (f20, true), (f20, false), (f20, true), (f20, false)];
+        let (commands, c) = two_keys(&events, |i, l, _| {
+            if i == 1 {
+                l.note_gap();
+            }
+        });
+        let twice = [Command::Start, Command::Pause, Command::Resume, Command::Finish];
+        assert_eq!(commands, twice);
+        assert_eq!(c.phase(), Phase::Working);
     }
 }

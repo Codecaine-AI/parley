@@ -160,16 +160,37 @@ pub fn set_edge_handler(kind: HotkeyKind, handler: impl Fn(Edge, PressMode) + Se
 }
 
 /// Makes `kind`'s trigger a list of lone keys, or takes it away (`None`). A press under way is
-/// forgotten.
+/// forgotten; a hold's handler hears that it ended (`Listener::let_go`).
 pub fn set_modifier(kind: HotkeyKind, trigger: Option<KeyTrigger>) {
-    let mut registry = registry();
-    match trigger {
-        Some(trigger) => {
-            registry.modifiers.insert(kind, Listener::new(trigger));
+    let fired = {
+        let mut registry = registry();
+        let handler = registry.edge_handlers.get(&kind).cloned();
+        let old = registry.modifiers.get(&kind).map(|l| l.trigger().press);
+        let edges = match (trigger, registry.modifiers.get_mut(&kind)) {
+            (Some(trigger), Some(listener)) => listener.replace(trigger),
+            (Some(trigger), None) => {
+                registry.modifiers.insert(kind, Listener::new(trigger));
+                Vec::new()
+            }
+            (None, _) => registry
+                .modifiers
+                .remove(&kind)
+                .map_or_else(Vec::new, |mut listener| listener.let_go()),
+        };
+        handler.zip(old).map(|(handler, press)| (handler, press, edges))
+    };
+    if let Some((handler, press, edges)) = fired {
+        for edge in edges {
+            handler(edge, press);
         }
-        None => {
-            registry.modifiers.remove(&kind);
-        }
+    }
+}
+
+/// The key tap was off for a while, so a release may have gone by unseen
+/// (`Listener::note_gap`).
+pub fn note_gap() {
+    for listener in registry().modifiers.values_mut() {
+        listener.note_gap();
     }
 }
 
@@ -224,11 +245,11 @@ fn feed(step: impl Fn(&mut Listener) -> (KeyVerdict, Vec<Edge>)) -> KeyVerdict {
             ..
         } = &mut *registry;
         for (kind, listener) in modifiers.iter_mut() {
-            if paused {
-                listener.reset();
-                continue;
-            }
-            let (said, edges) = step(listener);
+            let (said, edges) = if paused {
+                (KeyVerdict::Other, listener.let_go())
+            } else {
+                step(listener)
+            };
             verdict = match (verdict, said) {
                 (KeyVerdict::Swallow, _) | (_, KeyVerdict::Swallow) => KeyVerdict::Swallow,
                 (KeyVerdict::Ignore, _) | (_, KeyVerdict::Ignore) => KeyVerdict::Ignore,

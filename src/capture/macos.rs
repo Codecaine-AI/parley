@@ -1353,7 +1353,11 @@ fn recover_key_tap(telemetry: &SharedCaptureTelemetry, off: crate::capture::TapO
         off,
         || {
             let tap = telemetry.tap_port.load(Ordering::Acquire) as *mut c_void;
-            !tap.is_null() && unsafe { CGEventTapIsEnabled(tap) }
+            let on = !tap.is_null() && unsafe { CGEventTapIsEnabled(tap) };
+            if !on {
+                hotkeys::note_gap();
+            }
+            on
         },
         || turn_key_tap_on(telemetry),
     )
@@ -1363,6 +1367,7 @@ fn recover_key_tap(telemetry: &SharedCaptureTelemetry, off: crate::capture::TapO
 /// alive: `check_key_tap` may still hold the old pointer.
 fn stop_key_tap(telemetry: &SharedCaptureTelemetry) {
     parley_log("Accessibility is off; stopping the key tap");
+    hotkeys::note_gap();
     // Off first, and only then are draw-presses the mouse monitor's again.
     telemetry.tap_presses_off(|| {
         let tap = telemetry.tap_port.swap(0, Ordering::AcqRel) as *mut c_void;
@@ -1557,6 +1562,12 @@ unsafe extern "C" fn key_tap_callback(
         return event;
     }
     let telemetry = unsafe { &*user_info.cast::<SharedCaptureTelemetry>() };
+    if matches!(
+        event_type,
+        EVENT_TAP_DISABLED_BY_TIMEOUT | EVENT_TAP_DISABLED_BY_USER_INPUT
+    ) {
+        hotkeys::note_gap();
+    }
     if event_type == EVENT_TAP_DISABLED_BY_TIMEOUT {
         recover_key_tap(telemetry, crate::capture::TapOff::Timeout);
         return event;

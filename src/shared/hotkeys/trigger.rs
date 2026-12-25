@@ -242,16 +242,33 @@ enum State {
     Function(u16, Press),
 }
 
+impl State {
+    fn is_down(&self) -> bool {
+        match self {
+            Self::Side(_, machine) => machine.is_down(),
+            Self::Fn(press) | Self::Function(_, press) => press.down,
+        }
+    }
+}
+
 /// The presses of every key in a `KeyTrigger`, from the key tap's events.
+///
+/// In hold mode the keys of the list are one hold: it ends at the last release, so an `Up` is
+/// told only when no key of the list is down any more, and it is clean only when every press of
+/// the hold was. In tap mode each key's press stands alone.
 #[derive(Debug)]
 pub struct Listener {
     trigger: KeyTrigger,
     states: Vec<State>,
+    /// Keys whose release may have gone by unseen (`note_gap`): no hold waits for them.
+    doubted: Vec<bool>,
+    /// A release that ended no hold was unclean.
+    unclean: bool,
 }
 
 impl Listener {
     pub fn new(trigger: KeyTrigger) -> Self {
-        let states = trigger
+        let states: Vec<State> = trigger
             .keys()
             .iter()
             .map(|&key| match key.side() {
@@ -260,11 +277,71 @@ impl Listener {
                 None => State::Function(key.key_code(), Press::default()),
             })
             .collect();
-        Self { trigger, states }
+        Self {
+            trigger,
+            doubted: vec![false; states.len()],
+            states,
+            unclean: false,
+        }
     }
 
     pub fn trigger(&self) -> &KeyTrigger {
         &self.trigger
+    }
+
+    /// The key tap was off for a while: a key that was down then may be up now.
+    pub fn note_gap(&mut self) {
+        for (doubted, state) in self.doubted.iter_mut().zip(&self.states) {
+            *doubted = state.is_down();
+        }
+    }
+
+    /// Forgets every press, as when the registry stops answering. A hold under way ends here,
+    /// unclean. A key of it can still be down, so the next hold is unclean too.
+    pub fn let_go(&mut self) -> Vec<Edge> {
+        let held = self.trigger.press == PressMode::Hold && self.states.iter().any(State::is_down);
+        let unclean = self.unclean || held;
+        *self = Self::new(self.trigger.clone());
+        self.unclean = unclean;
+        held.then_some(Edge::Up { clean: false }).into_iter().collect()
+    }
+
+    /// The listener for `trigger` in place of this one, and what ends the hold under way.
+    pub fn replace(&mut self, trigger: KeyTrigger) -> Vec<Edge> {
+        let edges = self.let_go();
+        let unclean = self.unclean;
+        *self = Self::new(trigger);
+        self.unclean = unclean;
+        edges
+    }
+
+    /// `edges` of one event as the list's one hold tells them (hold mode).
+    fn as_one_hold(&mut self, edges: Vec<Edge>) -> Vec<Edge> {
+        for (doubted, state) in self.doubted.iter_mut().zip(&self.states) {
+            *doubted &= state.is_down();
+        }
+        if self.trigger.press == PressMode::Tap {
+            return edges;
+        }
+        let released = edges.iter().any(|edge| matches!(edge, Edge::Up { .. }));
+        self.unclean |= edges.contains(&Edge::Up { clean: false });
+        let mut told: Vec<Edge> = edges
+            .into_iter()
+            .filter(|edge| !matches!(edge, Edge::Up { .. }))
+            .collect();
+        let held = self
+            .states
+            .iter()
+            .zip(&self.doubted)
+            .any(|(state, doubted)| state.is_down() && !doubted);
+        if released && !held {
+            let doubt = self.doubted.contains(&true);
+            told.push(Edge::Up {
+                clean: !(self.unclean || doubt),
+            });
+            *self = Self::new(self.trigger.clone());
+        }
+        told
     }
 
     /// A flags-changed event: `code` is the modifier that changed, `flags` the flags now.
@@ -294,7 +371,7 @@ impl Listener {
             };
             edges.extend(edge);
         }
-        edges
+        self.as_one_hold(edges)
     }
 
     /// A key press (`down`) or release. `repeat`: the key is held and repeating. `cancel`: it
@@ -336,7 +413,7 @@ impl Listener {
         if down && !cancel && (verdict == KeyVerdict::Other || !repeat) {
             edges.extend(self.chord_presses());
         }
-        (verdict, edges)
+        (verdict, self.as_one_hold(edges))
     }
 
     /// A click, a system key (media, brightness) or a key press the key tap hands on: a held
@@ -366,10 +443,6 @@ impl Listener {
         })
     }
 
-    /// Forgets every press, as when the registry stops answering.
-    pub fn reset(&mut self) {
-        *self = Self::new(self.trigger.clone());
-    }
 }
 
 #[cfg(test)]
