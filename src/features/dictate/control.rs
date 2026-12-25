@@ -225,6 +225,7 @@ impl Controller {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::shared::hotkeys::trigger::{KeyTrigger, Listener, TriggerKey};
 
     const TAP: Edge = Edge::Up { clean: true };
     const CHORDED: Edge = Edge::Up { clean: false };
@@ -383,5 +384,168 @@ mod tests {
         tap(&mut c, 9_000);
         assert_eq!(c.cancel(), Command::Cancel);
         assert_eq!(c.phase(), Phase::Idle);
+    }
+
+    /// Esc spends the press it came in: a key or a click before the release drops and resumes
+    /// nothing.
+    #[test]
+    fn a_chord_after_esc_in_the_same_hold_keeps_the_dictation_paused() {
+        let mut c = Controller::default();
+        assert_eq!(c.key(Edge::Down, PressMode::Hold, 0), Command::Start);
+        assert_eq!(c.cancel_key(1_000), Command::Pause);
+        assert_eq!(c.key(Edge::Chord, PressMode::Hold, 1_100), Command::None, "keeps the words");
+        assert_eq!(c.key(CHORDED, PressMode::Hold, 1_200), Command::None);
+        assert_eq!(c.phase(), Phase::Paused);
+        assert_eq!(c.key(Edge::Down, PressMode::Hold, 4_000), Command::Resume);
+        assert_eq!(c.cancel_key(5_000), Command::Pause);
+        assert_eq!(c.key(Edge::Chord, PressMode::Hold, 5_100), Command::None, "stays paused");
+        assert_eq!(c.key(CHORDED, PressMode::Hold, 5_200), Command::None);
+        assert_eq!(c.phase(), Phase::Paused);
+    }
+
+    /// Two Esc presses worked through at once count as one, so the second paused nothing. The
+    /// release still turns the microphone off.
+    #[test]
+    fn a_release_after_an_esc_that_changed_nothing_pauses() {
+        for chord in [true, false] {
+            let mut c = Controller::default();
+            c.key(Edge::Down, PressMode::Hold, 0);
+            assert_eq!(c.cancel_key(1_000), Command::Pause);
+            c.key(TAP, PressMode::Hold, 1_010);
+            assert_eq!(c.key(Edge::Down, PressMode::Hold, 1_020), Command::Resume);
+            assert_eq!(c.cancel_key(1_030), Command::None, "one press seen twice");
+            if chord {
+                assert_eq!(c.key(Edge::Chord, PressMode::Hold, 1_035), Command::Pause);
+                assert_eq!(c.key(CHORDED, PressMode::Hold, 1_039), Command::None);
+            } else {
+                assert_eq!(c.key(TAP, PressMode::Hold, 1_039), Command::Pause);
+            }
+            assert_eq!(c.phase(), Phase::Paused);
+        }
+    }
+
+    #[test]
+    fn hold_mode_inserts_a_dictation_the_bar_resumed() {
+        let mut c = Controller::default();
+        c.key(Edge::Down, PressMode::Hold, 0);
+        c.cancel_key(1_000);
+        c.key(TAP, PressMode::Hold, 1_500);
+        assert_eq!(c.toggle_pause(2_000), Command::Resume);
+        assert_eq!(c.key(Edge::Down, PressMode::Hold, 3_000), Command::None);
+        assert_eq!(c.key(TAP, PressMode::Hold, 5_000), Command::Finish);
+    }
+
+    /// Capture can start a dictation while the key is still down from one that ended: the
+    /// release is not that dictation's.
+    #[test]
+    fn a_release_leaves_a_dictation_that_started_on_its_own_during_the_hold() {
+        let mut c = Controller::default();
+        c.key(Edge::Down, PressMode::Hold, 0);
+        assert_eq!(c.cancel(), Command::Cancel);
+        assert_eq!(c.begin(), Command::Start);
+        assert_eq!(c.key(TAP, PressMode::Hold, 2_000), Command::None);
+        assert_eq!(c.phase(), Phase::Listening);
+    }
+
+    /// Every order of 6 inputs in hold mode, through the real key listener: a hold or its
+    /// release, Esc at once and Esc later, another key, a click, and the bar's Pause or Resume.
+    /// After a release nothing listens. Words go only at a second Esc, or at a chord in the
+    /// press that started the dictation, with no Esc before it.
+    #[test]
+    fn no_order_of_inputs_in_a_hold_leaves_the_microphone_on_or_loses_words() {
+        /// `CGEventFlags` with the right ⌥ down.
+        const RIGHT_OPTION: u64 = 1 << 19 | 0x40;
+        const INPUTS: usize = 6;
+        for key in [TriggerKey::RightOption, TriggerKey::F18] {
+            for order in 0..INPUTS.pow(6) {
+                let order: Vec<usize> = (0..6).map(|i| order / INPUTS.pow(i) % INPUTS).collect();
+                let mut listener = Listener::new(KeyTrigger::one(key, PressMode::Hold));
+                let mut c = Controller::default();
+                let (mut now_ms, mut down, mut spent) = (0, false, false);
+                for &input in &order {
+                    now_ms += if input == 1 { 10 } else { 1_000 };
+                    let edges = match input {
+                        0 => {
+                            down = !down;
+                            spent &= !down;
+                            if key == TriggerKey::RightOption {
+                                listener.flags_changed(61, if down { RIGHT_OPTION } else { 0 })
+                            } else {
+                                listener.key(key.key_code(), 0, down, false, false).1
+                            }
+                        }
+                        1 | 2 => {
+                            let paused = c.phase() == Phase::Paused;
+                            let command = c.cancel_key(now_ms);
+                            assert!(command != Command::Cancel || paused, "{key:?} {order:?}");
+                            spent |= command == Command::Pause;
+                            Vec::new()
+                        }
+                        3 => listener.key(0, 0, true, false, false).1,
+                        _ => listener.other_input(),
+                    };
+                    for edge in edges {
+                        let command = c.key(edge, PressMode::Hold, now_ms);
+                        assert!(command != Command::Cancel || !spent, "{key:?} {order:?}");
+                    }
+                    if input == 5 {
+                        c.toggle_pause(now_ms);
+                    }
+                    if input == 0 && !down {
+                        assert_ne!(c.phase(), Phase::Listening, "{key:?} {order:?}");
+                    }
+                    if c.phase() == Phase::Working {
+                        c.done();
+                    }
+                }
+            }
+        }
+    }
+
+    /// What `events` on F18 and F20 do through the real listener: `(key, down)`, 1 s apart, with
+    /// `between` run on both before each.
+    fn two_keys(
+        events: &[(u16, bool)],
+        mut between: impl FnMut(usize, &mut Listener, &mut Controller),
+    ) -> (Vec<Command>, Controller) {
+        let keys = [TriggerKey::F18, TriggerKey::F20];
+        let mut listener = Listener::new(KeyTrigger::new(keys, PressMode::Hold).unwrap());
+        let mut c = Controller::default();
+        let mut commands = Vec::new();
+        for (i, &(code, down)) in events.iter().enumerate() {
+            between(i, &mut listener, &mut c);
+            for edge in listener.key(code, 0, down, false, false).1 {
+                commands.push(c.key(edge, PressMode::Hold, i as u64 * 1_000));
+            }
+        }
+        commands.retain(|command| *command != Command::None);
+        (commands, c)
+    }
+
+    /// Keys of the list held at once are one hold: the words go in once, and not while one of
+    /// the keys is still down.
+    #[test]
+    fn words_go_in_only_when_no_key_of_the_list_is_down() {
+        let (f18, f20) = (TriggerKey::F18.key_code(), TriggerKey::F20.key_code());
+        let overlap = [(f18, true), (f20, true), (f18, false), (f20, false)];
+        let (commands, _) = two_keys(&overlap, |i, _, c| {
+            assert!(i < 3 || c.phase() == Phase::Listening, "F20 is still down");
+        });
+        assert_eq!(commands, [Command::Start, Command::Finish]);
+        let within = [(f18, true), (f20, true), (f20, false), (f18, false)];
+        let (commands, _) = two_keys(&within, |_, _, _| {});
+        assert_eq!(commands, [Command::Start, Command::Finish]);
+
+        // Esc, the bar's Resume, and Esc again while the second key is down: it stays paused.
+        let (commands, c) = two_keys(&overlap, |i, _, c| match i {
+            1 => {
+                assert_eq!(c.cancel_key(100), Command::Pause);
+                assert_eq!(c.toggle_pause(200), Command::Resume);
+            }
+            3 => assert_eq!(c.cancel_key(2_500), Command::Pause),
+            _ => {}
+        });
+        assert_eq!(commands, [Command::Start]);
+        assert_eq!(c.phase(), Phase::Paused);
     }
 }
