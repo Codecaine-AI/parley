@@ -187,6 +187,18 @@ pub(crate) fn after_edges(deliver: impl FnOnce() + Send + 'static) {
     dispatch(|state| state.pending.push_back(Box::new(deliver)));
 }
 
+/// The UI supplies an unclean release after its accepted prefix. Discard any press
+/// that straddles the loss, including a tap. Reopen the queue after every
+/// delivery from before this reset, before any from a fresh press.
+pub(crate) fn reset_dictate_after_overflow(reopen: impl FnOnce() + Send + 'static) {
+    dispatch(|state| {
+        if let Some(listener) = state.modifiers.get_mut(&HotkeyKind::Dictate) {
+            listener.discard_current_press();
+        }
+        state.pending.push_back(Box::new(reopen));
+    });
+}
+
 fn queue_edges(
     pending: &mut Deliveries,
     handler: Option<&EdgeHandler>,

@@ -181,6 +181,93 @@ pub enum TapInput {
     CaptureShortcut,
 }
 
+/// One bounded handoff from the hotkey registry to the UI. A stalled UI keeps the first
+/// 256 inputs. Leave room for Pause, Cancel and Record even at that boundary. Once any
+/// input is lost, seal the prefix: no later press can pass its unclean release.
+#[derive(Clone, Default)]
+pub(crate) struct TapInputQueue(Arc<Mutex<PendingInputs>>);
+
+#[derive(Default)]
+struct PendingInputs {
+    events: Vec<(Instant, TapInput)>,
+    /// Closed from the first lost input until the registry finishes the old deliveries.
+    closed: bool,
+}
+
+impl TapInputQueue {
+    fn lock(&self) -> std::sync::MutexGuard<'_, PendingInputs> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    pub(crate) fn push(&self, input: TapInput) {
+        const LIMIT: usize = 256;
+        const CONTROLS: usize = 3;
+        let at = Instant::now();
+        let queue = self.clone();
+        let push = move || {
+            let mut pending = queue.lock();
+            if pending.closed {
+                return;
+            }
+            let limit = match input {
+                TapInput::DictateKey(..) => LIMIT,
+                TapInput::Cancel { .. } | TapInput::CaptureShortcut => LIMIT + CONTROLS,
+            };
+            if pending.events.len() < limit {
+                pending.events.push((at, input));
+            } else {
+                pending.closed = true;
+            }
+        };
+        // Esc and Record must wait for any earlier Dictate edges still being delivered.
+        match input {
+            TapInput::DictateKey(..) => push(),
+            _ => crate::shared::hotkeys::after_edges(push),
+        }
+    }
+
+    /// The UI is the only consumer. Take the prefix and its overflow flag under one lock.
+    /// Read the capture clock only for a nonempty batch, outside the handoff lock.
+    pub(crate) fn take(&self, start_time: impl FnOnce() -> Instant) -> Vec<TapInput> {
+        use crate::shared::hotkeys::modifier::{Edge, PressMode};
+
+        let (events, overflow) = {
+            let mut pending = self.lock();
+            if pending.events.is_empty() {
+                return Vec::new();
+            }
+            (std::mem::take(&mut pending.events), pending.closed)
+        };
+        if overflow {
+            // A lost Down may still be down in the listener. Its Up must not toggle or
+            // insert. Ignore callbacks already in flight until the registry reaches the reset.
+            let queue = self.clone();
+            crate::shared::hotkeys::reset_dictate_after_overflow(move || {
+                queue.lock().closed = false;
+            });
+        }
+        let started_at = start_time();
+        events
+            .into_iter()
+            .map(|(at, input)| match input {
+                TapInput::Cancel { dictate_only, .. } => TapInput::Cancel {
+                    at_ms: at.saturating_duration_since(started_at).as_millis() as u64,
+                    dictate_only,
+                },
+                other => other,
+            })
+            // Only a hold owning a listening dictation can pause. Never synthesize a
+            // clean release, a toggle, or a second Esc.
+            .chain(overflow.then_some(TapInput::DictateKey(
+                Edge::Up { clean: false },
+                PressMode::Hold,
+            )))
+            .collect()
+    }
+}
+
 /// Live UI events emitted by the global input monitor to drive Parley's HUD & Review windows.
 #[derive(Clone, Debug)]
 pub enum LiveOverlayEvent {
@@ -988,7 +1075,7 @@ pub struct SharedCaptureTelemetry {
     /// (`take_escape`, `take_cancel_presses`).
     cancel_presses: Mutex<Vec<Instant>>,
     /// `TapInput`s not yet applied, oldest first, each with when it happened.
-    inputs: Arc<Mutex<Vec<(Instant, TapInput)>>>,
+    inputs: TapInputQueue,
     /// The recording is paused (`crate::pause`): `active` is off so no click, ink or key is
     /// recorded, and the overlay keeps drawing what is already there.
     paused: AtomicBool,
@@ -1101,7 +1188,7 @@ impl SharedCaptureTelemetry {
             tap_takes_presses: AtomicBool::new(false),
             tap_gate: Mutex::new(()),
             cancel_presses: Mutex::new(Vec::new()),
-            inputs: Arc::new(Mutex::new(Vec::new())),
+            inputs: TapInputQueue::default(),
             paused: AtomicBool::new(false),
             active_before_pause: AtomicBool::new(false),
             start_glow: AtomicBool::new(false),
@@ -1245,54 +1332,20 @@ impl SharedCaptureTelemetry {
         });
     }
 
-    /// Dictate edges arrive from the registry's single drain. Route Esc and Record through
-    /// that drain too, keeping the original press time when another producer is delivering.
+    /// Join the ordered queue with the original press time.
     pub fn push_input(&self, input: TapInput) {
-        let at = Instant::now();
-        let inputs = Arc::clone(&self.inputs);
-        let push = move || {
-            let mut inputs = inputs
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            // The UI loop takes them every few ms; this only bounds a stalled one.
-            if inputs.len() < 256 {
-                inputs.push((at, input));
-            }
-        };
-        match input {
-            TapInput::DictateKey(..) => push(),
-            TapInput::Cancel { .. } | TapInput::CaptureShortcut => {
-                crate::shared::hotkeys::after_edges(push);
-            }
-        }
+        self.inputs.push(input);
     }
 
     /// The queued inputs since the last call, in the order they happened. A `Cancel` gets its
     /// time on the capture clock, as `take_cancel_presses` gives it.
     pub fn take_inputs(&self) -> Vec<TapInput> {
-        let inputs = std::mem::take(
-            &mut *self
-                .inputs
+        self.inputs.take(|| {
+            *self
+                .started_at
                 .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner),
-        );
-        if inputs.is_empty() {
-            return Vec::new();
-        }
-        let started_at = *self
-            .started_at
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        inputs
-            .into_iter()
-            .map(|(at, input)| match input {
-                TapInput::Cancel { dictate_only, .. } => TapInput::Cancel {
-                    at_ms: at.saturating_duration_since(started_at).as_millis() as u64,
-                    dictate_only,
-                },
-                other => other,
-            })
-            .collect()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+        })
     }
 
     /// What the next recording is of: its mode and, for a Window capture, that window's id

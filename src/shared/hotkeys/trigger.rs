@@ -326,6 +326,8 @@ pub struct Listener {
     states: Vec<State>,
     /// After a gap even the next hold is uncertain.
     unclean: bool,
+    /// The UI lost part of this press. Keep tracking its keys, emitting nothing until all are up.
+    discarded: bool,
 }
 
 impl Listener {
@@ -343,6 +345,7 @@ impl Listener {
             trigger,
             states,
             unclean: false,
+            discarded: false,
         }
     }
 
@@ -350,9 +353,15 @@ impl Listener {
         &self.trigger
     }
 
+    /// After UI overflow an outstanding Up cannot toggle, and a second key cannot
+    /// insert while the first is still held. A real gap or replacement also ends the press.
+    pub(super) fn discard_current_press(&mut self) {
+        self.discarded = self.states.iter().any(State::is_down);
+    }
+
     /// The tap went away. There may never be another event to end the hold.
     pub fn note_gap(&mut self) -> Vec<Edge> {
-        if self.trigger.press == PressMode::Hold {
+        if self.trigger.press == PressMode::Hold || self.discarded {
             self.let_go()
         } else {
             Vec::new()
@@ -363,10 +372,12 @@ impl Listener {
     /// unclean. A key of it can still be down, so the next hold is unclean too.
     pub fn let_go(&mut self) -> Vec<Edge> {
         let held = self.trigger.press == PressMode::Hold && self.states.iter().any(State::is_down);
+        // Overflow already supplied its release.
+        let release = held && !self.discarded;
         let unclean = self.unclean || held;
         *self = Self::new(self.trigger.clone());
         self.unclean = unclean;
-        held.then_some(Edge::Up { clean: false })
+        release.then_some(Edge::Up { clean: false })
             .into_iter()
             .collect()
     }
@@ -381,6 +392,10 @@ impl Listener {
     }
 
     fn report(&mut self, edges: Vec<(TriggerKey, Edge)>, flags: u64) -> Vec<Edge> {
+        if self.discarded {
+            self.discard_current_press();
+            return Vec::new();
+        }
         let mut out = Vec::with_capacity(edges.len());
         for (key, edge) in edges {
             out.push(match (self.trigger.press, edge) {
@@ -515,6 +530,9 @@ impl Listener {
     }
 
     fn chord_presses(&mut self) -> Vec<Edge> {
+        if self.discarded {
+            return Vec::new();
+        }
         let mut edges = Vec::new();
         for state in &mut self.states {
             let edge = match state {
