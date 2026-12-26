@@ -317,7 +317,10 @@
       "children": [
         "dm-keys-l3a",
         "dm-keys-l3b",
-        "dm-keys-l3c"
+        "dm-keys-l3c",
+        "dm-keys-l3d",
+        "dm-keys-l3e",
+        "dm-keys-l3f"
       ]
     },
     "dm-keys-l3a": {
@@ -337,7 +340,7 @@
           }
         },
         {
-          "insert": ", key down starts or resumes and key up inserts. A held Right Option, Right Control, or fn makes a chord when another key or a click arrives."
+          "insert": ", a press starts or resumes Dictate. When keys overlap, only the last clean release inserts the words."
         }
       ],
       "children": []
@@ -350,7 +353,7 @@
       },
       "text": [
         {
-          "insert": "A function key (F13 to F20) never makes a chord. Other input changes nothing, and the release inserts the words."
+          "insert": "A key or click during a hold turns Right Option, Right Control or fn into a chord. F13 to F20 never form chords."
         }
       ],
       "children": []
@@ -363,7 +366,46 @@
       },
       "text": [
         {
-          "insert": "A chord cancels the dictation only when that press started it. If the press resumed a paused dictation or took over one that started with no key, a chord pauses it and keeps the words."
+          "insert": "A chord cancels only the dictation that its press started. A chord on a press that resumed or took over a dictation pauses it and keeps the words."
+        }
+      ],
+      "children": []
+    },
+    "dm-keys-l3d": {
+      "id": "dm-keys-l3d",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "After Esc, Pause, Finish or Cancel, an earlier key can still appear down. If a release leaves only unconfirmed earlier keys, Dictate pauses and keeps the words."
+        }
+      ],
+      "children": []
+    },
+    "dm-keys-l3e": {
+      "id": "dm-keys-l3e",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "When macOS reports a gap in keyboard events during a hold, Dictate pauses immediately. The next hold also pauses on release, so press again to resume."
+        }
+      ],
+      "children": []
+    },
+    "dm-keys-l3f": {
+      "id": "dm-keys-l3f",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Without a reported gap or interruption, a missing F18 release looks like a continued hold. If Dictate keeps listening, press Esc to pause."
         }
       ],
       "children": []

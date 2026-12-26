@@ -3,7 +3,7 @@
 //! the fn (globe) key, or a function key from F13 to F20 (often sent by a remap or a pedal).
 //!
 //! `Listener` turns the key tap's events into each key's presses (`Edge`), as a pure function
-//! of the events and a key-state check on disputed releases. Tests supply both:
+//! of the events, so tests drive it with made-up events:
 //!
 //! - Right ⌥ and Right ⌃: their flags-changed events, as `modifier::Machine` tells them.
 //! - fn: its flags-changed event (key code 63, the secondary-fn flag). Only that event is the
@@ -251,25 +251,85 @@ impl State {
     }
 }
 
-/// Independent evidence for a key the listener still has down. None means unavailable.
-pub type KeyState = fn(TriggerKey) -> Option<bool>;
+/// One logical hold, folded in the same order as Esc and the bar's actions. The tap can
+/// already be several events ahead when the UI handles Esc, so the controller owns this.
+#[derive(Debug, Default)]
+pub struct Hold {
+    keys: Vec<TriggerKey>,
+    /// Keys down before a pause, cancellation or finish can have missed their release.
+    suspect: Vec<TriggerKey>,
+    unclean: bool,
+}
 
-/// The presses of every key in a `KeyTrigger`, from the key tap's events.
-///
-/// In hold mode the keys of the list are one hold: it ends at the last release, so an `Up` is
-/// suppressed only while the remaining keys are confirmed down. A disputed release or a gap
-/// ends the hold uncleanly. In tap mode each key's press stands alone.
+impl Hold {
+    pub fn mark_suspect(&mut self) {
+        self.suspect.append(&mut self.keys);
+    }
+
+    /// Fold the individual presses into one Down per press and one final Up. A real Up
+    /// resolves an old press. If only uncertain presses remain, pause and forget them.
+    /// A silent loss within one uninterrupted hold has no distinguishing event: F18 Down,
+    /// F20 Down, F20 Up is also a legitimate nested hold.
+    pub fn step(&mut self, edge: Edge) -> Option<Edge> {
+        match edge {
+            Edge::HoldDown { key, clean } => {
+                self.unclean |= self.suspect.contains(&key);
+                self.suspect.retain(|&old| old != key);
+                if self.keys.contains(&key) {
+                    self.unclean = true;
+                    return None;
+                }
+                self.keys.push(key);
+                self.unclean |= !clean;
+                clean.then_some(Edge::Down)
+            }
+            Edge::HoldUp { key, clean, flags } => {
+                self.keys.retain(|&held| held != key);
+                self.suspect.retain(|&held| held != key);
+                self.unclean |= !clean;
+                // A right-side device bit identifies that modifier. Function keys have
+                // no such bit. Their secondary-fn bit alone cannot confirm the globe key.
+                if !self.keys.is_empty()
+                    || self.suspect.iter().any(|held| {
+                        held.side().is_some_and(|side| side.is_down(flags))
+                            || (*held == TriggerKey::Fn
+                                && !key.is_function_key()
+                                && flags & FLAG_FN != 0)
+                    })
+                {
+                    return None;
+                }
+                let clean = !self.unclean && self.suspect.is_empty();
+                *self = Self::default();
+                Some(Edge::Up { clean })
+            }
+            Edge::Chord if !self.suspect.is_empty() => {
+                // An old modifier can chord with the new key. That must never discard
+                // this dictation, even when the function key itself carries the fn bit.
+                self.unclean = true;
+                None
+            }
+            Edge::Up { .. } => {
+                // A gap or a change of trigger ends every key at once.
+                *self = Self::default();
+                Some(edge)
+            }
+            _ => Some(edge),
+        }
+    }
+}
+
+/// Each tap stands alone. In hold mode keep each key's identity for `Hold`.
 #[derive(Debug)]
 pub struct Listener {
     trigger: KeyTrigger,
     states: Vec<State>,
-    key_state: KeyState,
-    /// A release that ended no hold was unclean.
+    /// After a gap even the next hold is uncertain.
     unclean: bool,
 }
 
 impl Listener {
-    pub fn new(trigger: KeyTrigger, key_state: KeyState) -> Self {
+    pub fn new(trigger: KeyTrigger) -> Self {
         let states: Vec<State> = trigger
             .keys()
             .iter()
@@ -281,7 +341,6 @@ impl Listener {
             .collect();
         Self {
             trigger,
-            key_state,
             states,
             unclean: false,
         }
@@ -305,56 +364,43 @@ impl Listener {
     pub fn let_go(&mut self) -> Vec<Edge> {
         let held = self.trigger.press == PressMode::Hold && self.states.iter().any(State::is_down);
         let unclean = self.unclean || held;
-        *self = Self::new(self.trigger.clone(), self.key_state);
+        *self = Self::new(self.trigger.clone());
         self.unclean = unclean;
-        held.then_some(Edge::Up { clean: false }).into_iter().collect()
+        held.then_some(Edge::Up { clean: false })
+            .into_iter()
+            .collect()
     }
 
     /// The listener for `trigger` in place of this one, and what ends the hold under way.
-    pub fn replace(&mut self, trigger: KeyTrigger, key_state: KeyState) -> Vec<Edge> {
+    pub fn replace(&mut self, trigger: KeyTrigger) -> Vec<Edge> {
         let edges = self.let_go();
         let unclean = self.unclean;
-        *self = Self::new(trigger, key_state);
+        *self = Self::new(trigger);
         self.unclean = unclean;
         edges
     }
 
-    /// `edges` of one event as the list's one hold tells them (hold mode).
-    fn as_one_hold(&mut self, edges: Vec<Edge>) -> Vec<Edge> {
-        if self.trigger.press == PressMode::Tap
-            || !edges.iter().any(|edge| matches!(edge, Edge::Up { .. }))
-        {
-            return edges;
+    fn report(&mut self, edges: Vec<(TriggerKey, Edge)>, flags: u64) -> Vec<Edge> {
+        let mut out = Vec::with_capacity(edges.len());
+        for (key, edge) in edges {
+            out.push(match (self.trigger.press, edge) {
+                (PressMode::Hold, Edge::Down) => Edge::HoldDown { key, clean: true },
+                (PressMode::Hold, Edge::Up { clean }) => Edge::HoldUp {
+                    key,
+                    clean: !std::mem::take(&mut self.unclean) && clean,
+                    flags,
+                },
+                _ => edge,
+            });
         }
-        self.unclean |= edges.contains(&Edge::Up { clean: false });
-        let mut told: Vec<Edge> = edges
-            .into_iter()
-            .filter(|edge| !matches!(edge, Edge::Up { .. }))
-            .collect();
-        // The tap can silently miss an Up. Only check the keys still down after this
-        // event. A sample of the released key could already reflect a later press.
-        let mut remaining = self
-            .trigger
-            .keys()
-            .iter()
-            .zip(&self.states)
-            .filter_map(|(&key, state)| state.is_down().then_some(key))
-            .peekable();
-        if remaining.peek().is_some() {
-            if remaining.all(|key| (self.key_state)(key) == Some(true)) {
-                return told;
-            }
-            self.unclean = true;
-        }
-        told.push(Edge::Up { clean: !self.unclean });
-        *self = Self::new(self.trigger.clone(), self.key_state);
-        told
+        out
     }
 
     /// A flags-changed event: `code` is the modifier that changed, `flags` the flags now.
     pub fn flags_changed(&mut self, code: u16, flags: u64) -> Vec<Edge> {
         let mut edges = Vec::new();
-        for state in &mut self.states {
+        for (&trigger, state) in self.trigger.keys().iter().zip(&mut self.states) {
+            let was_down = state.is_down();
             let edge = match state {
                 State::Side(key, machine) => machine.flags_changed(*key, code, flags),
                 State::Fn(press) => {
@@ -376,9 +422,24 @@ impl Listener {
                 // A modifier going down while F18 is held changes nothing: F18 is no modifier.
                 State::Function(..) => None,
             };
-            edges.extend(edge);
+            if let Some(edge) = edge {
+                edges.push((trigger, edge));
+            } else if self.trigger.press == PressMode::Hold && !was_down && state.is_down() {
+                edges.push((
+                    trigger,
+                    Edge::HoldDown {
+                        key: trigger,
+                        clean: false,
+                    },
+                ));
+            }
         }
-        self.as_one_hold(edges)
+        if self.trigger.press == PressMode::Hold {
+            // A single event may also reveal a missing release. Join the new press
+            // before reporting the loss, regardless of the order in Settings.
+            edges.sort_by_key(|(_, edge)| matches!(edge, Edge::Up { .. }));
+        }
+        self.report(edges, flags)
     }
 
     /// A key press (`down`) or release. `repeat`: the key is held and repeating. `cancel`: it
@@ -396,31 +457,55 @@ impl Listener {
         }
         let mut edges = Vec::new();
         let mut verdict = KeyVerdict::Other;
-        for state in &mut self.states {
+        for (&key, state) in self.trigger.keys().iter().zip(&mut self.states) {
             match state {
                 State::Function(own, press) if *own == code => {
                     if down {
                         // Held: the repeats are the same press. With ⌘⌃⌥⇧ it is the app's key.
-                        if press.down {
+                        if press.down && (repeat || self.trigger.press == PressMode::Tap) {
                             verdict = KeyVerdict::Swallow;
                         } else if !repeat && flags & STRONG == 0 {
+                            // A fresh Down after a missed Up must reach the controller.
                             verdict = KeyVerdict::Swallow;
-                            edges.extend(press.down(false));
+                            press.down = true;
+                            edges.push((key, Edge::Down));
+                        } else if press.down {
+                            // The prior Up was lost. The modified key belongs to the app.
+                            press.down = false;
+                            edges.push((key, Edge::Up { clean: false }));
                         }
                     } else if press.down {
                         verdict = KeyVerdict::Swallow;
-                        edges.extend(press.up());
+                        edges.extend(press.up().map(|e| (key, e)));
                     }
                 }
                 _ => {}
             }
         }
+        if self.trigger.press == PressMode::Hold && verdict == KeyVerdict::Swallow {
+            // Reconcile overlapping triggers only. An unrelated letter or Esc still
+            // follows its own chord or cancel rule. Report a missing modifier after
+            // this Down but before a stale modifier can chord with the new press.
+            for (&key, state) in self.trigger.keys().iter().zip(&mut self.states) {
+                match state {
+                    State::Side(side, machine) if machine.is_down() && !side.is_down(flags) => {
+                        *machine = Machine::default();
+                    }
+                    State::Fn(press) if press.down && flags & FLAG_FN == 0 => {
+                        *press = Press::default();
+                    }
+                    _ => continue,
+                }
+                edges.push((key, Edge::Up { clean: false }));
+            }
+        }
+        let mut edges = self.report(edges, flags);
         // Any key but the cancel key that goes down while fn or Right ⌥ is held (F18 included,
         // but not its repeats) makes that press a chord.
         if down && !cancel && (verdict == KeyVerdict::Other || !repeat) {
             edges.extend(self.chord_presses());
         }
-        (verdict, self.as_one_hold(edges))
+        (verdict, edges)
     }
 
     /// A click, a system key (media, brightness) or a key press the key tap hands on: a held
@@ -449,7 +534,6 @@ impl Listener {
             _ => None,
         })
     }
-
 }
 
 #[cfg(test)]
@@ -466,7 +550,7 @@ mod tests {
     /// Ford's list from Transcriber: fn, F20 and F18.
     fn ford() -> Listener {
         let keys = [TriggerKey::Fn, TriggerKey::F20, TriggerKey::F18];
-        Listener::new(KeyTrigger::new(keys, PressMode::Tap).unwrap(), |_| unreachable!())
+        Listener::new(KeyTrigger::new(keys, PressMode::Tap).unwrap())
     }
 
     /// One whole press of a function key, with the repeats a held key sends.
@@ -571,7 +655,7 @@ mod tests {
     #[test]
     fn a_key_not_in_the_list_does_nothing_and_reaches_the_app() {
         let keys = [TriggerKey::F20];
-        let mut l = Listener::new(KeyTrigger::new(keys, PressMode::Tap).unwrap(), |_| unreachable!());
+        let mut l = Listener::new(KeyTrigger::new(keys, PressMode::Tap).unwrap());
         assert_eq!(
             l.key(F18, 0, true, false, false),
             (KeyVerdict::Other, vec![])
@@ -588,38 +672,102 @@ mod tests {
     #[test]
     fn right_option_in_a_list_keeps_its_chord_and_cancel_rules() {
         let keys = [TriggerKey::RightOption, TriggerKey::F18];
-        let mut l = Listener::new(KeyTrigger::new(keys, PressMode::Hold).unwrap(), |_| unreachable!());
-        assert_eq!(l.flags_changed(61, RIGHT_OPTION), [Edge::Down]);
+        let mut l = Listener::new(KeyTrigger::new(keys, PressMode::Hold).unwrap());
+        assert_eq!(
+            l.flags_changed(61, RIGHT_OPTION),
+            [Edge::HoldDown { key: TriggerKey::RightOption, clean: true }]
+        );
         assert_eq!(l.held_side(), Some(SideModifier::RightOption));
         // Esc, the cancel key, is no chord: it pauses the dictation instead.
-        assert_eq!(
-            l.key(53, RIGHT_OPTION, true, false, true),
-            (KeyVerdict::Other, vec![])
-        );
+        assert_eq!(l.key(53, RIGHT_OPTION, true, false, true), (KeyVerdict::Other, vec![]));
         // Right ⌥ + E is an é: a chord.
         assert_eq!(
             l.key(14, RIGHT_OPTION, true, false, false),
             (KeyVerdict::Other, vec![Edge::Chord])
         );
-        assert_eq!(l.flags_changed(61, 0), [CHORDED]);
+        assert_eq!(
+            l.flags_changed(61, 0),
+            [Edge::HoldUp { key: TriggerKey::RightOption, clean: false, flags: 0 }]
+        );
     }
 
     #[test]
-    fn a_modifier_release_checks_only_the_other_held_keys_and_requires_all_of_them() {
+    fn a_modifier_release_waits_for_both_other_keys_in_the_hold() {
         let keys = [TriggerKey::F18, TriggerKey::F20, TriggerKey::RightOption, TriggerKey::F13];
-        let mut l = Listener::new(KeyTrigger::new(keys, PressMode::Hold).unwrap(), |key| {
-            match key {
-                TriggerKey::F18 => Some(true),
-                TriggerKey::F20 => None,
-                _ => panic!("unexpected key-state query for {key:?}"),
+        let mut l = Listener::new(KeyTrigger::new(keys, PressMode::Hold).unwrap());
+        let mut hold = Hold::default();
+        let mut step = |events: Vec<Edge>| {
+            events.into_iter().filter_map(|edge| hold.step(edge)).collect::<Vec<_>>()
+        };
+        assert_eq!(step(l.key(F18, 0, true, false, false).1), [Edge::Down]);
+        assert_eq!(step(l.key(F20, 0, true, false, false).1), [Edge::Down]);
+        assert_eq!(step(l.flags_changed(61, RIGHT_OPTION)), [Edge::Down]);
+        assert_eq!(step(l.flags_changed(61, 0)), []);
+        assert_eq!(step(l.key(F18, 0, false, false, false).1), []);
+        assert_eq!(step(l.key(F20, 0, false, false, false).1), [UP]);
+    }
+
+    #[test]
+    fn another_modifier_down_reveals_a_lost_release_in_either_list_order() {
+        let option = TriggerKey::RightOption;
+        let control = TriggerKey::RightControl;
+        for keys in [[option, control], [control, option]] {
+            let mut l = Listener::new(KeyTrigger::new(keys, PressMode::Hold).unwrap());
+            let mut hold = Hold::default();
+            let start = l.flags_changed(61, RIGHT_OPTION);
+            assert_eq!(start.len(), 1);
+            assert_eq!(hold.step(start[0]), Some(Edge::Down));
+            hold.mark_suspect();
+            let mut events = l.flags_changed(62, FLAG_CONTROL | 0x2000);
+            events.extend(l.flags_changed(62, 0));
+            let edges: Vec<_> = events.into_iter().filter_map(|edge| hold.step(edge)).collect();
+            assert_eq!(edges, [Edge::Down, CHORDED]);
+        }
+    }
+
+    #[test]
+    fn a_function_key_release_checks_the_right_modifier_bit_on_that_event() {
+        for (flags, expected) in
+            [(RIGHT_OPTION, UP), (RIGHT_OPTION | FLAG_SHIFT, CHORDED), (0, CHORDED)]
+        {
+            let keys = [TriggerKey::F18, TriggerKey::RightOption];
+            let mut l = Listener::new(KeyTrigger::new(keys, PressMode::Hold).unwrap());
+            let mut hold = Hold::default();
+            let mut step = |events: Vec<Edge>| {
+                events.into_iter().filter_map(|edge| hold.step(edge)).collect::<Vec<_>>()
+            };
+            assert_eq!(step(l.key(F18, 0, true, false, false).1), [Edge::Down]);
+            let modifier = l.flags_changed(61, RIGHT_OPTION | (flags & FLAG_SHIFT));
+            let joined = step(modifier);
+            if flags & FLAG_SHIFT != 0 {
+                assert!(joined.is_empty(), "the chord starts nothing");
+            } else {
+                assert_eq!(joined, [Edge::Down]);
             }
-        });
-        assert_eq!(l.key(F18, 0, true, false, false).1, [Edge::Down]);
-        assert_eq!(l.key(F20, 0, true, false, false).1, [Edge::Down]);
-        assert_eq!(l.flags_changed(61, RIGHT_OPTION), [Edge::Down]);
-        assert_eq!(l.flags_changed(61, 0), [CHORDED]);
-        assert_eq!(l.key(F18, 0, false, false, false).1, []);
-        assert_eq!(l.key(F20, 0, false, false, false).1, []);
+            let release = step(l.key(F18, flags, false, false, false).1);
+            if flags == 0 {
+                // No right-side bit: the release was lost. No further input is needed.
+                assert_eq!(release, [CHORDED]);
+                assert_eq!(l.held_side(), None);
+            } else {
+                assert!(release.is_empty());
+                assert_eq!(step(l.flags_changed(61, 0)), [expected]);
+            }
+        }
+    }
+
+    #[test]
+    fn a_modified_press_after_a_lost_release_still_belongs_to_the_app() {
+        let mut l = Listener::new(KeyTrigger::one(TriggerKey::F18, PressMode::Hold));
+        let mut hold = Hold::default();
+        let down = l.key(F18, 0, true, false, false).1;
+        assert_eq!(hold.step(down[0]), Some(Edge::Down));
+        hold.mark_suspect();
+        let (verdict, edges) = l.key(F18, FLAG_CONTROL, true, false, false);
+        assert_eq!(verdict, KeyVerdict::Other);
+        assert_eq!(edges.len(), 1);
+        assert_eq!(hold.step(edges[0]), Some(CHORDED));
+        assert_eq!(l.key(F18, 0, false, false, false), (KeyVerdict::Other, vec![]));
     }
 
     #[test]

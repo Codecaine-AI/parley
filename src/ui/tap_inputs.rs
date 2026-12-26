@@ -133,6 +133,29 @@ mod tests {
     }
 
     #[test]
+    fn esc_between_two_held_keys_marks_only_the_earlier_key_uncertain_in_one_drain() {
+        use crate::shared::hotkeys::trigger::{KeyTrigger, Listener, TriggerKey};
+        let keys = [TriggerKey::F18, TriggerKey::F20];
+        let mut listener = Listener::new(KeyTrigger::new(keys, PressMode::Hold).unwrap());
+        let mut press = |key: TriggerKey, down| {
+            let edges = listener.key(key.key_code(), 0, down, false, false).1;
+            assert_eq!(edges.len(), 1);
+            TapInput::DictateKey(edges[0], PressMode::Hold)
+        };
+        let fake = drained(&[
+            press(TriggerKey::F18, true),
+            ESC,
+            press(TriggerKey::F20, true),
+            press(TriggerKey::F20, false),
+        ]);
+        assert_eq!(
+            fake.commands,
+            [Command::Start, Command::Pause, Command::Resume, Command::Pause]
+        );
+        assert_eq!(fake.controller.phase(), Phase::Paused);
+    }
+
+    #[test]
     fn hold_down_esc_up_down_in_one_drain_resumes() {
         let fake = drained(&[DOWN, ESC_HELD, UP, DOWN]);
         assert_eq!(fake.controller.phase(), Phase::Listening);

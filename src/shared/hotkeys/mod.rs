@@ -24,7 +24,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use self::modifier::{Edge, PressMode, SideModifier};
-use self::trigger::{KeyState, KeyTrigger, KeyVerdict, Listener};
+use self::trigger::{KeyTrigger, KeyVerdict, Listener};
 
 /// What a global chord starts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -161,15 +161,15 @@ pub fn set_edge_handler(kind: HotkeyKind, handler: impl Fn(Edge, PressMode) + Se
 
 /// Makes `kind`'s trigger a list of lone keys, or takes it away (`None`). A press under way is
 /// forgotten; a hold's handler hears that it ended (`Listener::let_go`).
-pub fn set_modifier(kind: HotkeyKind, trigger: Option<KeyTrigger>, key_state: KeyState) {
+pub fn set_modifier(kind: HotkeyKind, trigger: Option<KeyTrigger>) {
     let fired = {
         let mut registry = registry();
         let handler = registry.edge_handlers.get(&kind).cloned();
         let old = registry.modifiers.get(&kind).map(|l| l.trigger().press);
         let edges = match (trigger, registry.modifiers.get_mut(&kind)) {
-            (Some(trigger), Some(listener)) => listener.replace(trigger, key_state),
+            (Some(trigger), Some(listener)) => listener.replace(trigger),
             (Some(trigger), None) => {
-                registry.modifiers.insert(kind, Listener::new(trigger, key_state));
+                registry.modifiers.insert(kind, Listener::new(trigger));
                 Vec::new()
             }
             (None, _) => registry
@@ -372,7 +372,7 @@ mod tests {
         static SEEN: M<Vec<Edge>> = M::new(Vec::new());
         let keys = [TriggerKey::RightControl, TriggerKey::F18];
         let trigger = KeyTrigger::new(keys, PressMode::Hold).unwrap();
-        set_modifier(HotkeyKind::Dictate, Some(trigger.clone()), |_| unreachable!());
+        set_modifier(HotkeyKind::Dictate, Some(trigger.clone()));
         set_edge_handler(HotkeyKind::Dictate, |edge, press| {
             assert_eq!(press, PressMode::Hold);
             // A handler can call the registry again, including during gap delivery.
@@ -399,18 +399,21 @@ mod tests {
         set_modifier(
             HotkeyKind::Dictate,
             Some(KeyTrigger::one(TriggerKey::RightControl, PressMode::Hold)),
-            |_| unreachable!(),
         );
         assert_eq!(key_event(79, 0, true, false, false), KeyVerdict::Other);
         assert_eq!(key_event(79, 0, false, false, false), KeyVerdict::Other);
-        set_modifier(HotkeyKind::Dictate, None, |_| unreachable!());
+        set_modifier(HotkeyKind::Dictate, None);
         modifier_flags(62, down);
         assert_eq!(
             *SEEN.lock().unwrap(),
             [
-                Edge::Down, Edge::Chord, Edge::Up { clean: false },
-                Edge::Down, Edge::Up { clean: true },
-                Edge::Down, Edge::Up { clean: false }
+                Edge::HoldDown { key: TriggerKey::RightControl, clean: true },
+                Edge::Chord,
+                Edge::HoldUp { key: TriggerKey::RightControl, clean: false, flags: 0 },
+                Edge::HoldDown { key: TriggerKey::F18, clean: true },
+                Edge::HoldUp { key: TriggerKey::F18, clean: true, flags: 0 },
+                Edge::HoldDown { key: TriggerKey::F18, clean: true },
+                Edge::Up { clean: false }
             ]
         );
         assert_eq!(kind_of(hotkey_id(HotkeyKind::Dictate, 0)), Some(HotkeyKind::Dictate));

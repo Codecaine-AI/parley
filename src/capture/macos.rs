@@ -170,8 +170,6 @@ unsafe extern "C" {
     ) -> *mut c_void;
     fn CGEventTapEnable(tap: *mut c_void, enable: bool);
     fn CGEventTapIsEnabled(tap: *mut c_void) -> bool;
-    fn CGPreflightListenEventAccess() -> bool;
-    fn CGEventSourceKeyState(state_id: i32, key: u16) -> bool;
     fn CGEventSourceButtonState(state_id: u32, button: u32) -> bool;
     fn CGEventCreate(source: *const c_void) -> EventRef;
     /// Synthetic events, for the tests that drive the key tap's callbacks.
@@ -365,7 +363,7 @@ pub fn set_capture_shortcut(old: &ShortcutConfig, new: &ShortcutConfig) -> Resul
 /// hotkeys (its aliases best effort), a lone modifier on the key tap. Fails when macOS refused
 /// the chord's own combo (another app may hold it).
 pub fn register_trigger(kind: HotkeyKind, trigger: &Trigger) -> Result<(), HotkeyKind> {
-    hotkeys::set_modifier(kind, trigger.modifier(), dictate_key_state);
+    hotkeys::set_modifier(kind, trigger.modifier());
     let combos = match (kind, trigger.chord()) {
         (HotkeyKind::Record, Some(cfg)) => hotkey_combos(ShortcutKind::Record, cfg),
         (HotkeyKind::Capture, Some(cfg)) => hotkey_combos(ShortcutKind::Capture, cfg),
@@ -501,17 +499,6 @@ pub fn request_screen_capture() {
 /// Screen Recording, a grant shows up here while Parley runs.
 pub fn accessibility_granted() -> bool {
     unsafe { AXIsProcessTrusted() }
-}
-
-/// Only for another configured key still held at a release. Read hardware state upstream of
-/// the session tap that swallows the function keys. Never request permission. A remapped key
-/// absent from hardware state or a release already queued can only cause a pause, not insertion.
-fn dictate_key_state(key: hotkeys::trigger::TriggerKey) -> Option<bool> {
-    const HID_SYSTEM_STATE: i32 = 1;
-    unsafe {
-        CGPreflightListenEventAccess()
-            .then(|| CGEventSourceKeyState(HID_SYSTEM_STATE, key.key_code()))
-    }
 }
 
 /// The ⌃⌥⇧⌘ modifier flags held right now (as `CGEventFlags` bits). Reading modifier state
@@ -1913,8 +1900,7 @@ mod tests {
             EVENT_OTHER_MOUSE_DOWN,
             EVENT_SCROLL_WHEEL,
         ] {
-            let trigger = KeyTrigger::one(TriggerKey::Fn, PressMode::Tap);
-            let mut l = Listener::new(trigger, |_| unreachable!());
+            let mut l = Listener::new(KeyTrigger::one(TriggerKey::Fn, PressMode::Tap));
             assert_eq!(l.flags_changed(63, FN), [Edge::Down]);
             assert!(makes_lone_key_chord(event_type), "event type {event_type}");
             assert_eq!(l.other_input(), [Edge::Chord]);

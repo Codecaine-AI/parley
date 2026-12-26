@@ -18,10 +18,13 @@
 //! key then neither inserts (hold) nor resumes (tap), and a key or a click before the release
 //! drops and resumes nothing. The next press of the key resumes, and a second Esc cancels.
 //! Another key of the list resumes too, with the first still held: then the hold goes on, and
-//! its last release inserts.
+//! its last release inserts if the first release was seen. If only a key from before Esc,
+//! Finish or Cancel remains and the event cannot confirm it, pause without inserting. A new
+//! press resumes. A late release alone never resumes or inserts.
 
 use crate::pause::{Change, Session};
 use crate::shared::hotkeys::modifier::{Edge, PressMode};
+use crate::shared::hotkeys::trigger::Hold;
 
 /// Where the dictation is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -65,6 +68,8 @@ pub struct Controller {
     begun_without_key: bool,
     /// Hold mode: the key went down on this dictation, and its release has not come.
     held: bool,
+    /// The keys that can keep this hold listening, in input queue order.
+    hold_keys: Hold,
 }
 
 impl Controller {
@@ -95,7 +100,7 @@ impl Controller {
                             return self.tap(now_ms);
                         }
                     }
-                    Edge::Chord => {}
+                    Edge::Chord | Edge::HoldDown { .. } | Edge::HoldUp { .. } => {}
                 }
                 Command::None
             }
@@ -113,7 +118,11 @@ impl Controller {
     }
 
     fn hold(&mut self, edge: Edge, now_ms: u64) -> Command {
+        let Some(edge) = self.hold_keys.step(edge) else {
+            return Command::None;
+        };
         match edge {
+            Edge::HoldDown { .. } | Edge::HoldUp { .. } => unreachable!("unfolded hold"),
             Edge::Down => {
                 // Another key of the list joins a hold: what Esc spent stays spent, unless this
                 // key resumes it.
@@ -184,6 +193,7 @@ impl Controller {
         self.started_by_press = false;
         self.resumed_by_press = false;
         self.held = false;
+        self.hold_keys.mark_suspect();
         let command = self.start();
         self.begun_without_key = true;
         command
@@ -198,7 +208,10 @@ impl Controller {
     pub fn cancel_key(&mut self, now_ms: u64) -> Command {
         self.cancelled_in_press = true;
         let command = self.apply(|s| s.press(now_ms));
-        if command == Command::Pause {
+        if command == Command::None {
+            // Even a debounced Esc spends the press.
+            self.hold_keys.mark_suspect();
+        } else if command == Command::Pause {
             // Esc spent the press: a chord in it acts on nothing.
             self.started_by_press = false;
             self.resumed_by_press = false;
@@ -221,6 +234,7 @@ impl Controller {
         match self.session.as_mut().map(Session::finish) {
             Some(Some(_)) => {
                 self.session = None;
+                self.hold_keys.mark_suspect();
                 self.working = true;
                 Command::Finish
             }
@@ -230,6 +244,7 @@ impl Controller {
 
     /// The words went in, or the dictation failed: the next press starts a new one.
     pub fn done(&mut self) {
+        self.hold_keys.mark_suspect();
         self.working = false;
     }
 
@@ -239,9 +254,13 @@ impl Controller {
         };
         match change(session) {
             Change::None => Command::None,
-            Change::Paused => Command::Pause,
+            Change::Paused => {
+                self.hold_keys.mark_suspect();
+                Command::Pause
+            }
             Change::Resumed => Command::Resume,
             Change::Cancelled => {
+                self.hold_keys.mark_suspect();
                 self.session = None;
                 self.started_by_press = false;
                 self.resumed_by_press = false;
@@ -254,7 +273,7 @@ impl Controller {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shared::hotkeys::trigger::{KeyState, KeyTrigger, Listener, TriggerKey};
+    use crate::shared::hotkeys::trigger::{KeyTrigger, Listener, TriggerKey};
 
     const TAP: Edge = Edge::Up { clean: true };
     const CHORDED: Edge = Edge::Up { clean: false };
@@ -485,11 +504,16 @@ mod tests {
         /// `CGEventFlags` with the right ⌥ down.
         const RIGHT_OPTION: u64 = 1 << 19 | 0x40;
         const INPUTS: usize = 6;
-        for key in [TriggerKey::RightOption, TriggerKey::F18] {
+        // Ordinary letters can arrive with or without device-specific bits.
+        for (key, letter_flags) in [
+            (TriggerKey::RightOption, RIGHT_OPTION),
+            (TriggerKey::RightOption, 0),
+            (TriggerKey::F18, 0),
+        ] {
             for order in 0..INPUTS.pow(6) {
                 let order: Vec<usize> = (0..6).map(|i| order / INPUTS.pow(i) % INPUTS).collect();
                 let trigger = KeyTrigger::one(key, PressMode::Hold);
-                let mut listener = Listener::new(trigger, |_| unreachable!());
+                let mut listener = Listener::new(trigger);
                 let mut c = Controller::default();
                 let (mut now_ms, mut down, mut spent) = (0, false, false);
                 for &input in &order {
@@ -511,7 +535,10 @@ mod tests {
                             spent |= command == Command::Pause;
                             Vec::new()
                         }
-                        3 => listener.key(0, 0, true, false, false).1,
+                        3 => {
+                            let flags = if down { letter_flags } else { 0 };
+                            listener.key(0, flags, true, false, false).1
+                        }
                         _ => listener.other_input(),
                     };
                     for edge in edges {
@@ -536,11 +563,10 @@ mod tests {
     /// `between` run on both before each.
     fn two_keys(
         events: &[(u16, bool)],
-        key_state: KeyState,
         mut between: impl FnMut(usize, &mut Listener, &mut Controller),
     ) -> (Vec<Command>, Controller) {
         let keys = [TriggerKey::F18, TriggerKey::F20];
-        let mut listener = Listener::new(KeyTrigger::new(keys, PressMode::Hold).unwrap(), key_state);
+        let mut listener = Listener::new(KeyTrigger::new(keys, PressMode::Hold).unwrap());
         let mut c = Controller::default();
         let mut commands = Vec::new();
         for (i, &(code, down)) in events.iter().enumerate() {
@@ -558,21 +584,19 @@ mod tests {
     #[test]
     fn words_go_in_only_when_no_key_of_the_list_is_down() {
         let (f18, f20) = (TriggerKey::F18.key_code(), TriggerKey::F20.key_code());
-        let f18_held: KeyState = |key| Some(key == TriggerKey::F18);
-        let f20_held: KeyState = |key| Some(key == TriggerKey::F20);
         let overlap = [(f18, true), (f20, true), (f18, false), (f20, false)];
-        let (commands, _) = two_keys(&overlap, f20_held, |i, _, c| {
+        let (commands, _) = two_keys(&overlap, |i, _, c| {
             assert!(i < 3 || c.phase() == Phase::Listening, "F20 is still down");
         });
         assert_eq!(commands, [Command::Start, Command::Finish]);
         let within = [(f18, true), (f20, true), (f20, false), (f18, false)];
-        let (commands, _) = two_keys(&within, f18_held, |i, _, c| {
+        let (commands, _) = two_keys(&within, |i, _, c| {
             assert!(i < 3 || c.phase() == Phase::Listening, "F18 is still down");
         });
         assert_eq!(commands, [Command::Start, Command::Finish]);
 
-        // Esc pauses, then F20 resumes with F18 still physically held.
-        let (commands, _) = two_keys(&within, f18_held, |i, _, c| match i {
+        // F18 Up after Esc confirms the old press before F20 is released.
+        let (commands, _) = two_keys(&overlap, |i, _, c| match i {
             1 => assert_eq!(c.cancel_key(100), Command::Pause),
             3 => assert_eq!(c.phase(), Phase::Listening),
             _ => {}
@@ -580,7 +604,7 @@ mod tests {
         assert_eq!(commands, [Command::Start, Command::Resume, Command::Finish]);
 
         // Esc, the bar's Resume, and Esc again while the second key is down: it stays paused.
-        let (commands, c) = two_keys(&overlap, f20_held, |i, _, c| match i {
+        let (commands, c) = two_keys(&overlap, |i, _, c| match i {
             1 => {
                 assert_eq!(c.cancel_key(100), Command::Pause);
                 assert_eq!(c.toggle_pause(200), Command::Resume);
@@ -598,7 +622,7 @@ mod tests {
     fn a_hold_the_listener_lets_go_of_pauses_and_inserts_nothing() {
         let (f18, f20) = (TriggerKey::F18.key_code(), TriggerKey::F20.key_code());
         let events = [(f18, true), (f20, true), (f20, false)];
-        let (commands, c) = two_keys(&events, |_| unreachable!(), |i, l, c| {
+        let (commands, c) = two_keys(&events, |i, l, c| {
             if i == 1 {
                 assert_eq!(l.let_go(), [CHORDED]);
                 assert_eq!(c.key(CHORDED, PressMode::Hold, 500), Command::Pause);
@@ -610,40 +634,88 @@ mod tests {
     }
 
     /// The tap missed F18 Up without reporting a gap. The same events as a nested hold,
-    /// but hardware no longer confirms F18. Keep the words, then allow a fresh hold.
+    /// with no way to confirm F18 after the interruption. Keep the words until a fresh hold.
     #[test]
     fn a_silent_lost_release_after_finish_esc_or_cancel_pauses_on_the_next_release() {
         let (f18, f20) = (TriggerKey::F18.key_code(), TriggerKey::F20.key_code());
         let events = [(f18, true), (f20, true), (f20, false), (f18, true), (f18, false)];
-        let released: KeyState = |key| {
-            assert_eq!(key, TriggerKey::F18);
-            Some(false)
-        };
         for action in [Command::Finish, Command::Pause, Command::Cancel] {
-            for key_state in [released, |_| None] {
-                let (commands, c) = two_keys(&events, key_state, |i, _, c| match i {
-                    1 => match action {
-                        Command::Finish => {
-                            assert_eq!(c.finish(), Command::Finish);
-                            c.done();
-                        }
-                        Command::Pause => assert_eq!(c.cancel_key(500), Command::Pause),
-                        Command::Cancel => assert_eq!(c.cancel(), Command::Cancel),
-                        _ => unreachable!(),
-                    },
-                    3 => assert_eq!(c.phase(), Phase::Paused),
-                    _ => {}
-                });
-                let next = if action == Command::Pause {
-                    Command::Resume
-                } else {
-                    Command::Start
-                };
-                assert_eq!(
-                    commands,
-                    [Command::Start, next, Command::Pause, Command::Resume, Command::Finish]
-                );
-                assert_eq!(c.phase(), Phase::Working);
+            let (commands, c) = two_keys(&events, |i, _, c| match i {
+                1 => match action {
+                    Command::Finish => {
+                        assert_eq!(c.finish(), Command::Finish);
+                        c.done();
+                    }
+                    Command::Pause => assert_eq!(c.cancel_key(500), Command::Pause),
+                    Command::Cancel => assert_eq!(c.cancel(), Command::Cancel),
+                    _ => unreachable!(),
+                },
+                3 => assert_eq!(c.phase(), Phase::Paused),
+                _ => {}
+            });
+            let next = if action == Command::Pause { Command::Resume } else { Command::Start };
+            assert_eq!(
+                commands,
+                [Command::Start, next, Command::Pause, Command::Resume, Command::Finish]
+            );
+            assert_eq!(c.phase(), Phase::Working);
+        }
+    }
+
+    #[test]
+    fn a_late_up_after_an_uncertain_release_neither_resumes_nor_inserts() {
+        let (f18, f20) = (TriggerKey::F18.key_code(), TriggerKey::F20.key_code());
+        let nested = [(f18, true), (f20, true), (f20, false), (f18, false)];
+        let (commands, c) = two_keys(&nested, |i, _, c| match i {
+            1 => assert_eq!(c.cancel_key(500), Command::Pause),
+            3 => assert_eq!(c.phase(), Phase::Paused),
+            _ => {}
+        });
+        assert_eq!(commands, [Command::Start, Command::Resume, Command::Pause]);
+        assert_eq!(c.phase(), Phase::Paused);
+    }
+
+    #[test]
+    fn a_repeat_is_no_resume_and_a_new_down_after_a_lost_up_is_unclean_once() {
+        let f18 = TriggerKey::F18.key_code();
+        let events = [(f18, true), (f18, true), (f18, false), (f18, true), (f18, false)];
+        let (commands, _) = two_keys(&events, |i, l, c| {
+            if i == 1 {
+                assert_eq!(c.cancel_key(500), Command::Pause);
+                assert!(l.key(f18, 0, true, true, false).1.is_empty());
+            }
+        });
+        assert_eq!(
+            commands,
+            [Command::Start, Command::Resume, Command::Pause, Command::Resume, Command::Finish]
+        );
+    }
+
+    #[test]
+    fn a_missing_modifier_release_cannot_cancel_or_insert_the_next_dictation() {
+        const FN: u64 = 1 << 23;
+        for (key, held) in [
+            (TriggerKey::RightOption, (1 << 19) | 0x40),
+            (TriggerKey::RightControl, (1 << 18) | 0x2000),
+            (TriggerKey::Fn, FN),
+        ] {
+            for flags in [0, FN] {
+                let keys = [key, TriggerKey::F18];
+                let mut l = Listener::new(KeyTrigger::new(keys, PressMode::Hold).unwrap());
+                let mut c = Controller::default();
+                let down = l.flags_changed(key.key_code(), held);
+                assert_eq!(c.key(down[0], PressMode::Hold, 0), Command::Start);
+                assert_eq!(c.finish(), Command::Finish);
+                c.done();
+                // Function keys can themselves carry the fn flag, even with fn up.
+                let commands: Vec<_> = [true, false]
+                    .into_iter()
+                    .flat_map(|down| l.key(TriggerKey::F18.key_code(), flags, down, false, false).1)
+                    .map(|edge| c.key(edge, PressMode::Hold, 1_000))
+                    .filter(|&command| command != Command::None)
+                    .collect();
+                assert_eq!(commands, [Command::Start, Command::Pause], "{key:?} {flags}");
+                assert_eq!(c.phase(), Phase::Paused);
             }
         }
     }
@@ -651,10 +723,10 @@ mod tests {
     #[test]
     fn a_tap_gap_pauses_at_once_even_if_the_same_keys_release_comes_later() {
         let key = TriggerKey::F18;
-        let mut listener = Listener::new(KeyTrigger::one(key, PressMode::Hold), |_| unreachable!());
+        let mut listener = Listener::new(KeyTrigger::one(key, PressMode::Hold));
         let mut c = Controller::default();
         let down = listener.key(key.key_code(), 0, true, false, false).1;
-        assert_eq!(down, [Edge::Down]);
+        assert_eq!(down, [Edge::HoldDown { key, clean: true }]);
         assert_eq!(c.key(down[0], PressMode::Hold, 0), Command::Start);
         let gap = listener.note_gap();
         assert_eq!(gap, [CHORDED]);
@@ -670,7 +742,7 @@ mod tests {
     fn a_release_that_went_by_unseen_holds_nothing_up() {
         let (f18, f20) = (TriggerKey::F18.key_code(), TriggerKey::F20.key_code());
         let events = [(f18, true), (f20, true), (f20, false), (f20, true), (f20, false)];
-        let (commands, c) = two_keys(&events, |_| unreachable!(), |i, l, c| {
+        let (commands, c) = two_keys(&events, |i, l, c| {
             if i == 1 {
                 assert_eq!(l.note_gap(), [CHORDED]);
                 assert_eq!(c.key(CHORDED, PressMode::Hold, 500), Command::Pause);
