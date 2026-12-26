@@ -24,7 +24,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use self::modifier::{Edge, PressMode, SideModifier};
-use self::trigger::{KeyTrigger, KeyVerdict, Listener};
+use self::trigger::{KeyState, KeyTrigger, KeyVerdict, Listener};
 
 /// What a global chord starts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -161,15 +161,15 @@ pub fn set_edge_handler(kind: HotkeyKind, handler: impl Fn(Edge, PressMode) + Se
 
 /// Makes `kind`'s trigger a list of lone keys, or takes it away (`None`). A press under way is
 /// forgotten; a hold's handler hears that it ended (`Listener::let_go`).
-pub fn set_modifier(kind: HotkeyKind, trigger: Option<KeyTrigger>) {
+pub fn set_modifier(kind: HotkeyKind, trigger: Option<KeyTrigger>, key_state: KeyState) {
     let fired = {
         let mut registry = registry();
         let handler = registry.edge_handlers.get(&kind).cloned();
         let old = registry.modifiers.get(&kind).map(|l| l.trigger().press);
         let edges = match (trigger, registry.modifiers.get_mut(&kind)) {
-            (Some(trigger), Some(listener)) => listener.replace(trigger),
+            (Some(trigger), Some(listener)) => listener.replace(trigger, key_state),
             (Some(trigger), None) => {
-                registry.modifiers.insert(kind, Listener::new(trigger));
+                registry.modifiers.insert(kind, Listener::new(trigger, key_state));
                 Vec::new()
             }
             (None, _) => registry
@@ -189,9 +189,7 @@ pub fn set_modifier(kind: HotkeyKind, trigger: Option<KeyTrigger>) {
 /// The key tap was off for a while, so a release may have gone by unseen
 /// (`Listener::note_gap`).
 pub fn note_gap() {
-    for listener in registry().modifiers.values_mut() {
-        listener.note_gap();
-    }
+    feed(|listener| (KeyVerdict::Other, listener.note_gap()));
 }
 
 /// `kind`'s lone keys, if its trigger is a list of them.
@@ -374,9 +372,11 @@ mod tests {
         static SEEN: M<Vec<Edge>> = M::new(Vec::new());
         let keys = [TriggerKey::RightControl, TriggerKey::F18];
         let trigger = KeyTrigger::new(keys, PressMode::Hold).unwrap();
-        set_modifier(HotkeyKind::Dictate, Some(trigger.clone()));
+        set_modifier(HotkeyKind::Dictate, Some(trigger.clone()), |_| unreachable!());
         set_edge_handler(HotkeyKind::Dictate, |edge, press| {
             assert_eq!(press, PressMode::Hold);
+            // A handler can call the registry again, including during gap delivery.
+            let _ = modifier(HotkeyKind::Dictate);
             SEEN.lock().unwrap().push(edge);
         });
         assert_eq!(modifier(HotkeyKind::Dictate), Some(trigger));
@@ -386,6 +386,10 @@ mod tests {
         modifier_flags(62, 0);
         assert_eq!(key_event(79, 0, true, false, false), KeyVerdict::Swallow);
         assert_eq!(key_event(79, 0, false, false, false), KeyVerdict::Swallow);
+        assert_eq!(key_event(79, 0, true, false, false), KeyVerdict::Swallow);
+        note_gap();
+        note_gap();
+        assert_eq!(SEEN.lock().unwrap().last(), Some(&Edge::Up { clean: false }));
         pause(true);
         modifier_flags(62, down);
         modifier_flags(62, 0);
@@ -395,14 +399,19 @@ mod tests {
         set_modifier(
             HotkeyKind::Dictate,
             Some(KeyTrigger::one(TriggerKey::RightControl, PressMode::Hold)),
+            |_| unreachable!(),
         );
         assert_eq!(key_event(79, 0, true, false, false), KeyVerdict::Other);
         assert_eq!(key_event(79, 0, false, false, false), KeyVerdict::Other);
-        set_modifier(HotkeyKind::Dictate, None);
+        set_modifier(HotkeyKind::Dictate, None, |_| unreachable!());
         modifier_flags(62, down);
         assert_eq!(
             *SEEN.lock().unwrap(),
-            [Edge::Down, Edge::Chord, Edge::Up { clean: false }, Edge::Down, Edge::Up { clean: true }]
+            [
+                Edge::Down, Edge::Chord, Edge::Up { clean: false },
+                Edge::Down, Edge::Up { clean: true },
+                Edge::Down, Edge::Up { clean: false }
+            ]
         );
         assert_eq!(kind_of(hotkey_id(HotkeyKind::Dictate, 0)), Some(HotkeyKind::Dictate));
     }

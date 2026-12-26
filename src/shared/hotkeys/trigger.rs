@@ -3,7 +3,7 @@
 //! the fn (globe) key, or a function key from F13 to F20 (often sent by a remap or a pedal).
 //!
 //! `Listener` turns the key tap's events into each key's presses (`Edge`), as a pure function
-//! of the events, so tests drive it with made-up events:
+//! of the events and a key-state check on disputed releases. Tests supply both:
 //!
 //! - Right ⌥ and Right ⌃: their flags-changed events, as `modifier::Machine` tells them.
 //! - fn: its flags-changed event (key code 63, the secondary-fn flag). Only that event is the
@@ -251,23 +251,25 @@ impl State {
     }
 }
 
+/// Independent evidence for a key the listener still has down. None means unavailable.
+pub type KeyState = fn(TriggerKey) -> Option<bool>;
+
 /// The presses of every key in a `KeyTrigger`, from the key tap's events.
 ///
 /// In hold mode the keys of the list are one hold: it ends at the last release, so an `Up` is
-/// told only when no key of the list is down any more, and it is clean only when every press of
-/// the hold was. In tap mode each key's press stands alone.
+/// suppressed only while the remaining keys are confirmed down. A disputed release or a gap
+/// ends the hold uncleanly. In tap mode each key's press stands alone.
 #[derive(Debug)]
 pub struct Listener {
     trigger: KeyTrigger,
     states: Vec<State>,
-    /// Keys whose release may have gone by unseen (`note_gap`): no hold waits for them.
-    doubted: Vec<bool>,
+    key_state: KeyState,
     /// A release that ended no hold was unclean.
     unclean: bool,
 }
 
 impl Listener {
-    pub fn new(trigger: KeyTrigger) -> Self {
+    pub fn new(trigger: KeyTrigger, key_state: KeyState) -> Self {
         let states: Vec<State> = trigger
             .keys()
             .iter()
@@ -279,7 +281,7 @@ impl Listener {
             .collect();
         Self {
             trigger,
-            doubted: vec![false; states.len()],
+            key_state,
             states,
             unclean: false,
         }
@@ -289,10 +291,12 @@ impl Listener {
         &self.trigger
     }
 
-    /// The key tap was off for a while: a key that was down then may be up now.
-    pub fn note_gap(&mut self) {
-        for (doubted, state) in self.doubted.iter_mut().zip(&self.states) {
-            *doubted = state.is_down();
+    /// The tap went away. There may never be another event to end the hold.
+    pub fn note_gap(&mut self) -> Vec<Edge> {
+        if self.trigger.press == PressMode::Hold {
+            self.let_go()
+        } else {
+            Vec::new()
         }
     }
 
@@ -301,46 +305,49 @@ impl Listener {
     pub fn let_go(&mut self) -> Vec<Edge> {
         let held = self.trigger.press == PressMode::Hold && self.states.iter().any(State::is_down);
         let unclean = self.unclean || held;
-        *self = Self::new(self.trigger.clone());
+        *self = Self::new(self.trigger.clone(), self.key_state);
         self.unclean = unclean;
         held.then_some(Edge::Up { clean: false }).into_iter().collect()
     }
 
     /// The listener for `trigger` in place of this one, and what ends the hold under way.
-    pub fn replace(&mut self, trigger: KeyTrigger) -> Vec<Edge> {
+    pub fn replace(&mut self, trigger: KeyTrigger, key_state: KeyState) -> Vec<Edge> {
         let edges = self.let_go();
         let unclean = self.unclean;
-        *self = Self::new(trigger);
+        *self = Self::new(trigger, key_state);
         self.unclean = unclean;
         edges
     }
 
     /// `edges` of one event as the list's one hold tells them (hold mode).
     fn as_one_hold(&mut self, edges: Vec<Edge>) -> Vec<Edge> {
-        for (doubted, state) in self.doubted.iter_mut().zip(&self.states) {
-            *doubted &= state.is_down();
-        }
-        if self.trigger.press == PressMode::Tap {
+        if self.trigger.press == PressMode::Tap
+            || !edges.iter().any(|edge| matches!(edge, Edge::Up { .. }))
+        {
             return edges;
         }
-        let released = edges.iter().any(|edge| matches!(edge, Edge::Up { .. }));
         self.unclean |= edges.contains(&Edge::Up { clean: false });
         let mut told: Vec<Edge> = edges
             .into_iter()
             .filter(|edge| !matches!(edge, Edge::Up { .. }))
             .collect();
-        let held = self
-            .states
+        // The tap can silently miss an Up. Only check the keys still down after this
+        // event. A sample of the released key could already reflect a later press.
+        let mut remaining = self
+            .trigger
+            .keys()
             .iter()
-            .zip(&self.doubted)
-            .any(|(state, doubted)| state.is_down() && !doubted);
-        if released && !held {
-            let doubt = self.doubted.contains(&true);
-            told.push(Edge::Up {
-                clean: !(self.unclean || doubt),
-            });
-            *self = Self::new(self.trigger.clone());
+            .zip(&self.states)
+            .filter_map(|(&key, state)| state.is_down().then_some(key))
+            .peekable();
+        if remaining.peek().is_some() {
+            if remaining.all(|key| (self.key_state)(key) == Some(true)) {
+                return told;
+            }
+            self.unclean = true;
         }
+        told.push(Edge::Up { clean: !self.unclean });
+        *self = Self::new(self.trigger.clone(), self.key_state);
         told
     }
 
@@ -459,7 +466,7 @@ mod tests {
     /// Ford's list from Transcriber: fn, F20 and F18.
     fn ford() -> Listener {
         let keys = [TriggerKey::Fn, TriggerKey::F20, TriggerKey::F18];
-        Listener::new(KeyTrigger::new(keys, PressMode::Tap).unwrap())
+        Listener::new(KeyTrigger::new(keys, PressMode::Tap).unwrap(), |_| unreachable!())
     }
 
     /// One whole press of a function key, with the repeats a held key sends.
@@ -564,7 +571,7 @@ mod tests {
     #[test]
     fn a_key_not_in_the_list_does_nothing_and_reaches_the_app() {
         let keys = [TriggerKey::F20];
-        let mut l = Listener::new(KeyTrigger::new(keys, PressMode::Tap).unwrap());
+        let mut l = Listener::new(KeyTrigger::new(keys, PressMode::Tap).unwrap(), |_| unreachable!());
         assert_eq!(
             l.key(F18, 0, true, false, false),
             (KeyVerdict::Other, vec![])
@@ -581,7 +588,7 @@ mod tests {
     #[test]
     fn right_option_in_a_list_keeps_its_chord_and_cancel_rules() {
         let keys = [TriggerKey::RightOption, TriggerKey::F18];
-        let mut l = Listener::new(KeyTrigger::new(keys, PressMode::Hold).unwrap());
+        let mut l = Listener::new(KeyTrigger::new(keys, PressMode::Hold).unwrap(), |_| unreachable!());
         assert_eq!(l.flags_changed(61, RIGHT_OPTION), [Edge::Down]);
         assert_eq!(l.held_side(), Some(SideModifier::RightOption));
         // Esc, the cancel key, is no chord: it pauses the dictation instead.
@@ -595,6 +602,24 @@ mod tests {
             (KeyVerdict::Other, vec![Edge::Chord])
         );
         assert_eq!(l.flags_changed(61, 0), [CHORDED]);
+    }
+
+    #[test]
+    fn a_modifier_release_checks_only_the_other_held_keys_and_requires_all_of_them() {
+        let keys = [TriggerKey::F18, TriggerKey::F20, TriggerKey::RightOption, TriggerKey::F13];
+        let mut l = Listener::new(KeyTrigger::new(keys, PressMode::Hold).unwrap(), |key| {
+            match key {
+                TriggerKey::F18 => Some(true),
+                TriggerKey::F20 => None,
+                _ => panic!("unexpected key-state query for {key:?}"),
+            }
+        });
+        assert_eq!(l.key(F18, 0, true, false, false).1, [Edge::Down]);
+        assert_eq!(l.key(F20, 0, true, false, false).1, [Edge::Down]);
+        assert_eq!(l.flags_changed(61, RIGHT_OPTION), [Edge::Down]);
+        assert_eq!(l.flags_changed(61, 0), [CHORDED]);
+        assert_eq!(l.key(F18, 0, false, false, false).1, []);
+        assert_eq!(l.key(F20, 0, false, false, false).1, []);
     }
 
     #[test]
