@@ -988,7 +988,7 @@ pub struct SharedCaptureTelemetry {
     /// (`take_escape`, `take_cancel_presses`).
     cancel_presses: Mutex<Vec<Instant>>,
     /// `TapInput`s not yet applied, oldest first, each with when it happened.
-    inputs: Mutex<Vec<(Instant, TapInput)>>,
+    inputs: Arc<Mutex<Vec<(Instant, TapInput)>>>,
     /// The recording is paused (`crate::pause`): `active` is off so no click, ink or key is
     /// recorded, and the overlay keeps drawing what is already there.
     paused: AtomicBool,
@@ -1101,7 +1101,7 @@ impl SharedCaptureTelemetry {
             tap_takes_presses: AtomicBool::new(false),
             tap_gate: Mutex::new(()),
             cancel_presses: Mutex::new(Vec::new()),
-            inputs: Mutex::new(Vec::new()),
+            inputs: Arc::new(Mutex::new(Vec::new())),
             paused: AtomicBool::new(false),
             active_before_pause: AtomicBool::new(false),
             start_glow: AtomicBool::new(false),
@@ -1245,15 +1245,25 @@ impl SharedCaptureTelemetry {
         });
     }
 
-    /// Adds `input` to the ordered queue. A `Cancel`'s time is when it is pushed.
+    /// Dictate edges arrive from the registry's single drain. Route Esc and Record through
+    /// that drain too, keeping the original press time when another producer is delivering.
     pub fn push_input(&self, input: TapInput) {
-        let mut inputs = self
-            .inputs
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        // The UI loop takes them every few ms; this only bounds a stalled one.
-        if inputs.len() < 256 {
-            inputs.push((Instant::now(), input));
+        let at = Instant::now();
+        let inputs = Arc::clone(&self.inputs);
+        let push = move || {
+            let mut inputs = inputs
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            // The UI loop takes them every few ms; this only bounds a stalled one.
+            if inputs.len() < 256 {
+                inputs.push((at, input));
+            }
+        };
+        match input {
+            TapInput::DictateKey(..) => push(),
+            TapInput::Cancel { .. } | TapInput::CaptureShortcut => {
+                crate::shared::hotkeys::after_edges(push);
+            }
         }
     }
 
@@ -2784,10 +2794,52 @@ mod tests {
         assert_eq!(button.as_deref(), Some("left"));
     }
 
+    #[test]
+    fn esc_and_record_wait_for_the_dictate_edge_being_delivered() {
+        use crate::shared::hotkeys::{
+            self, HotkeyKind,
+            modifier::{Edge, PressMode},
+            trigger::{KeyTrigger, TriggerKey},
+        };
+
+        let _guard = hotkeys::TEST_LOCK.lock().unwrap();
+        let (sender, _receiver) = flume::unbounded();
+        let telemetry = SharedCaptureTelemetry::new(sender);
+        let queue = Arc::clone(&telemetry);
+        let kind = HotkeyKind::Dictate;
+        let key = TriggerKey::F20;
+        hotkeys::set_modifier(kind, Some(KeyTrigger::one(key, PressMode::Hold)));
+        hotkeys::set_edge_handler(kind, move |edge, mode| {
+            if matches!(edge, Edge::HoldDown { .. }) {
+                // Other inputs reach the queue while the Down handler is still running.
+                queue.note_dictate_cancel();
+                queue.push_input(TapInput::CaptureShortcut);
+                hotkeys::note_gap();
+            }
+            queue.push_input(TapInput::DictateKey(edge, mode));
+        });
+        hotkeys::key_event(key.key_code(), 0, true, false, false);
+        hotkeys::set_modifier(kind, None);
+        hotkeys::set_edge_handler(kind, |_, _| {});
+        assert!(matches!(
+            telemetry.take_inputs().as_slice(),
+            [
+                TapInput::DictateKey(Edge::HoldDown { .. }, PressMode::Hold),
+                TapInput::Cancel {
+                    dictate_only: true,
+                    ..
+                },
+                TapInput::CaptureShortcut,
+                TapInput::DictateKey(Edge::Up { clean: false }, PressMode::Hold),
+            ]
+        ));
+    }
+
     /// Two quick presses of the cancel key cancel a recording and one pauses it, so the UI
     /// loop must get each press, however late it looks.
     #[test]
     fn every_press_of_the_cancel_key_reaches_the_ui_loop() {
+        let _guard = crate::shared::hotkeys::TEST_LOCK.lock().unwrap();
         let (sender, _receiver) = flume::unbounded();
         let telemetry = SharedCaptureTelemetry::new(sender);
         assert!(telemetry.take_cancel_presses().is_empty());

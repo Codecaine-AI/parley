@@ -392,7 +392,7 @@
       },
       "text": [
         {
-          "insert": "When macOS reports a gap in keyboard events during a hold, Dictate pauses immediately. The next hold also pauses on release, so press again to resume."
+          "insert": "During a hold, Dictate pauses when macOS reports a gap, the key tap stops or Settings starts recording a shortcut. The next hold also pauses on release, so press again to resume."
         }
       ],
       "children": []

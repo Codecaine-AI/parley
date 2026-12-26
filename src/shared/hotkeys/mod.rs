@@ -20,7 +20,7 @@ mod carbon;
 pub mod modifier;
 pub mod trigger;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
 use self::modifier::{Edge, PressMode, SideModifier};
@@ -111,12 +111,25 @@ impl Chords {
 type Handler = Arc<dyn Fn() + Send + Sync>;
 type EdgeHandler = Arc<dyn Fn(Edge, PressMode) + Send + Sync>;
 
+type Deliveries = VecDeque<Box<dyn FnOnce() + Send>>;
+
+/// Once macOS attaches a tap, callbacks from a stopped or replaced tap cannot start holds.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TapSource {
+    Unbound,
+    Running(std::thread::ThreadId),
+    Stopped,
+}
+
 struct Registry {
     chords: Chords,
     handlers: BTreeMap<HotkeyKind, Handler>,
     /// The kinds whose trigger is a list of lone keys, each with its presses so far.
     modifiers: BTreeMap<HotkeyKind, Listener>,
     edge_handlers: BTreeMap<HotkeyKind, EdgeHandler>,
+    pending: Deliveries,
+    draining: bool,
+    tap: TapSource,
     installed: bool,
     paused: bool,
 }
@@ -126,6 +139,9 @@ static REGISTRY: Mutex<Registry> = Mutex::new(Registry {
     handlers: BTreeMap::new(),
     modifiers: BTreeMap::new(),
     edge_handlers: BTreeMap::new(),
+    pending: VecDeque::new(),
+    draining: false,
+    tap: TapSource::Unbound,
     installed: false,
     paused: false,
 });
@@ -134,6 +150,60 @@ fn registry() -> std::sync::MutexGuard<'static, Registry> {
     REGISTRY
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Append whole batches in the same critical section as the listener changes. Only the
+/// first producer drains. Concurrent and reentrant producers append and return their verdict
+/// without waiting for a handler. Checking for an empty queue and giving up ownership must
+/// happen under the same lock, or a final release could wait forever for another event.
+fn dispatch<T>(change: impl FnOnce(&mut Registry) -> T) -> T {
+    let mut state = registry();
+    let result = change(&mut state);
+    if state.draining || state.pending.is_empty() {
+        return result;
+    }
+    state.draining = true;
+    let mut failure = None;
+    while let Some(deliver) = state.pending.pop_front() {
+        drop(state);
+        // Propagate a handler panic only after handing on pending releases and relinquishing
+        // the drain. Otherwise every subsequent producer would queue behind a dead owner.
+        if let Err(error) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(deliver)) {
+            failure.get_or_insert(error);
+        }
+        state = registry();
+    }
+    state.draining = false;
+    drop(state);
+    if let Some(error) = failure {
+        std::panic::resume_unwind(error);
+    }
+    result
+}
+
+/// Esc and Record share the UI queue with Dictate. They must not pass an earlier edge
+/// when the poller or Settings is the producer draining it.
+pub(crate) fn after_edges(deliver: impl FnOnce() + Send + 'static) {
+    dispatch(|state| state.pending.push_back(Box::new(deliver)));
+}
+
+fn queue_edges(
+    pending: &mut Deliveries,
+    handler: Option<&EdgeHandler>,
+    press: PressMode,
+    edges: Vec<Edge>,
+) {
+    if edges.is_empty() {
+        return;
+    }
+    let Some(handler) = handler.cloned() else {
+        return;
+    };
+    pending.push_back(Box::new(move || {
+        for edge in edges {
+            handler(edge, press);
+        }
+    }));
 }
 
 /// What a press of `kind`'s chord does. It runs on the thread that gets the hotkey event (the
@@ -154,42 +224,73 @@ pub fn pressed(id: u32) {
 }
 
 /// What each press of one of `kind`'s lone keys does (`modifier::Edge`), with how the keys are
-/// pressed. It runs on the key tap's thread, so it must only hand the edge on.
-pub fn set_edge_handler(kind: HotkeyKind, handler: impl Fn(Edge, PressMode) + Send + Sync + 'static) {
-    registry().edge_handlers.insert(kind, Arc::new(handler));
+/// pressed. The tap, poller or Settings can be draining, so only hand the edge on.
+pub fn set_edge_handler(
+    kind: HotkeyKind,
+    handler: impl Fn(Edge, PressMode) + Send + Sync + 'static,
+) {
+    // Drop the previous handler's captures outside the registry lock.
+    let _old = registry().edge_handlers.insert(kind, Arc::new(handler));
 }
 
 /// Makes `kind`'s trigger a list of lone keys, or takes it away (`None`). A press under way is
 /// forgotten; a hold's handler hears that it ended (`Listener::let_go`).
 pub fn set_modifier(kind: HotkeyKind, trigger: Option<KeyTrigger>) {
-    let fired = {
-        let mut registry = registry();
-        let handler = registry.edge_handlers.get(&kind).cloned();
-        let old = registry.modifiers.get(&kind).map(|l| l.trigger().press);
-        let edges = match (trigger, registry.modifiers.get_mut(&kind)) {
+    dispatch(|state| {
+        let old = state.modifiers.get(&kind).map(|l| l.trigger().press);
+        let edges = match (trigger, state.modifiers.get_mut(&kind)) {
             (Some(trigger), Some(listener)) => listener.replace(trigger),
             (Some(trigger), None) => {
-                registry.modifiers.insert(kind, Listener::new(trigger));
+                state.modifiers.insert(kind, Listener::new(trigger));
                 Vec::new()
             }
-            (None, _) => registry
+            (None, _) => state
                 .modifiers
                 .remove(&kind)
                 .map_or_else(Vec::new, |mut listener| listener.let_go()),
         };
-        handler.zip(old).map(|(handler, press)| (handler, press, edges))
-    };
-    if let Some((handler, press, edges)) = fired {
-        for edge in edges {
-            handler(edge, press);
+        if let Some(press) = old {
+            queue_edges(
+                &mut state.pending,
+                state.edge_handlers.get(&kind),
+                press,
+                edges,
+            );
         }
-    }
+    });
 }
 
-/// The key tap was off for a while, so a release may have gone by unseen
-/// (`Listener::note_gap`).
+/// The key tap was off for a while. The poller can report this even without another key.
 pub fn note_gap() {
+    dispatch(|state| state.step(|listener| (KeyVerdict::Other, listener.note_gap())));
+}
+
+/// A disable notice belongs to its own tap. A late one from an old run loop must not
+/// release keys held on the new tap. Poller reports use `note_gap` instead.
+pub(crate) fn tap_disabled() {
     feed(|listener| (KeyVerdict::Other, listener.note_gap()));
+}
+
+/// Retire the tap before disabling its port. An in-flight callback either precedes the
+/// release or cannot start another hold, even if a new run loop has already started.
+pub(crate) fn set_tap_thread(thread: Option<std::thread::ThreadId>) {
+    dispatch(|state| {
+        let source = thread.map_or(TapSource::Stopped, TapSource::Running);
+        if state.tap != source {
+            state.tap = source;
+            state.release_all();
+        }
+    });
+}
+
+/// An old loop can exit after its replacement has started. Only retire its own holds.
+pub(crate) fn tap_thread_exited() {
+    dispatch(|state| {
+        if state.tap == TapSource::Running(std::thread::current().id()) {
+            state.tap = TapSource::Stopped;
+            state.release_all();
+        }
+    });
 }
 
 /// `kind`'s lone keys, if its trigger is a list of them.
@@ -232,37 +333,40 @@ pub fn other_input() {
 /// Steps every lone-key kind's listener and calls the handlers with what they made of it. The
 /// strongest verdict wins: one kind swallowing the key keeps it from the app.
 fn feed(step: impl Fn(&mut Listener) -> (KeyVerdict, Vec<Edge>)) -> KeyVerdict {
-    let mut fired = Vec::new();
-    let mut verdict = KeyVerdict::Other;
-    {
-        let mut registry = registry();
-        let paused = registry.paused;
-        let Registry {
-            modifiers,
-            edge_handlers,
-            ..
-        } = &mut *registry;
-        for (kind, listener) in modifiers.iter_mut() {
-            let (said, edges) = if paused {
-                (KeyVerdict::Other, listener.let_go())
-            } else {
-                step(listener)
-            };
+    dispatch(|state| {
+        if state.paused
+            || (state.tap != TapSource::Unbound
+                && state.tap != TapSource::Running(std::thread::current().id()))
+        {
+            return KeyVerdict::Other;
+        }
+        state.step(step)
+    })
+}
+
+impl Registry {
+    fn release_all(&mut self) {
+        self.step(|listener| (KeyVerdict::Other, listener.let_go()));
+    }
+
+    fn step(&mut self, step: impl Fn(&mut Listener) -> (KeyVerdict, Vec<Edge>)) -> KeyVerdict {
+        let mut verdict = KeyVerdict::Other;
+        for (kind, listener) in &mut self.modifiers {
+            let (said, edges) = step(listener);
             verdict = match (verdict, said) {
                 (KeyVerdict::Swallow, _) | (_, KeyVerdict::Swallow) => KeyVerdict::Swallow,
                 (KeyVerdict::Ignore, _) | (_, KeyVerdict::Ignore) => KeyVerdict::Ignore,
                 _ => KeyVerdict::Other,
             };
-            if let Some(handler) = edge_handlers.get(kind) {
-                let press = listener.trigger().press;
-                fired.extend(edges.into_iter().map(|edge| (Arc::clone(handler), edge, press)));
-            }
+            queue_edges(
+                &mut self.pending,
+                self.edge_handlers.get(kind),
+                listener.trigger().press,
+                edges,
+            );
         }
+        verdict
     }
-    for (handler, edge, press) in fired {
-        handler(edge, press);
-    }
-    verdict
 }
 
 /// Installs the Carbon event handler once and registers every chord set so far.
@@ -289,9 +393,14 @@ pub fn set_chords(kind: HotkeyKind, combos: Vec<(u32, u32)>) -> Result<(), Hotke
 /// While Settings records a shortcut, no chord or lone modifier answers; after, every one does
 /// again.
 pub fn pause(paused: bool) {
-    let mut registry = registry();
-    registry.paused = paused;
-    let _ = apply(&registry);
+    dispatch(|state| {
+        state.paused = paused;
+        if paused {
+            // Settings can take the release. Do not wait for a later input.
+            state.release_all();
+        }
+        let _ = apply(state);
+    });
 }
 
 /// Registers what `registry` holds, or nothing while it is paused or not installed. `Err`
@@ -318,9 +427,242 @@ fn apply(registry: &Registry) -> Result<(), Vec<HotkeyKind>> {
     Ok(())
 }
 
+/// Tests which drive the process-wide registry or its input queue must run one at a time.
+#[cfg(test)]
+pub(crate) static TEST_LOCK: Mutex<()> = Mutex::new(());
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use super::trigger::TriggerKey::{self, F18, F20, RightControl};
+    use crate::features::dictate::control::{Command, Controller, Phase};
+    use std::sync::{Barrier, mpsc};
+    use std::thread;
+
+    const DICTATE: HotkeyKind = HotkeyKind::Dictate;
+    const LOST: Edge = Edge::Up { clean: false };
+
+    fn held(key: TriggerKey) -> Edge {
+        Edge::HoldDown { key, clean: true }
+    }
+
+    fn key(key: TriggerKey, down: bool) -> KeyVerdict {
+        key_event(key.key_code(), 0, down, false, false)
+    }
+
+    /// Stop just before the handler would append F20 Down to the UI queue. The poller can
+    /// report a gap in that window. Only Down waits: its thread may also drain the release.
+    fn gap_during_down(overlap: bool, before_append: bool) {
+        let _guard = TEST_LOCK.lock().unwrap();
+        let (send, queue) = mpsc::channel();
+        let barrier = Arc::new(Barrier::new(2));
+        let gate = Arc::clone(&barrier);
+        set_modifier(DICTATE, KeyTrigger::new([F18, F20], PressMode::Hold));
+        set_edge_handler(DICTATE, move |edge, mode| {
+            if matches!(edge, Edge::HoldDown { key: F20, .. }) {
+                gate.wait();
+                gate.wait();
+            }
+            send.send((edge, mode)).unwrap();
+        });
+
+        let mut controller = Controller::default();
+        if overlap {
+            key(F18, true);
+            let (edge, mode) = queue.try_recv().unwrap();
+            assert_eq!(controller.key(edge, mode, 0), Command::Start);
+        }
+        let tap = thread::spawn(|| key(F20, true));
+        barrier.wait();
+        if before_append {
+            note_gap();
+        }
+        barrier.wait();
+        assert_eq!(tap.join().unwrap(), KeyVerdict::Swallow);
+        if !before_append {
+            note_gap();
+        }
+
+        let commands: Vec<_> = queue
+            .try_iter()
+            .map(|(edge, mode)| controller.key(edge, mode, 500))
+            .collect();
+        // This must already have paused with no further input.
+        let phase = controller.phase();
+        note_gap();
+        key(F20, false);
+        key(F18, false);
+        set_modifier(DICTATE, None);
+        assert_eq!(phase, Phase::Paused);
+        let down = if overlap {
+            Command::None
+        } else {
+            Command::Start
+        };
+        assert_eq!(commands, [down, Command::Pause]);
+        assert!(queue.try_recv().is_err(), "late releases must do nothing");
+    }
+
+    #[test]
+    fn a_gap_cannot_pass_the_first_down() {
+        gap_during_down(false, true);
+    }
+
+    #[test]
+    fn a_gap_cannot_pass_a_down_joining_an_existing_hold() {
+        gap_during_down(true, true);
+    }
+
+    #[test]
+    fn a_gap_after_delivery_also_pauses_both_holds() {
+        gap_during_down(false, false);
+        gap_during_down(true, false);
+    }
+
+    #[test]
+    fn a_reentrant_replacement_keeps_the_whole_batch_and_the_old_handler_and_mode() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        let (send, queue) = mpsc::channel();
+        set_modifier(
+            DICTATE,
+            KeyTrigger::new([RightControl, F20], PressMode::Hold),
+        );
+        set_edge_handler(DICTATE, move |edge, mode| {
+            if matches!(edge, Edge::HoldDown { key: F20, .. }) {
+                set_modifier(DICTATE, Some(KeyTrigger::one(F18, PressMode::Tap)));
+                let next = send.clone();
+                set_edge_handler(DICTATE, move |e, m| next.send(("new", e, m)).unwrap());
+                assert_eq!(key(F20, false), KeyVerdict::Other);
+                key(F18, true);
+                key(F18, false);
+            }
+            send.send(("old", edge, mode)).unwrap();
+        });
+        modifier_flags(RightControl.key_code(), (1 << 18) | 0x2000);
+        // This press also reveals a missing modifier release in the same listener step.
+        key(F20, true);
+        set_modifier(DICTATE, None);
+        let hold = PressMode::Hold;
+        let stale = Edge::HoldUp {
+            key: RightControl,
+            clean: false,
+            flags: 0,
+        };
+        assert_eq!(
+            queue.try_iter().collect::<Vec<_>>(),
+            [
+                ("old", held(RightControl), hold),
+                ("old", held(F20), hold),
+                ("old", stale, hold),
+                ("old", LOST, hold),
+                ("new", Edge::Down, PressMode::Tap),
+                ("new", Edge::Up { clean: true }, PressMode::Tap),
+            ]
+        );
+    }
+
+    #[test]
+    fn concurrent_gap_and_removal_release_a_pending_hold_just_once() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        let (send, queue) = mpsc::channel();
+        let barrier = Arc::new(Barrier::new(3));
+        let gate = Arc::clone(&barrier);
+        set_modifier(DICTATE, Some(KeyTrigger::one(F20, PressMode::Hold)));
+        set_edge_handler(DICTATE, move |edge, _| {
+            if matches!(edge, Edge::HoldDown { .. }) {
+                gate.wait();
+                gate.wait();
+            }
+            send.send(edge).unwrap();
+        });
+        thread::scope(|scope| {
+            scope.spawn(|| key(F20, true));
+            scope.spawn(|| {
+                barrier.wait();
+                note_gap();
+                barrier.wait();
+            });
+            barrier.wait();
+            set_modifier(DICTATE, None);
+            barrier.wait();
+        });
+        assert_eq!(queue.try_iter().collect::<Vec<_>>(), [held(F20), LOST]);
+    }
+
+    #[test]
+    fn settings_pause_releases_without_another_input() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        let (send, queue) = mpsc::channel();
+        set_modifier(DICTATE, Some(KeyTrigger::one(F20, PressMode::Hold)));
+        set_edge_handler(DICTATE, move |edge, _| send.send(edge).unwrap());
+        key(F20, true);
+        assert_eq!(queue.try_recv().unwrap(), held(F20));
+        pause(true);
+        assert_eq!(queue.try_recv().unwrap(), LOST);
+        assert_eq!(key(F20, true), KeyVerdict::Other);
+        pause(false);
+        assert_eq!(key(F20, false), KeyVerdict::Other);
+        set_modifier(DICTATE, None);
+        assert!(queue.try_recv().is_err());
+    }
+
+    #[test]
+    fn tap_shutdown_releases_without_input_and_rejects_retired_callbacks() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        let (send, queue) = mpsc::channel();
+        set_modifier(DICTATE, Some(KeyTrigger::one(F20, PressMode::Hold)));
+        set_edge_handler(DICTATE, move |edge, _| send.send(edge).unwrap());
+        let start = || {
+            assert_eq!(key(F20, true), KeyVerdict::Swallow);
+            assert_eq!(queue.try_recv().unwrap(), held(F20));
+        };
+        set_tap_thread(Some(thread::current().id()));
+        start();
+        thread::spawn(note_gap).join().unwrap();
+        assert_eq!(queue.try_recv().unwrap(), LOST);
+        start();
+        tap_disabled();
+        assert_eq!(queue.try_recv().unwrap(), LOST);
+        start();
+        thread::spawn(|| set_tap_thread(None)).join().unwrap();
+        assert_eq!(queue.try_recv().unwrap(), LOST);
+        assert_eq!(key(F20, true), KeyVerdict::Other);
+        set_tap_thread(Some(thread::current().id()));
+        start();
+        thread::spawn(|| {
+            // A callback or loop exit from a retired tap cannot touch this hold.
+            assert_eq!(key(F20, true), KeyVerdict::Other);
+            tap_disabled();
+            tap_thread_exited();
+        })
+        .join()
+        .unwrap();
+        assert!(queue.try_recv().is_err());
+        tap_thread_exited();
+        assert_eq!(queue.try_recv().unwrap(), LOST);
+        set_modifier(DICTATE, None);
+        registry().tap = TapSource::Unbound;
+    }
+
+    #[test]
+    fn a_panicking_handler_does_not_strand_its_release_or_the_next_producer() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        let (send, queue) = mpsc::channel();
+        set_modifier(DICTATE, Some(KeyTrigger::one(F20, PressMode::Hold)));
+        set_edge_handler(DICTATE, move |edge, _| {
+            if matches!(edge, Edge::HoldDown { .. }) {
+                note_gap();
+                panic!("failed handoff");
+            }
+            send.send(edge).unwrap();
+        });
+        assert!(std::panic::catch_unwind(|| key(F20, true)).is_err());
+        assert_eq!(queue.try_recv().unwrap(), LOST);
+        set_modifier(DICTATE, None);
+        let (send, next) = mpsc::channel();
+        after_edges(move || send.send(()).unwrap());
+        next.try_recv().unwrap();
+    }
 
     const OPT_SHIFT: u32 = (1 << 11) | (1 << 9);
     const CTRL_OPT: u32 = (1 << 12) | (1 << 11);
@@ -367,9 +709,9 @@ mod tests {
     /// Settings records a shortcut or once the key is off the list.
     #[test]
     fn a_lone_key_kind_gets_its_edges_and_none_while_paused_or_removed() {
-        use super::trigger::TriggerKey;
         use std::sync::Mutex as M;
         static SEEN: M<Vec<Edge>> = M::new(Vec::new());
+        let _guard = TEST_LOCK.lock().unwrap();
         let keys = [TriggerKey::RightControl, TriggerKey::F18];
         let trigger = KeyTrigger::new(keys, PressMode::Hold).unwrap();
         set_modifier(HotkeyKind::Dictate, Some(trigger.clone()));

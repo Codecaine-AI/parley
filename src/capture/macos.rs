@@ -1367,7 +1367,7 @@ fn recover_key_tap(telemetry: &SharedCaptureTelemetry, off: crate::capture::TapO
 /// alive: `check_key_tap` may still hold the old pointer.
 fn stop_key_tap(telemetry: &SharedCaptureTelemetry) {
     parley_log("Accessibility is off; stopping the key tap");
-    hotkeys::note_gap();
+    hotkeys::set_tap_thread(None);
     // Off first, and only then are draw-presses the mouse monitor's again.
     telemetry.tap_presses_off(|| {
         let tap = telemetry.tap_port.swap(0, Ordering::AcqRel) as *mut c_void;
@@ -1420,6 +1420,7 @@ fn spawn_key_tap(telemetry: Arc<SharedCaptureTelemetry>) {
                 if tap.is_null() {
                     return false;
                 }
+                hotkeys::set_tap_thread(Some(thread::current().id()));
                 telemetry.tap_run_loop.store(retained, Ordering::Release);
                 telemetry.tap_port.store(tap as u64, Ordering::Release);
                 true
@@ -1438,6 +1439,7 @@ fn spawn_key_tap(telemetry: Arc<SharedCaptureTelemetry>) {
                     let _ = unsafe { Arc::from_raw(user_info.cast::<SharedCaptureTelemetry>()) };
                 } else {
                     // A tap nothing serves: off, so it holds no event and owns no press.
+                    hotkeys::tap_thread_exited();
                     telemetry.tap_presses_off(|| {
                         let _ = telemetry.tap_port.compare_exchange(
                             tap as u64,
@@ -1471,6 +1473,7 @@ fn spawn_key_tap(telemetry: Arc<SharedCaptureTelemetry>) {
                 CFRunLoopRemoveSource(run_loop, source, kCFRunLoopCommonModes);
                 CFRelease(source);
             }
+            hotkeys::tap_thread_exited();
             if telemetry
                 .tap_run_loop
                 .compare_exchange(retained, 0, Ordering::AcqRel, Ordering::Acquire)
@@ -1567,7 +1570,7 @@ unsafe extern "C" fn key_tap_callback(
         event_type,
         EVENT_TAP_DISABLED_BY_TIMEOUT | EVENT_TAP_DISABLED_BY_USER_INPUT
     ) {
-        hotkeys::note_gap();
+        hotkeys::tap_disabled();
     }
     if event_type == EVENT_TAP_DISABLED_BY_TIMEOUT {
         recover_key_tap(telemetry, crate::capture::TapOff::Timeout);
