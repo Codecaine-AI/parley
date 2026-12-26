@@ -129,6 +129,18 @@ impl PressMode {
 /// What a press of the key did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Edge {
+    /// Hold mode keeps the identity of each press until the ordered controller sees it.
+    HoldDown {
+        key: super::trigger::TriggerKey,
+        /// A press that began in a chord can delay a release, but starts nothing.
+        clean: bool,
+    },
+    HoldUp {
+        key: super::trigger::TriggerKey,
+        clean: bool,
+        /// Only modifiers can be confirmed by another key's event flags.
+        flags: u64,
+    },
     /// The key went down with no other modifier held.
     Down,
     /// Another key, a click or another modifier joined a clean press: it is a chord. Once a
