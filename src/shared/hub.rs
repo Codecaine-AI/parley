@@ -12,9 +12,9 @@
 //! folder, the bundle id), so a post that is sent twice makes one record on the Hub.
 //!
 //! Where it goes (`target_in`): `hubUrl` in Parley's config, else (in Parley, not Parley Dev)
-//! the addresses of the Transcriber Hub client in `~/.config/transcriber-hub-client/config.json`.
+//! the addresses in the `hub` folder beside that config (`~/.config/parley/hub/config.json`).
 //! The device token is that folder's `token` file (mode 600), or the file `hubTokenFile` names.
-//! An https address needs the client's `hub-cert.pem` and its public-key pin; plain http is taken
+//! An https address needs that folder's `hub-cert.pem` and its public-key pin; plain http is taken
 //! only for a loopback address (`server/`'s `bun dev`). With no address or no token, or with
 //! `hubUrl` set to `"off"`, the sender is off: it logs why once, and Parley runs as before.
 //!
@@ -33,9 +33,11 @@ use crate::app_identity::Variant;
 use crate::handoff::base64;
 use crate::shared::log::parley_log;
 
-/// The Transcriber Hub client's folder under the home folder: `config.json`, `hub-cert.pem`,
-/// `token`.
-pub const CLIENT_DIR_IN_HOME: &str = ".config/transcriber-hub-client";
+/// The folder that says how to reach the Hub: `config.json` (`addresses` and `pin`),
+/// `hub-cert.pem` and `token`. It is beside this copy of Parley's own config file.
+fn client_dir_now() -> PathBuf {
+    crate::handoff::default_config_path().with_file_name("hub")
+}
 /// How often the sender looks for new records while the Hub answers.
 pub const EVERY: Duration = Duration::from_secs(60);
 /// The longest wait between tries while the Hub is away.
@@ -84,7 +86,7 @@ impl Off {
         match self {
             Self::TurnedOff => "hubUrl is \"off\"".into(),
             Self::NoAddress => {
-                "no Hub address (hubUrl, or the Transcriber Hub client's config)".into()
+                "no Hub address (hubUrl, or addresses in the hub folder's config.json)".into()
             }
             Self::NoToken(why) => format!("no device token: {why}"),
             Self::NoUsableAddress(why) => format!("no usable Hub address: {why}"),
@@ -103,7 +105,7 @@ fn is_loopback(host: &str) -> bool {
     matches!(host, "127.0.0.1" | "localhost" | "[::1]")
 }
 
-/// The Hub target from Parley's `config`, the variant and the Hub client folder. Each value is
+/// The Hub target from Parley's `config`, the variant and the `hub` folder. Each value is
 /// read from these, so tests give their own.
 pub fn target_in(config: &Value, variant: Variant, client_dir: &Path) -> Result<Target, Off> {
     let client: Value = std::fs::read(client_dir.join("config.json"))
@@ -743,12 +745,7 @@ pub fn waits_for_hub(hub: &Result<Target, Off>, places: &Places, dir: &Path) -> 
 
 /// `waits_for_hub` for this copy of Parley, with its config and folders as they are now.
 pub fn shot_waits() -> impl Fn(&Path) -> bool {
-    let home = dirs::home_dir().unwrap_or_else(|| PathBuf::from("/"));
-    let hub = target_in(
-        &config_now(),
-        Variant::current(),
-        &home.join(CLIENT_DIR_IN_HOME),
-    );
+    let hub = target_in(&config_now(), Variant::current(), &client_dir_now());
     let places = Places::current();
     move |dir| waits_for_hub(&hub, &places, dir)
 }
@@ -944,16 +941,11 @@ pub fn start() {
     let spawned = std::thread::Builder::new()
         .name("parley-hub".into())
         .spawn(|| {
-            let home = dirs::home_dir().unwrap_or_else(|| PathBuf::from("/"));
             let places = Places::current();
             let mut said: Option<String> = None;
             let mut stops = 0_u32;
             loop {
-                let target = target_in(
-                    &config_now(),
-                    Variant::current(),
-                    &home.join(CLIENT_DIR_IN_HOME),
-                );
+                let target = target_in(&config_now(), Variant::current(), &client_dir_now());
                 let line = match &target {
                     Ok(target) => format!("Hub: sending to {}", target.addresses.join(", ")),
                     Err(off) => format!("Hub: off, {}", off.reason()),
@@ -1030,7 +1022,7 @@ mod tests {
 
     const PIN: &str = "sha256/VUTo6gmUqB+lra7TrvNoTueGyr9/ul+klTmRiJ1JBdY=";
 
-    /// A client folder as the Transcriber Hub client keeps it, with a made-up token.
+    /// A `hub` folder with a made-up token.
     fn client_dir(temp: &Temp) -> PathBuf {
         let dir = temp.0.join("client");
         std::fs::create_dir_all(&dir).unwrap();

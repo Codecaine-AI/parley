@@ -100,7 +100,7 @@ Choose `"transcriber": "command"` for a custom recording transcriber. See the [t
 
 ### Work trail to the Hub
 
-A configured Hub receives dictations, app shots and finished recordings, including audio and video. The live app can inherit the Transcriber Hub client’s addresses. Parley Dev requires its own `hubUrl`. Set `"hubUrl": "off"` to disable Hub uploads. This setting does not disable Knowledge Intake or cloud transcription.
+A configured Hub receives dictations, app shots and finished recordings, including audio and video. The live app reads the addresses, certificate and device token from `~/.config/parley/hub/`. Parley Dev requires its own `hubUrl`. Set `"hubUrl": "off"` to disable Hub uploads. This setting does not disable Knowledge Intake or cloud transcription.
 
 ### Keeping captures small
 
