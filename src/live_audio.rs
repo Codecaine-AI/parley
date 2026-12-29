@@ -144,6 +144,22 @@ impl Default for Levels {
 }
 
 impl Levels {
+    /// Skip paused samples without changing the visible bars or replaying a backlog on resume.
+    pub fn skip_paused(&mut self, feed: &Feed) {
+        if self.feed != feed.id {
+            *self = Self {
+                feed: feed.id,
+                started: Some(feed.started),
+                ..Self::default()
+            };
+        }
+        self.read = feed
+            .samples
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .len();
+    }
+
     /// Reads what `feed` heard since the last call (from the start for a new feed). Returns
     /// whether the waveform changed.
     pub fn update(&mut self, feed: &Feed, now: Instant) -> bool {
@@ -365,6 +381,19 @@ mod tests {
         assert!(levels.filling() > 0.9);
         // Nothing new: nothing changed.
         assert!(!levels.update(&feed, now));
+    }
+
+    #[test]
+    fn pause_keeps_the_last_wave_without_replaying_paused_audio() {
+        let mut levels = Levels::default();
+        let feed = feed(1, vec![0.0; BUCKET]);
+        levels.update(&feed, Instant::now());
+        feed.samples.lock().unwrap().extend([0.9; BUCKET * 4]);
+        levels.skip_paused(&feed);
+        assert_eq!(levels.bars(1).next(), Some(0.0));
+        feed.samples.lock().unwrap().extend([0.0; BUCKET]);
+        levels.update(&feed, Instant::now());
+        assert!(levels.bars(6).all(|level| level == 0.0));
     }
 
     #[test]

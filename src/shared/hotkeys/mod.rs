@@ -305,12 +305,12 @@ pub(crate) fn tap_thread_exited() {
     });
 }
 
-/// `kind`'s lone keys, if its trigger is a list of them.
-pub fn modifier(kind: HotkeyKind) -> Option<KeyTrigger> {
+/// Read one snapshot under the registry lock. The UI never consumes a key event.
+pub fn shortcut_hint(kind: HotkeyKind) -> Option<trigger::ShortcutHint> {
     registry()
         .modifiers
         .get(&kind)
-        .map(|listener| listener.trigger().clone())
+        .map(Listener::shortcut_hint)
 }
 
 /// A flags-changed event at the key tap: `code` is the modifier that changed, `flags` the
@@ -730,10 +730,10 @@ mod tests {
         set_edge_handler(HotkeyKind::Dictate, |edge, press| {
             assert_eq!(press, PressMode::Hold);
             // A handler can call the registry again, including during gap delivery.
-            let _ = modifier(HotkeyKind::Dictate);
+            let _ = shortcut_hint(HotkeyKind::Dictate);
             SEEN.lock().unwrap().push(edge);
         });
-        assert_eq!(modifier(HotkeyKind::Dictate), Some(trigger));
+        assert_eq!(shortcut_hint(HotkeyKind::Dictate).map(|h| h.trigger), Some(trigger));
         let down = (1 << 18) | 0x2000;
         modifier_flags(62, down);
         other_input();

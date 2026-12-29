@@ -227,11 +227,7 @@ fn pill_key(key: crate::settings::CancelKey) -> String {
 
 /// The keys the recording bar shows. While it records: Pause takes the cancel key and Finish
 /// the mode's shortcut. While paused: Resume takes the shortcut and Cancel the cancel key.
-fn bar_keys(
-    paused: bool,
-    cancel_key: String,
-    shortcut: &str,
-) -> crate::native::pill::model::Keys {
+fn bar_keys(paused: bool, cancel_key: String, shortcut: &str) -> crate::native::pill::model::Keys {
     use crate::native::pill::model::Keys;
     if paused {
         Keys {
@@ -241,11 +237,43 @@ fn bar_keys(
         }
     } else {
         Keys {
+            cancel: format!("{cancel_key} twice"),
             pause: cancel_key,
-            cancel: String::new(),
             finish: shortcut.to_owned(),
         }
     }
+}
+
+fn dictate_bar_keys(
+    paused: bool,
+    finish: crate::features::dictate::control::HoldFinish,
+    cancel: String,
+    hint: Option<&crate::shared::hotkeys::trigger::ShortcutHint>,
+) -> crate::native::pill::model::Keys {
+    use crate::shared::hotkeys::modifier::PressMode;
+    let shortcut = hint.map_or_else(String::new, |hint| {
+        let trigger = &hint.trigger;
+        let keys = trigger
+            .keys()
+            .iter()
+            .map(|k| k.label())
+            .collect::<Vec<_>>()
+            .join(" / ");
+        match trigger.press {
+            PressMode::Tap => keys,
+            PressMode::Hold if paused => format!("Hold {keys}"),
+            PressMode::Hold if hint.release_uncertain => String::new(),
+            PressMode::Hold => {
+                use crate::features::dictate::control::HoldFinish;
+                match finish {
+                    HoldFinish::ReleaseLast => format!("Release last held key ({keys})"),
+                    HoldFinish::PressAndRelease => format!("Press and release {keys}"),
+                    HoldFinish::ButtonOnly => String::new(),
+                }
+            }
+        }
+    });
+    bar_keys(paused, cancel, &shortcut)
 }
 
 fn completed_label(inbox_count: usize) -> String {
@@ -2072,12 +2100,7 @@ impl ParleyCoordinator {
                 mode,
                 chips: self.reveal.is_open(),
                 has_iphone,
-                // A pause is cut out of the audio, so the capsule doesn't show it being heard.
-                live: if paused {
-                    Default::default()
-                } else {
-                    crate::live_audio::rows()
-                },
+                live: crate::live_audio::rows(),
                 keys: bar_keys(paused, cancel_key, &controls.trigger().label()),
                 paused,
             },
@@ -2087,21 +2110,20 @@ impl ParleyCoordinator {
                     Phase::Working | Phase::Idle => Pres::Processing,
                     phase => {
                         let paused = phase == Phase::Paused;
-                        let key = crate::shared::hotkeys::modifier(
+                        let hint = crate::shared::hotkeys::shortcut_hint(
                             crate::shared::hotkeys::HotkeyKind::Dictate,
-                        )
-                        .map_or("", |trigger| trigger.keys()[0].label());
+                        );
                         Pres::Recording {
                             mode: crate::native::pill::BarMode::Dictate,
                             chips: false,
                             has_iphone: false,
-                            // Speech hears nothing of a pause, so the bar shows none of it.
-                            live: if paused {
-                                Default::default()
-                            } else {
-                                crate::live_audio::rows()
-                            },
-                            keys: bar_keys(paused, cancel_key.clone(), key),
+                            live: crate::live_audio::rows(),
+                            keys: dictate_bar_keys(
+                                paused,
+                                self.dictate.hold_finish(),
+                                cancel_key,
+                                hint.as_ref(),
+                            ),
                             paused,
                         }
                     }
@@ -2242,6 +2264,12 @@ impl ParleyCoordinator {
         }
         let now_ms = self.dictation_ms();
         let command = self.dictate.key(edge, press, now_ms);
+        // A chord can change the hint without changing the recording phase.
+        if command == crate::features::dictate::control::Command::None
+            && matches!(self.island_phase, IslandPhase::Dictating)
+        {
+            self.sync_native_pill();
+        }
         self.apply_dictate(command, cx);
     }
 
@@ -6413,8 +6441,89 @@ mod tests {
             let keys = bar_keys(paused, "esc".to_owned(), "⌥⇧S");
             [keys.pause, keys.cancel, keys.finish]
         };
-        assert_eq!(hints(false), ["esc", "", "⌥⇧S"]);
+        assert_eq!(hints(false), ["esc", "esc twice", "⌥⇧S"]);
         assert_eq!(hints(true), ["⌥⇧S", "esc", ""]);
+    }
+
+    #[test]
+    fn dictate_hints_include_every_key_and_the_correct_hold_edge() {
+        use crate::shared::hotkeys::{
+            modifier::PressMode,
+            trigger::{KeyTrigger, TriggerKey},
+        };
+        for mode in [PressMode::Tap, PressMode::Hold] {
+            let trigger = KeyTrigger::new([TriggerKey::Fn, TriggerKey::F20], mode);
+            use crate::features::dictate::control::HoldFinish;
+            let hint = crate::shared::hotkeys::trigger::Listener::new(trigger.unwrap()).shortcut_hint();
+            let hints = |paused, finish| dictate_bar_keys(paused, finish, "F5".into(), Some(&hint));
+            let keys = |paused| hints(paused, HoldFinish::ReleaseLast);
+            assert_eq!(keys(false).cancel, "F5 twice");
+            assert_eq!(
+                keys(false).finish,
+                if mode == PressMode::Tap {
+                    "fn / F20"
+                } else {
+                    "Release last held key (fn / F20)"
+                }
+            );
+            assert_eq!(
+                keys(true).pause,
+                if mode == PressMode::Tap {
+                    "fn / F20"
+                } else {
+                    "Hold fn / F20"
+                }
+            );
+            assert!(keys(true).finish.is_empty());
+            if mode == PressMode::Hold {
+                assert!(hints(false, HoldFinish::ButtonOnly).finish.is_empty());
+                let unheld = hints(false, HoldFinish::PressAndRelease);
+                assert_eq!(unheld.finish, "Press and release fn / F20");
+            }
+        }
+    }
+
+    #[test]
+    fn a_missed_release_hides_finish_until_the_next_clean_hold() {
+        use crate::features::dictate::control::{Command, Controller, Phase};
+        use crate::shared::hotkeys::{
+            modifier::PressMode,
+            trigger::{KeyTrigger, Listener, TriggerKey},
+        };
+        let mode = PressMode::Hold;
+        let keys = |c: &Controller, listener: &Listener| {
+            dictate_bar_keys(
+                c.phase() == Phase::Paused,
+                c.hold_finish(),
+                "esc".into(),
+                Some(&listener.shortcut_hint()),
+            )
+        };
+        for (button, automatic) in [(false, false), (true, false), (false, true)] {
+            let mut listener = Listener::new(KeyTrigger::one(TriggerKey::Fn, mode));
+            let mut c = Controller::default();
+            let down = |l: &mut Listener| l.flags_changed(63, 1 << 23)[0];
+            let up = |l: &mut Listener| l.flags_changed(63, 0)[0];
+            assert_eq!(c.key(down(&mut listener), mode, 0), Command::Start);
+            assert_eq!(c.key(listener.note_gap()[0], mode, 500), Command::Pause);
+            assert!(listener.flags_changed(63, 0).is_empty());
+            assert_eq!(keys(&c, &listener).pause, "Hold fn");
+            if automatic {
+                assert_eq!(c.cancel(), Command::Cancel);
+                assert_eq!(c.begin(), Command::Start);
+                assert!(keys(&c, &listener).finish.is_empty());
+            } else if button {
+                assert_eq!(c.toggle_pause(1000), Command::Resume);
+                assert!(keys(&c, &listener).finish.is_empty());
+            }
+            let cmd = c.key(down(&mut listener), mode, 1500);
+            assert_eq!(cmd, if button || automatic { Command::None } else { Command::Resume });
+            assert!(keys(&c, &listener).finish.is_empty());
+            assert_eq!(c.key(up(&mut listener), mode, 2000), Command::Pause);
+            assert_eq!(c.key(down(&mut listener), mode, 2500), Command::Resume);
+            assert_eq!(keys(&c, &listener).finish, "Release last held key (fn)");
+            assert_eq!(c.key(up(&mut listener), mode, 3000), Command::Finish);
+        }
     }
 
     #[test]
