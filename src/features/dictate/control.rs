@@ -52,6 +52,14 @@ pub enum Command {
     Cancel,
 }
 
+/// What the bar can promise about a hold while listening.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HoldFinish {
+    PressAndRelease,
+    ReleaseLast,
+    ButtonOnly,
+}
+
 /// One dictation at a time. Every time is milliseconds on the dictation's own clock.
 #[derive(Debug, Default)]
 pub struct Controller {
@@ -68,6 +76,8 @@ pub struct Controller {
     begun_without_key: bool,
     /// Hold mode: the key went down on this dictation, and its release has not come.
     held: bool,
+    /// A chord can leave the session listening until the final unclean release.
+    chorded: bool,
     /// The keys that can keep this hold listening, in input queue order.
     hold_keys: Hold,
 }
@@ -82,9 +92,14 @@ impl Controller {
         }
     }
 
-    /// Only a hold owned by this dictation can finish it on release.
-    pub fn finish_on_release(&self) -> bool {
-        self.phase() == Phase::Listening && self.held && !self.cancelled_in_press
+    pub fn hold_finish(&self) -> HoldFinish {
+        if self.hold_keys.uncertain() || self.chorded || (self.held && self.cancelled_in_press) {
+            HoldFinish::ButtonOnly
+        } else if self.held {
+            HoldFinish::ReleaseLast
+        } else {
+            HoldFinish::PressAndRelease
+        }
     }
 
     /// How long it has been paused in all at `now_ms`: the bar's timer stands still.
@@ -126,6 +141,11 @@ impl Controller {
         let Some(edge) = self.hold_keys.step(edge) else {
             return Command::None;
         };
+        match edge {
+            Edge::Chord => self.chorded = true,
+            Edge::Up { .. } => self.chorded = false,
+            _ => {}
+        }
         match edge {
             Edge::HoldDown { .. } | Edge::HoldUp { .. } => unreachable!("unfolded hold"),
             Edge::Down => {
@@ -484,10 +504,32 @@ mod tests {
         c.cancel_key(1_000);
         c.key(TAP, PressMode::Hold, 1_500);
         assert_eq!(c.toggle_pause(2_000), Command::Resume);
-        assert!(!c.finish_on_release());
+        assert_eq!(c.hold_finish(), HoldFinish::PressAndRelease);
         assert_eq!(c.key(Edge::Down, PressMode::Hold, 3_000), Command::None);
-        assert!(c.finish_on_release());
+        assert_eq!(c.hold_finish(), HoldFinish::ReleaseLast);
         assert_eq!(c.key(TAP, PressMode::Hold, 5_000), Command::Finish);
+    }
+
+    #[test]
+    fn a_chord_after_button_resume_hides_the_finish_shortcut_until_release() {
+        let mut c = Controller::default();
+        let mut listener = Listener::new(KeyTrigger::one(TriggerKey::Fn, PressMode::Hold));
+        let down = listener.flags_changed(63, 1 << 23)[0];
+        assert_eq!(c.key(down, PressMode::Hold, 0), Command::Start);
+        assert_eq!(c.cancel_key(1000), Command::Pause);
+        let up = listener.flags_changed(63, 0)[0];
+        assert_eq!(c.key(up, PressMode::Hold, 1500), Command::None);
+        assert_eq!(c.toggle_pause(2000), Command::Resume);
+        assert_eq!(c.hold_finish(), HoldFinish::PressAndRelease);
+        let down = listener.flags_changed(63, 1 << 23)[0];
+        assert_eq!(c.key(down, PressMode::Hold, 3000), Command::None);
+        assert_eq!(c.hold_finish(), HoldFinish::ReleaseLast);
+        assert_eq!(c.key(listener.other_input()[0], PressMode::Hold, 3200), Command::None);
+        assert_eq!(c.hold_finish(), HoldFinish::ButtonOnly);
+        let up = listener.flags_changed(63, 0)[0];
+        assert_eq!(c.key(up, PressMode::Hold, 4000), Command::Pause);
+        assert_eq!(c.toggle_pause(5000), Command::Resume);
+        assert_eq!(c.hold_finish(), HoldFinish::PressAndRelease);
     }
 
     /// Capture can start a dictation while the key is still down from one that ended: the
@@ -498,7 +540,7 @@ mod tests {
         c.key(Edge::Down, PressMode::Hold, 0);
         assert_eq!(c.cancel(), Command::Cancel);
         assert_eq!(c.begin(), Command::Start);
-        assert!(!c.finish_on_release());
+        assert_eq!(c.hold_finish(), HoldFinish::PressAndRelease);
         assert_eq!(c.key(TAP, PressMode::Hold, 2_000), Command::None);
         assert_eq!(c.phase(), Phase::Listening);
     }

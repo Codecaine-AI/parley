@@ -246,7 +246,7 @@ fn bar_keys(paused: bool, cancel_key: String, shortcut: &str) -> crate::native::
 
 fn dictate_bar_keys(
     paused: bool,
-    finish_on_release: bool,
+    finish: crate::features::dictate::control::HoldFinish,
     cancel: String,
     trigger: Option<&crate::shared::hotkeys::trigger::KeyTrigger>,
 ) -> crate::native::pill::model::Keys {
@@ -261,8 +261,14 @@ fn dictate_bar_keys(
         match trigger.press {
             PressMode::Tap => keys,
             PressMode::Hold if paused => format!("Hold {keys}"),
-            PressMode::Hold if finish_on_release => format!("Release last held key ({keys})"),
-            PressMode::Hold => format!("Press and release {keys}"),
+            PressMode::Hold => {
+                use crate::features::dictate::control::HoldFinish;
+                match finish {
+                    HoldFinish::ReleaseLast => format!("Release last held key ({keys})"),
+                    HoldFinish::PressAndRelease => format!("Press and release {keys}"),
+                    HoldFinish::ButtonOnly => String::new(),
+                }
+            }
         }
     });
     bar_keys(paused, cancel, &shortcut)
@@ -2112,7 +2118,7 @@ impl ParleyCoordinator {
                             live: crate::live_audio::rows(),
                             keys: dictate_bar_keys(
                                 paused,
-                                self.dictate.finish_on_release(),
+                                self.dictate.hold_finish(),
                                 cancel_key,
                                 trigger.as_ref(),
                             ),
@@ -2256,6 +2262,12 @@ impl ParleyCoordinator {
         }
         let now_ms = self.dictation_ms();
         let command = self.dictate.key(edge, press, now_ms);
+        // A chord can change the hint without changing the recording phase.
+        if command == crate::features::dictate::control::Command::None
+            && matches!(self.island_phase, IslandPhase::Dictating)
+        {
+            self.sync_native_pill();
+        }
         self.apply_dictate(command, cx);
     }
 
@@ -6439,7 +6451,9 @@ mod tests {
         };
         for mode in [PressMode::Tap, PressMode::Hold] {
             let trigger = KeyTrigger::new([TriggerKey::Fn, TriggerKey::F20], mode);
-            let keys = |paused| dictate_bar_keys(paused, true, "F5".into(), trigger.as_ref());
+            use crate::features::dictate::control::HoldFinish;
+            let hints = |paused, finish| dictate_bar_keys(paused, finish, "F5".into(), trigger.as_ref());
+            let keys = |paused| hints(paused, HoldFinish::ReleaseLast);
             assert_eq!(keys(false).cancel, "F5 twice");
             assert_eq!(
                 keys(false).finish,
@@ -6459,7 +6473,8 @@ mod tests {
             );
             assert!(keys(true).finish.is_empty());
             if mode == PressMode::Hold {
-                let unheld = dictate_bar_keys(false, false, "F5".into(), trigger.as_ref());
+                assert!(hints(false, HoldFinish::ButtonOnly).finish.is_empty());
+                let unheld = hints(false, HoldFinish::PressAndRelease);
                 assert_eq!(unheld.finish, "Press and release fn / F20");
             }
         }

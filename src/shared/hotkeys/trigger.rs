@@ -262,6 +262,11 @@ pub struct Hold {
 }
 
 impl Hold {
+    /// A pending or uncertain release cannot promise insertion in the bar.
+    pub fn uncertain(&self) -> bool {
+        self.unclean || !self.suspect.is_empty()
+    }
+
     pub fn mark_suspect(&mut self) {
         self.suspect.append(&mut self.keys);
     }
