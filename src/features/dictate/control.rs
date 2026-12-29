@@ -82,6 +82,11 @@ impl Controller {
         }
     }
 
+    /// Only a hold owned by this dictation can finish it on release.
+    pub fn finish_on_release(&self) -> bool {
+        self.phase() == Phase::Listening && self.held && !self.cancelled_in_press
+    }
+
     /// How long it has been paused in all at `now_ms`: the bar's timer stands still.
     pub fn paused_ms(&self, now_ms: u64) -> u64 {
         self.session.as_ref().map_or(0, |s| s.paused_ms(now_ms))
@@ -479,7 +484,9 @@ mod tests {
         c.cancel_key(1_000);
         c.key(TAP, PressMode::Hold, 1_500);
         assert_eq!(c.toggle_pause(2_000), Command::Resume);
+        assert!(!c.finish_on_release());
         assert_eq!(c.key(Edge::Down, PressMode::Hold, 3_000), Command::None);
+        assert!(c.finish_on_release());
         assert_eq!(c.key(TAP, PressMode::Hold, 5_000), Command::Finish);
     }
 
@@ -491,6 +498,7 @@ mod tests {
         c.key(Edge::Down, PressMode::Hold, 0);
         assert_eq!(c.cancel(), Command::Cancel);
         assert_eq!(c.begin(), Command::Start);
+        assert!(!c.finish_on_release());
         assert_eq!(c.key(TAP, PressMode::Hold, 2_000), Command::None);
         assert_eq!(c.phase(), Phase::Listening);
     }

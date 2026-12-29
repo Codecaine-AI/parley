@@ -246,6 +246,7 @@ fn bar_keys(paused: bool, cancel_key: String, shortcut: &str) -> crate::native::
 
 fn dictate_bar_keys(
     paused: bool,
+    finish_on_release: bool,
     cancel: String,
     trigger: Option<&crate::shared::hotkeys::trigger::KeyTrigger>,
 ) -> crate::native::pill::model::Keys {
@@ -260,7 +261,8 @@ fn dictate_bar_keys(
         match trigger.press {
             PressMode::Tap => keys,
             PressMode::Hold if paused => format!("Hold {keys}"),
-            PressMode::Hold => format!("Release {keys}"),
+            PressMode::Hold if finish_on_release => format!("Release last held key ({keys})"),
+            PressMode::Hold => format!("Press and release {keys}"),
         }
     });
     bar_keys(paused, cancel, &shortcut)
@@ -2108,7 +2110,12 @@ impl ParleyCoordinator {
                             chips: false,
                             has_iphone: false,
                             live: crate::live_audio::rows(),
-                            keys: dictate_bar_keys(paused, cancel_key, trigger.as_ref()),
+                            keys: dictate_bar_keys(
+                                paused,
+                                self.dictate.finish_on_release(),
+                                cancel_key,
+                                trigger.as_ref(),
+                            ),
                             paused,
                         }
                     }
@@ -6432,14 +6439,14 @@ mod tests {
         };
         for mode in [PressMode::Tap, PressMode::Hold] {
             let trigger = KeyTrigger::new([TriggerKey::Fn, TriggerKey::F20], mode);
-            let keys = |paused| dictate_bar_keys(paused, "F5".into(), trigger.as_ref());
+            let keys = |paused| dictate_bar_keys(paused, true, "F5".into(), trigger.as_ref());
             assert_eq!(keys(false).cancel, "F5 twice");
             assert_eq!(
                 keys(false).finish,
                 if mode == PressMode::Tap {
                     "fn / F20"
                 } else {
-                    "Release fn / F20"
+                    "Release last held key (fn / F20)"
                 }
             );
             assert_eq!(
@@ -6451,6 +6458,10 @@ mod tests {
                 }
             );
             assert!(keys(true).finish.is_empty());
+            if mode == PressMode::Hold {
+                let unheld = dictate_bar_keys(false, false, "F5".into(), trigger.as_ref());
+                assert_eq!(unheld.finish, "Press and release fn / F20");
+            }
         }
     }
 

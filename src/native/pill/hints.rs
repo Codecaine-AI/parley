@@ -57,6 +57,25 @@ define_class!(
         #[unsafe(method(accessibilityPerformPress))]
         fn press(&self) -> bool { self.activate() }
 
+        // Full Keyboard Access can focus the AX controls directly. Never order the
+        // panel key or activate Parley over the app receiving the dictation.
+        #[unsafe(method(setAccessibilityFocused:))]
+        fn focus_from_accessibility(&self, focused: bool) {
+            if focused && !self.isHidden() {
+                if let Some(window) = self.window() {
+                    window.makeFirstResponder(Some(self));
+                }
+                self.show_hint();
+            } else {
+                self.ivars().focus_label.setHidden(true);
+            }
+        }
+
+        #[unsafe(method(isAccessibilityFocused))]
+        fn has_focus(&self) -> bool {
+            !self.isHidden() && !self.ivars().focus_label.isHidden()
+        }
+
         #[unsafe(method(acceptsFirstResponder))]
         fn accepts_focus(&self) -> bool { !self.isHidden() }
 
@@ -74,7 +93,15 @@ define_class!(
 
         #[unsafe(method(keyDown:))]
         fn key(&self, event: &NSEvent) {
-            if matches!(event.keyCode(), 36 | 49) {
+            if event.keyCode() == 48 {
+                if let Some(window) = self.window() {
+                    if event.modifierFlags().contains(objc2_app_kit::NSEventModifierFlags::Shift) {
+                        window.selectPreviousKeyView(Some(self));
+                    } else {
+                        window.selectNextKeyView(Some(self));
+                    }
+                }
+            } else if matches!(event.keyCode(), 36 | 49) {
                 if !event.isARepeat() { self.activate(); }
             } else {
                 unsafe { let _: () = msg_send![super(self), keyDown: event]; }
@@ -102,7 +129,7 @@ impl ParleyControlHint {
         parent: &NSView,
         action: &flume::Sender<PillAction>,
     ) -> [Retained<Self>; 4] {
-        [ElemId::Lead, ElemId::Cancel, ElemId::Pause, ElemId::Finish].map(|id| {
+        let controls = [ElemId::Lead, ElemId::Cancel, ElemId::Pause, ElemId::Finish].map(|id| {
             let focus_label = NSTextField::labelWithString(&NSString::from_str(""), mtm);
             focus_label.setBackgroundColor(Some(&NSColor::blackColor()));
             focus_label.setTextColor(Some(&NSColor::whiteColor()));
@@ -119,7 +146,14 @@ impl ParleyControlHint {
             view.setHidden(true);
             parent.addSubview(&view);
             view
-        })
+        });
+        for (i, view) in controls.iter().enumerate() {
+            // The panel retains all four sibling views for the same lifetime.
+            unsafe {
+                view.setNextKeyView(Some(&controls[(i + 1) % controls.len()]));
+            }
+        }
+        controls
     }
 
     fn show_hint(&self) {
