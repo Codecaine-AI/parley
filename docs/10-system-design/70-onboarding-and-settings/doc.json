@@ -3236,7 +3236,45 @@
       "props": {},
       "text": [
         {
-          "insert": "Show live audio is on by default, and "
+          "insert": "Show live audio",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " is on by default. In Dictate and Annotate, a white waveform fills the top 40 pt of the native 208 × 80 pt Mac recording bar. A thin gray line separates it from the timer and controls. The mode icon shows the recording state, as in "
+        },
+        {
+          "insert": "Capture and Recording",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "live-a": {
+      "id": "live-a",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Turn off "
+        },
+        {
+          "insert": "Show live audio",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " ("
         },
         {
           "insert": "\"liveAudio\": false",
@@ -3245,7 +3283,33 @@
           }
         },
         {
-          "insert": " hides it. "
+          "insert": ") to hide the waveform and disable "
+        },
+        {
+          "insert": "Show live words",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "live-b": {
+      "id": "live-b",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "AudioRecorder::open",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " checks the setting once per recording. With live audio on, it shares the 16 kHz microphone buffer with "
         },
         {
           "insert": "src/live_audio.rs",
@@ -3258,44 +3322,7 @@
           }
         },
         {
-          "insert": " feeds the capsule from the recorder."
-        }
-      ],
-      "children": []
-    },
-    "live-a": {
-      "id": "live-a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The capsule shows a waveform beside the timer ("
-        },
-        {
-          "insert": "ElemId::Wave",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "), so a dead, muted or wrong microphone shows in time to fix it."
-        }
-      ],
-      "children": []
-    },
-    "live-b": {
-      "id": "live-b",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "AudioRecorder::start",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " reads the setting once and publishes its 16 kHz buffer ("
+          "insert": " through "
         },
         {
           "insert": "live_audio::begin",
@@ -3304,7 +3331,7 @@
           }
         },
         {
-          "insert": ")."
+          "insert": "."
         }
       ],
       "children": [
@@ -3400,7 +3427,31 @@
       "props": {},
       "text": [
         {
-          "insert": "Show live words is off by default, and "
+          "insert": "Show live words",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " is off by default. On macOS 26, turn on "
+        },
+        {
+          "insert": "Show live audio",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "Show live words",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " to preview speech. If you already set "
         },
         {
           "insert": "\"liveWords\": true",
@@ -3409,7 +3460,7 @@
           }
         },
         {
-          "insert": " turns it on. It works on macOS 26 and needs the waveform on."
+          "insert": ", the preview returns when you turn live audio back on."
         }
       ],
       "children": []
@@ -3420,7 +3471,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The words come from Apple Speech, whatever the transcriber is, in a row under the controls ("
+          "insert": "Apple Speech shows the preview below the controls ("
         },
         {
           "insert": "ElemId::Caption",
@@ -3429,7 +3480,7 @@
           }
         },
         {
-          "insert": ")."
+          "insert": ") with any transcriber."
         }
       ],
       "children": [
@@ -3462,16 +3513,13 @@
       "props": {},
       "text": [
         {
-          "insert": "A stream of their own ("
-        },
-        {
           "insert": "Live::preview",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ", "
+          "insert": " starts a separate stream with "
         },
         {
           "insert": "--volatile --fast",
@@ -3480,7 +3528,7 @@
           }
         },
         {
-          "insert": ") makes the words and stops with the recording."
+          "insert": " and stops it when recording ends."
         }
       ],
       "children": [
@@ -3493,7 +3541,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The transcript is still made from "
+          "insert": "For Annotate, Parley still transcribes "
         },
         {
           "insert": "audio.wav",
@@ -3502,7 +3550,7 @@
           }
         },
         {
-          "insert": "."
+          "insert": " after recording."
         }
       ],
       "children": []

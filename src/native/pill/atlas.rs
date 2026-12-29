@@ -127,10 +127,6 @@ pub fn measure_metrics() -> Metrics {
         screen: measure_text_pt("Screen", HUD_TEXT, WEIGHT_MEDIUM, false),
         iphone: measure_text_pt("iPhone", HUD_TEXT, WEIGHT_MEDIUM, false),
         record: measure_text_pt("Record", HUD_TEXT, WEIGHT_SEMIBOLD, false),
-        cancel: measure_text_pt("Cancel", HUD_TEXT, WEIGHT_MEDIUM, false),
-        finish: measure_text_pt("Finish", HUD_TEXT, WEIGHT_SEMIBOLD, false),
-        pause: measure_text_pt("Pause", HUD_TEXT, WEIGHT_MEDIUM, false),
-        resume: measure_text_pt("Resume", HUD_TEXT, WEIGHT_MEDIUM, false),
         paused: measure_text_pt("Paused", HUD_TEXT, WEIGHT_MEDIUM, false),
         annotate: measure_text_pt(
             super::BarMode::Annotate.label(),
@@ -201,15 +197,12 @@ fn rasterize_text(
     (w_px as u32, h_px as u32, size_pt, ctx.data().to_vec())
 }
 
-/// Rasterizes one of Parley's line icons into premultiplied white RGBA8 pixels at `scale`.
-fn rasterize_icon(kind: IconKind, size_pt: f32, scale: f32) -> (u32, u32, [f32; 2], Vec<u8>) {
-    let w_px = (size_pt * scale).round().max(8.0) as usize;
-    let h_px = w_px;
+fn icon_context(w_px: usize) -> CGContext {
     let space = CGColorSpace::create_device_rgb();
     let mut ctx = CGContext::create_bitmap_context(
         None,
         w_px,
-        h_px,
+        w_px,
         8,
         w_px * 4,
         &space,
@@ -221,6 +214,140 @@ fn rasterize_icon(kind: IconKind, size_pt: f32, scale: f32) -> (u32, u32, [f32; 
     ctx.set_rgb_stroke_color(1.0, 1.0, 1.0, 1.0);
     ctx.set_line_cap(CGLineCap::CGLineCapRound);
     ctx.set_line_join(CGLineJoin::CGLineJoinRound);
+
+    ctx
+}
+
+const COMPACT_ICONS: [(&str, f32); 8] = [
+    ("head", 22.0),
+    ("arcs", 22.0),
+    ("brush", 21.0),
+    ("tip", 21.0),
+    ("discard", 17.0),
+    ("pause", 18.0),
+    ("resume", 18.0),
+    ("finish", 18.0),
+];
+
+/// The compact bar's SVG paths in their original 24×24 viewBox. Keep the full
+/// canvas for each layer so tinting the arcs or tip never changes its position.
+fn rasterize_compact_icon(name: &str, px: u32) -> Vec<u8> {
+    let mut ctx = icon_context(px as usize);
+    ctx.set_rgb_fill_color(1.0, 1.0, 1.0, 1.0);
+    let unit = f64::from(px) / 24.0;
+    ctx.translate(0.0, f64::from(px));
+    ctx.scale(unit, -unit);
+    ctx.begin_path();
+    match name {
+        "head" => {
+            ctx.translate(-0.5, 0.3);
+            ctx.scale(0.88, 1.0);
+            ctx.move_to_point(9.0, 2.2);
+            ctx.add_curve_to_point(5.0, 2.2, 1.7, 5.24, 1.7, 9.35);
+            ctx.add_curve_to_point(1.7, 11.47, 2.49, 13.11, 4.1, 14.94);
+            ctx.add_curve_to_point(4.9, 15.85, 5.08, 16.76, 5.08, 17.8);
+            ctx.add_line_to_point(5.08, 20.54);
+            ctx.add_curve_to_point(5.08, 21.1, 5.41, 21.5, 6.06, 21.5);
+            ctx.add_line_to_point(12.26, 21.5);
+            ctx.add_curve_to_point(12.85, 21.5, 13.14, 21.23, 13.08, 20.63);
+            ctx.add_line_to_point(12.75, 18.18);
+            ctx.add_line_to_point(14.93, 18.18);
+            ctx.add_curve_to_point(16.01, 18.18, 16.64, 17.57, 16.64, 16.61);
+            ctx.add_line_to_point(16.64, 13.49);
+            ctx.add_line_to_point(17.56, 13.49);
+            ctx.add_curve_to_point(18.43, 13.49, 18.75, 12.97, 18.3, 12.23);
+            ctx.add_line_to_point(16.01, 8.5);
+            ctx.add_curve_to_point(15.8, 4.91, 12.91, 2.2, 9.0, 2.2);
+            ctx.close_path();
+            ctx.fill_path();
+        }
+        "arcs" => {
+            // Cubic equivalents of the 4 and 7.3 unit circular arcs.
+            ctx.set_line_width(2.5);
+            ctx.move_to_point(17.8, 10.5);
+            ctx.add_curve_to_point(18.97, 11.96133, 18.97, 14.03867, 17.8, 15.5);
+            ctx.move_to_point(20.5, 8.2);
+            ctx.add_curve_to_point(22.9, 10.95, 22.9, 15.05, 20.5, 17.8);
+            ctx.stroke_path();
+        }
+        "brush" => {
+            ctx.move_to_point(20.55, 1.85);
+            ctx.add_curve_to_point(21.89, 1.16, 23.05, 2.32, 22.36, 3.66);
+            ctx.add_curve_to_point(21.05, 6.21, 17.75, 10.38, 13.02, 14.79);
+            ctx.add_line_to_point(9.42, 11.19);
+            ctx.add_curve_to_point(13.82, 6.46, 18.0, 3.16, 20.55, 1.85);
+            ctx.close_path();
+            ctx.move_to_point(8.43, 12.25);
+            ctx.add_line_to_point(11.95, 15.77);
+            ctx.add_line_to_point(10.72, 16.93);
+            ctx.add_curve_to_point(10.22846, 15.2664, 8.92501, 13.96673, 7.26, 13.48);
+            ctx.close_path();
+            ctx.fill_path();
+        }
+        "tip" => {
+            ctx.move_to_point(6.6, 14.65);
+            ctx.add_curve_to_point(8.62, 14.63, 10.08, 16.07, 10.04, 18.0);
+            ctx.add_curve_to_point(9.97, 20.81, 7.5, 22.23, 4.13, 22.14);
+            ctx.add_curve_to_point(2.61, 22.1, 1.53, 21.74, 1.08, 21.42);
+            ctx.add_curve_to_point(0.71, 21.14, 0.77, 20.7, 1.2, 20.52);
+            ctx.add_curve_to_point(2.77, 19.85, 3.05, 18.83, 3.33, 17.63);
+            ctx.add_curve_to_point(3.77, 15.77, 4.85, 14.67, 6.6, 14.65);
+            ctx.close_path();
+            ctx.fill_path();
+        }
+        "discard" => {
+            ctx.set_line_width(2.3);
+            ctx.move_to_point(5.5, 5.5);
+            ctx.add_line_to_point(18.5, 18.5);
+            ctx.move_to_point(18.5, 5.5);
+            ctx.add_line_to_point(5.5, 18.5);
+            ctx.stroke_path();
+        }
+        "pause" => {
+            // Two 5 × 15.8 rounded rectangles with a 1.95 corner radius.
+            let c = 1.95 * 0.552_284_75;
+            for x in [5.0, 14.0] {
+                ctx.move_to_point(x + 1.95, 4.1);
+                ctx.add_line_to_point(x + 3.05, 4.1);
+                ctx.add_curve_to_point(x + 3.05 + c, 4.1, x + 5.0, 6.05 - c, x + 5.0, 6.05);
+                ctx.add_line_to_point(x + 5.0, 17.95);
+                ctx.add_curve_to_point(x + 5.0, 17.95 + c, x + 3.05 + c, 19.9, x + 3.05, 19.9);
+                ctx.add_line_to_point(x + 1.95, 19.9);
+                ctx.add_curve_to_point(x + 1.95 - c, 19.9, x, 17.95 + c, x, 17.95);
+                ctx.add_line_to_point(x, 6.05);
+                ctx.add_curve_to_point(x, 6.05 - c, x + 1.95 - c, 4.1, x + 1.95, 4.1);
+                ctx.close_path();
+            }
+            ctx.fill_path();
+        }
+        "resume" => {
+            ctx.move_to_point(6.5, 5.3);
+            ctx.add_quad_curve_to_point(6.5, 3.1, 8.55, 4.2);
+            ctx.add_line_to_point(20.0, 11.0);
+            ctx.add_quad_curve_to_point(21.7, 12.0, 20.0, 13.0);
+            ctx.add_line_to_point(8.55, 19.8);
+            ctx.add_quad_curve_to_point(6.5, 21.0, 6.5, 18.7);
+            ctx.close_path();
+            ctx.fill_path();
+        }
+        "finish" => {
+            ctx.set_line_width(3.0);
+            ctx.move_to_point(4.2, 12.35);
+            ctx.add_line_to_point(9.25, 17.4);
+            ctx.add_line_to_point(19.85, 6.4);
+            ctx.stroke_path();
+        }
+        _ => unreachable!("unknown compact icon: {name}"),
+    }
+    ctx.flush();
+    ctx.data().to_vec()
+}
+
+/// Rasterizes one of Parley's line icons into premultiplied white RGBA8 pixels at `scale`.
+fn rasterize_icon(kind: IconKind, size_pt: f32, scale: f32) -> (u32, u32, [f32; 2], Vec<u8>) {
+    let w_px = (size_pt * scale).round().max(8.0) as usize;
+    let mut ctx = icon_context(w_px);
+    let h_px = w_px;
 
     // Map 24×24 SVG coordinates (top-left origin) to CoreGraphics context (bottom-left origin).
     let s = w_px as f64 / 24.0;
@@ -314,6 +441,7 @@ pub struct GlyphAtlas {
     pub texture: metal::Texture,
     pub scale: f32,
     icons: HashMap<IconKind, Sprite>,
+    compact_icons: HashMap<&'static str, Sprite>,
     labels: HashMap<String, Sprite>,
     cursor_x: u32,
     cursor_y: u32,
@@ -324,10 +452,6 @@ pub struct GlyphAtlas {
     /// Reserved slot for the completed label string (`y = 400`, `x = 256..960`).
     completed_text: String,
     pub completed_sprite: Sprite,
-    /// Reserved slots for the recording capsule's keys after Cancel, Finish and Pause or Resume
-    /// (`y = 290`).
-    key_text: [String; 3],
-    pub key_sprites: [Sprite; 3],
     /// The mode the recording bar names in its lead (`BarMode::label`, drawn ahead of time).
     pub bar_mode: super::BarMode,
     /// The Completed lead speaks for a mode that failed (`Pres::Message { failed: true }`):
@@ -370,6 +494,7 @@ impl GlyphAtlas {
             texture,
             scale,
             icons: HashMap::new(),
+            compact_icons: HashMap::new(),
             labels: HashMap::new(),
             cursor_x: 2,
             cursor_y: 2,
@@ -378,8 +503,6 @@ impl GlyphAtlas {
             clock_sprite: Sprite::default(),
             completed_text: String::new(),
             completed_sprite: Sprite::default(),
-            key_text: [String::new(), String::new(), String::new()],
-            key_sprites: [Sprite::default(); 3],
             bar_mode: super::BarMode::default(),
             lead_failed: false,
             caption_text: Vec::new(),
@@ -405,10 +528,6 @@ impl GlyphAtlas {
             ("Screen", HUD_TEXT, WEIGHT_MEDIUM),
             ("iPhone", HUD_TEXT, WEIGHT_MEDIUM),
             ("Record", HUD_TEXT, WEIGHT_SEMIBOLD),
-            ("Cancel", HUD_TEXT, WEIGHT_MEDIUM),
-            ("Finish", HUD_TEXT, WEIGHT_SEMIBOLD),
-            ("Pause", HUD_TEXT, WEIGHT_MEDIUM),
-            ("Resume", HUD_TEXT, WEIGHT_MEDIUM),
             ("Paused", HUD_TEXT, WEIGHT_MEDIUM),
             ("Processing…", HUD_TEXT, WEIGHT_SEMIBOLD),
             ("Copy image", HUD_TEXT, WEIGHT_SEMIBOLD),
@@ -420,6 +539,13 @@ impl GlyphAtlas {
             let (w, h, size_pt, bytes) = rasterize_text(text, size_pt, weight, false, scale);
             let sprite = atlas.pack(w, h, size_pt, &bytes);
             atlas.labels.insert(text.to_owned(), sprite);
+        }
+
+        for (name, size) in COMPACT_ICONS {
+            let px = (size * scale).round().max(1.0) as u32;
+            let bytes = rasterize_compact_icon(name, px);
+            let sprite = atlas.pack(px, px, [size; 2], &bytes);
+            atlas.compact_icons.insert(name, sprite);
         }
 
         atlas.update_clock("0:00");
@@ -474,6 +600,10 @@ impl GlyphAtlas {
 
     pub fn icon(&self, kind: IconKind) -> Sprite {
         self.icons.get(&kind).copied().unwrap_or_default()
+    }
+
+    pub fn compact_icon(&self, name: &str) -> Sprite {
+        self.compact_icons.get(name).copied().unwrap_or_default()
     }
 
     pub fn label(&self, text: &str) -> Sprite {
@@ -564,37 +694,6 @@ impl GlyphAtlas {
             }
         }
     }
-
-    /// Updates the key after Cancel (`index` 0), Finish (1) or Pause and Resume (2) only when
-    /// `text` changes; an empty one has no width.
-    pub fn update_key(&mut self, index: usize, text: &str) -> Sprite {
-        let index = index.min(2);
-        if self.key_text[index] == text {
-            return self.key_sprites[index];
-        }
-        self.key_text[index] = text.to_owned();
-        if text.is_empty() {
-            self.key_sprites[index] = Sprite::default();
-            return self.key_sprites[index];
-        }
-        let (w, h, size_pt, bytes) =
-            rasterize_text(text, HUD_TEXT, WEIGHT_MEDIUM, false, self.scale);
-        // Below the live words' slots (`y = 200 + 44 * CAPTION_LINES`), above the clock's.
-        let (x, y) = (4_u32 + 340 * index as u32, 290_u32);
-        let w = w.min(332);
-        let h = h.min(SLOT_H);
-        self.upload_at(x, y, w, h, &bytes);
-        self.key_sprites[index] = Sprite {
-            size_pt: [w as f32 / self.scale, size_pt[1]],
-            uv: [
-                x as f32 / ATLAS_W as f32,
-                y as f32 / ATLAS_H as f32,
-                (x + w) as f32 / ATLAS_W as f32,
-                (y + h) as f32 / ATLAS_H as f32,
-            ],
-        };
-        self.key_sprites[index]
-    }
 }
 
 #[cfg(test)]
@@ -612,6 +711,19 @@ mod tests {
         let w_459 = measure_text_pt("4:59", HUD_TEXT, WEIGHT_SEMIBOLD, true);
         assert_eq!(w_000, w_111);
         assert_eq!(w_000, w_459);
+    }
+
+    #[test]
+    fn compact_icons_are_premultiplied_white_masks() {
+        for (name, size) in COMPACT_ICONS {
+            for scale in [1.0, 2.0] {
+                let px = (size * scale) as u32;
+                let rgba = rasterize_compact_icon(name, px);
+                assert_eq!(rgba.len(), (px * px * 4) as usize);
+                assert!(rgba.chunks_exact(4).all(|p| p == [p[3]; 4]), "{name}");
+                assert!(rgba.contains(&0) && rgba.iter().any(|&a| a > 180), "{name}");
+            }
+        }
     }
 
     #[test]

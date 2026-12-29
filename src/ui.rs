@@ -227,11 +227,7 @@ fn pill_key(key: crate::settings::CancelKey) -> String {
 
 /// The keys the recording bar shows. While it records: Pause takes the cancel key and Finish
 /// the mode's shortcut. While paused: Resume takes the shortcut and Cancel the cancel key.
-fn bar_keys(
-    paused: bool,
-    cancel_key: String,
-    shortcut: &str,
-) -> crate::native::pill::model::Keys {
+fn bar_keys(paused: bool, cancel_key: String, shortcut: &str) -> crate::native::pill::model::Keys {
     use crate::native::pill::model::Keys;
     if paused {
         Keys {
@@ -241,11 +237,33 @@ fn bar_keys(
         }
     } else {
         Keys {
+            cancel: format!("{cancel_key} twice"),
             pause: cancel_key,
-            cancel: String::new(),
             finish: shortcut.to_owned(),
         }
     }
+}
+
+fn dictate_bar_keys(
+    paused: bool,
+    cancel: String,
+    trigger: Option<&crate::shared::hotkeys::trigger::KeyTrigger>,
+) -> crate::native::pill::model::Keys {
+    use crate::shared::hotkeys::modifier::PressMode;
+    let shortcut = trigger.map_or_else(String::new, |trigger| {
+        let keys = trigger
+            .keys()
+            .iter()
+            .map(|k| k.label())
+            .collect::<Vec<_>>()
+            .join(" / ");
+        match trigger.press {
+            PressMode::Tap => keys,
+            PressMode::Hold if paused => format!("Hold {keys}"),
+            PressMode::Hold => format!("Release {keys}"),
+        }
+    });
+    bar_keys(paused, cancel, &shortcut)
 }
 
 fn completed_label(inbox_count: usize) -> String {
@@ -2072,12 +2090,7 @@ impl ParleyCoordinator {
                 mode,
                 chips: self.reveal.is_open(),
                 has_iphone,
-                // A pause is cut out of the audio, so the capsule doesn't show it being heard.
-                live: if paused {
-                    Default::default()
-                } else {
-                    crate::live_audio::rows()
-                },
+                live: crate::live_audio::rows(),
                 keys: bar_keys(paused, cancel_key, &controls.trigger().label()),
                 paused,
             },
@@ -2087,21 +2100,15 @@ impl ParleyCoordinator {
                     Phase::Working | Phase::Idle => Pres::Processing,
                     phase => {
                         let paused = phase == Phase::Paused;
-                        let key = crate::shared::hotkeys::modifier(
+                        let trigger = crate::shared::hotkeys::modifier(
                             crate::shared::hotkeys::HotkeyKind::Dictate,
-                        )
-                        .map_or("", |trigger| trigger.keys()[0].label());
+                        );
                         Pres::Recording {
                             mode: crate::native::pill::BarMode::Dictate,
                             chips: false,
                             has_iphone: false,
-                            // Speech hears nothing of a pause, so the bar shows none of it.
-                            live: if paused {
-                                Default::default()
-                            } else {
-                                crate::live_audio::rows()
-                            },
-                            keys: bar_keys(paused, cancel_key.clone(), key),
+                            live: crate::live_audio::rows(),
+                            keys: dictate_bar_keys(paused, cancel_key, trigger.as_ref()),
                             paused,
                         }
                     }
@@ -6413,8 +6420,38 @@ mod tests {
             let keys = bar_keys(paused, "esc".to_owned(), "⌥⇧S");
             [keys.pause, keys.cancel, keys.finish]
         };
-        assert_eq!(hints(false), ["esc", "", "⌥⇧S"]);
+        assert_eq!(hints(false), ["esc", "esc twice", "⌥⇧S"]);
         assert_eq!(hints(true), ["⌥⇧S", "esc", ""]);
+    }
+
+    #[test]
+    fn dictate_hints_include_every_key_and_the_correct_hold_edge() {
+        use crate::shared::hotkeys::{
+            modifier::PressMode,
+            trigger::{KeyTrigger, TriggerKey},
+        };
+        for mode in [PressMode::Tap, PressMode::Hold] {
+            let trigger = KeyTrigger::new([TriggerKey::Fn, TriggerKey::F20], mode);
+            let keys = |paused| dictate_bar_keys(paused, "F5".into(), trigger.as_ref());
+            assert_eq!(keys(false).cancel, "F5 twice");
+            assert_eq!(
+                keys(false).finish,
+                if mode == PressMode::Tap {
+                    "fn / F20"
+                } else {
+                    "Release fn / F20"
+                }
+            );
+            assert_eq!(
+                keys(true).pause,
+                if mode == PressMode::Tap {
+                    "fn / F20"
+                } else {
+                    "Hold fn / F20"
+                }
+            );
+            assert!(keys(true).finish.is_empty());
+        }
     }
 
     #[test]

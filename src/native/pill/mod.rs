@@ -9,6 +9,7 @@
 //!   same spring silhouette inside a shared `CATransaction` with `CAMetalLayer` (`presentsWithTransaction`).
 
 pub mod atlas;
+mod hints;
 pub mod model;
 mod types;
 
@@ -49,8 +50,7 @@ use crate::ui::{SelectionMode, motion};
 /// `PillAction::CancelKey` (the picker closes; a recording pauses, resumes or cancels).
 static CANCEL_KEY: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(53);
 
-/// Draws the changing labels `pres` shows (the Completed island's, the recording keys) and
-/// gives the model their widths.
+/// Selects the recording symbol or measures the current completion message.
 fn measure_labels(atlas: &mut GlyphAtlas, model: &mut PillModel, pres: &Pres) {
     let mut labels = model.labels;
     match pres {
@@ -58,18 +58,18 @@ fn measure_labels(atlas: &mut GlyphAtlas, model: &mut PillModel, pres: &Pres) {
             atlas.lead_failed = false;
             labels.completed = atlas.update_completed(label).size_pt[0];
         }
-        Pres::Message { mode, label, failed } => {
+        Pres::Message {
+            mode,
+            label,
+            failed,
+        } => {
             atlas.lead_failed = *failed;
             let text = Pres::message_text(*mode, label);
             labels.completed = atlas.update_completed(&text).size_pt[0];
         }
-        Pres::Recording { keys, mode, .. } => {
+        Pres::Recording { mode, .. } => {
             atlas.bar_mode = *mode;
-            labels.keys = [
-                atlas.update_key(0, &keys.cancel).size_pt[0],
-                atlas.update_key(1, &keys.finish).size_pt[0],
-                atlas.update_key(2, &keys.pause).size_pt[0],
-            ];
+            return;
         }
         _ => return,
     }
@@ -83,11 +83,10 @@ const TILE_PAD_PT: f32 = 20.0;
 // The waveform (`ElemId::Wave`): one bar per `live_audio::BUCKET`, newest at the right, scrolling
 // left as the next one fills; silence is a row of dots.
 const BAR_W: f32 = 2.0;
-const BAR_PITCH: f32 = 4.0;
+const BAR_PITCH: f32 = 5.0;
 const BAR_MIN_H: f32 = 2.0;
-const BAR_MAX_H: f32 = 20.0;
-const WAVE_PAD: f32 = 6.0;
-const WAVE_BARS: usize = ((WAVE_W - 2.0 * WAVE_PAD) / BAR_PITCH) as usize + 1;
+const BAR_MAX_H: f32 = 14.0;
+const WAVE_BARS: usize = (WAVE_W / BAR_PITCH) as usize + 1;
 /// The live words wrap at this width whatever the row's, so they don't reflow as it changes.
 const CAPTION_TEXT_W: f32 = CAPTION_W + 2.0 * ISLAND_INSET - 2.0 * CAPTION_PX;
 /// The waveform redraws at most this often (the timer and springs draw as they need).
@@ -355,6 +354,7 @@ struct PillRuntimeState {
     pipelines: MetalPipelines,
     window: Retained<NSPanel>,
     glass_view: Option<Retained<NSView>>,
+    hints: [Retained<hints::ParleyControlHint>; 4],
     screen_origin_top_left: [f32; 2],
     style: PillStyle,
     last_tick_now: f64,
@@ -475,6 +475,7 @@ impl NativePill {
                 pipelines,
                 window: window.clone(),
                 glass_view,
+                hints: hints::ParleyControlHint::install(mtm, &root_view, &action_tx),
                 screen_origin_top_left: [top_left_x, top_left_y],
                 style: PillStyle::current(),
                 last_tick_now: motion::now(),
@@ -580,6 +581,9 @@ impl NativePill {
             measure_labels(&mut st.pipelines.atlas, &mut st.model, &snapshot.pres);
             if st.model.pres != snapshot.pres {
                 let was_hidden = st.model.is_fully_hidden();
+                for view in &st.hints {
+                    view.set_hint(&snapshot.pres);
+                }
                 st.model.set_pres(snapshot.pres);
                 st.dirty = true;
                 if was_hidden {
@@ -789,6 +793,9 @@ impl SharedNativePill {
         if motion::tracing() && (!st.model.is_fully_hidden() || animating) {
             st.emit_trace(&frame);
         }
+        for view in &st.hints {
+            view.follow(&frame);
+        }
         st.render_frame(&frame);
     }
 }
@@ -802,6 +809,10 @@ impl PillRuntimeState {
         let Some(feed) = feed else {
             return;
         };
+        if matches!(self.model.pres, Pres::Recording { paused: true, .. }) {
+            self.levels.skip_paused(&feed);
+            return;
+        }
         if self.levels.update(&feed, std::time::Instant::now()) {
             self.wave_pending = true;
         }
@@ -841,6 +852,9 @@ impl PillRuntimeState {
     }
 
     fn live_draw(&self) -> LiveDraw {
+        if !matches!(self.model.pres, Pres::Recording { live, .. } if live.wave) {
+            return LiveDraw::default();
+        }
         LiveDraw {
             bars: self.levels.bars(WAVE_BARS).collect(),
             filling: self.levels.filling(),
@@ -935,7 +949,10 @@ impl PillRuntimeState {
             ElemId::Pause => PillAction::TogglePause,
             ElemId::Finish => PillAction::Finish,
             ElemId::Close => {
-                if matches!(self.model.pres, Pres::Completed { .. } | Pres::Message { .. }) {
+                if matches!(
+                    self.model.pres,
+                    Pres::Completed { .. } | Pres::Message { .. }
+                ) {
                     PillAction::DismissCompleted
                 } else {
                     PillAction::Cancel
@@ -1275,25 +1292,12 @@ fn emit_elem_prims(
             sp.size_pt[1],
         ]
     };
-    // A label and the key after it (`model::KEY_GAP`), centred together.
-    let text_and_key = |text: atlas::Sprite, key: atlas::Sprite| -> [[f32; 4]; 2] {
-        let extra = model::key_extra(key.size_pt[0]);
-        let x = ox + (bw - text.size_pt[0] - extra) * 0.5;
-        [
-            [
-                x,
-                oy + (bh - text.size_pt[1]) * 0.5,
-                text.size_pt[0],
-                text.size_pt[1],
-            ],
-            [
-                x + text.size_pt[0] + model::KEY_GAP,
-                oy + (bh - key.size_pt[1]) * 0.5,
-                key.size_pt[0],
-                key.size_pt[1],
-            ],
-        ]
+    let icon = |out: &mut Vec<TilePrim>, name, color| {
+        let sp = atlas.compact_icon(name);
+        push_sprite(out, center_text(sp), sp.uv, color);
     };
+    let white = [0.97, 0.97, 0.99, 1.0];
+    let amber = [1.0, 0.745, 0.388, 1.0];
 
     match elem.id {
         ElemId::ChipArea | ElemId::ChipWindow | ElemId::ChipScreen | ElemId::ChipIphone => {
@@ -1343,23 +1347,47 @@ fn emit_elem_prims(
         ElemId::Record | ElemId::Finish | ElemId::CopyImage => {
             let label = match elem.id {
                 ElemId::Record => "Record",
-                ElemId::Finish => "Finish",
+                ElemId::Finish => "",
                 ElemId::CopyImage => "Copy image",
                 _ => unreachable!(),
             };
-            let tx = atlas.label(label);
             // `ACCENT_COLOR = 0x3b5cf6`, `ACCENT_HOVER = 0x4b6bff`
             let r = (0.231 + 0.063 * elem.hover - 0.03 * elem.press).clamp(0.0, 1.0);
             let g = (0.361 + 0.059 * elem.hover - 0.04 * elem.press).clamp(0.0, 1.0);
             let b = (0.965 + 0.035 * elem.hover - 0.04 * elem.press).clamp(0.0, 1.0);
             push_shape(out, [ox, oy, bw, bh], bh * 0.5, [r, g, b, 1.0]);
             if elem.id == ElemId::Finish {
-                let key = atlas.key_sprites[1];
-                let [text, key_rect] = text_and_key(tx, key);
-                push_sprite(out, text, tx.uv, [0.95, 0.95, 0.96, 1.0]);
-                push_sprite(out, key_rect, key.uv, [0.95, 0.95, 0.96, 0.62]);
+                icon(out, "finish", white);
             } else {
+                let tx = atlas.label(label);
                 push_sprite(out, center_text(tx), tx.uv, [0.95, 0.95, 0.96, 1.0]);
+            }
+        }
+        ElemId::Clock => {
+            let sp = atlas.clock_sprite;
+            let scale = (bw / sp.size_pt[0]).min(1.0);
+            let [w, h] = sp.size_pt.map(|size| size * scale);
+            push_sprite(
+                out,
+                [ox + (bw - w) * 0.5, oy + (bh - h) * 0.5, w, h],
+                sp.uv,
+                white,
+            );
+        }
+        ElemId::Paused => {
+            let sp = atlas.label("Paused");
+            push_sprite(out, center_text(sp), sp.uv, amber);
+        }
+        ElemId::Lead if bw < CHIP_H => {
+            let red = [1.0, 0.388, 0.369, 1.0];
+            if atlas.bar_mode == BarMode::Dictate {
+                icon(out, "head", white);
+                if elem.active < 0.5 {
+                    icon(out, "arcs", red);
+                }
+            } else {
+                icon(out, "brush", white);
+                icon(out, "tip", if elem.active < 0.5 { red } else { white });
             }
         }
         ElemId::Lead => {
@@ -1438,38 +1466,33 @@ fn emit_elem_prims(
                 );
             }
         }
-        ElemId::Pause => {
-            // Pause while recording, Resume while paused (`elem.active`), drawn like Cancel.
-            let paused = elem.active > 0.5;
-            if is_glass {
-                let smoke_a = 0.20 + 0.12 * elem.hover + 0.06 * elem.press;
-                push_shape(out, [ox, oy, bw, bh], bh * 0.5, [0.06, 0.07, 0.10, smoke_a]);
+        ElemId::Pause | ElemId::Cancel => {
+            let discard = elem.id == ElemId::Cancel;
+            let alpha = 0.12 * elem.hover + 0.06 * elem.press;
+            let bg = if discard {
+                [1.0, 0.40, 0.36, alpha]
             } else {
-                // Resume is what a paused recording waits for: a faint fill sets it apart.
-                let bg_a = 0.09 * elem.active + 0.08 * elem.hover + 0.06 * elem.press;
-                if bg_a > 0.002 {
-                    push_shape(out, [ox, oy, bw, bh], bh * 0.5, [1.0, 1.0, 1.0, bg_a]);
-                }
+                [1.0, 1.0, 1.0, alpha]
+            };
+            push_shape(out, [ox, oy, bw, bh], bh * 0.5, bg);
+            if discard {
+                icon(
+                    out,
+                    "discard",
+                    if elem.hover > 0.5 {
+                        [1.0, 0.53, 0.49, 1.0]
+                    } else {
+                        [0.74, 0.76, 0.79, 1.0]
+                    },
+                );
+            } else if elem.active > 0.5 {
+                icon(out, "resume", amber);
+            } else {
+                icon(out, "pause", white);
             }
-            let tx = atlas.label(if paused { "Resume" } else { "Pause" });
-            let fg = if is_glass {
-                0.92 + 0.08 * elem.hover
-            } else {
-                0.74 + 0.22 * elem.hover.max(elem.active * 0.7)
-            };
-            // The label swaps at the midpoint of the fade, dipping so it doesn't pop.
-            let swap = (2.0 * elem.active - 1.0).abs();
-            let key = atlas.key_sprites[2];
-            let [text, key_rect] = text_and_key(tx, key);
-            push_sprite(out, text, tx.uv, [fg, fg, fg, swap]);
-            push_sprite(out, key_rect, key.uv, [fg, fg, fg, 0.55]);
         }
-        ElemId::Cancel | ElemId::Inspect => {
-            let label = if elem.id == ElemId::Cancel {
-                "Cancel"
-            } else {
-                "Inspect"
-            };
+        ElemId::Inspect => {
+            let label = "Inspect";
             if is_glass {
                 let smoke_a = 0.20 + 0.12 * elem.hover + 0.06 * elem.press;
                 push_shape(out, [ox, oy, bw, bh], bh * 0.5, [0.06, 0.07, 0.10, smoke_a]);
@@ -1483,14 +1506,7 @@ fn emit_elem_prims(
             } else {
                 0.74 + 0.22 * elem.hover
             };
-            if elem.id == ElemId::Cancel {
-                let key = atlas.key_sprites[0];
-                let [text, key_rect] = text_and_key(tx, key);
-                push_sprite(out, text, tx.uv, [fg, fg, fg, 1.0]);
-                push_sprite(out, key_rect, key.uv, [fg, fg, fg, 0.55]);
-            } else {
-                push_sprite(out, center_text(tx), tx.uv, [fg, fg, fg, 1.0]);
-            }
+            push_sprite(out, center_text(tx), tx.uv, [fg, fg, fg, 1.0]);
         }
         ElemId::Close => {
             if is_glass {
@@ -1529,9 +1545,21 @@ fn emit_elem_prims(
             );
         }
         ElemId::Wave => {
+            if bw == WAVE_W {
+                // The row boundary is 20 pt below the waveform centre.
+                push_shape(
+                    out,
+                    [ox - 2.0, oy + bh * 0.5 + 19.5, bw + 4.0, 0.5],
+                    0.0,
+                    [0.722, 0.722, 0.753, 0.30],
+                );
+            }
+            if live.bars.is_empty() {
+                return;
+            }
             // Bar `k` from the right: 0 is the one filling (sliding in), 1 the newest whole one.
-            let right = ox + bw - WAVE_PAD;
-            let left = ox + WAVE_PAD;
+            let right = ox + bw;
+            let left = ox;
             let n = live.bars.len();
             let levels = live
                 .bars
@@ -1544,9 +1572,9 @@ fn emit_elem_prims(
                 if x < left - BAR_W {
                     continue;
                 }
-                let enter = ((right + BAR_PITCH - BAR_W - x) / BAR_PITCH).clamp(0.0, 1.0);
+                let enter = ((right - x) / 10.0).clamp(0.0, 1.0);
                 let leave = ((x - left) / 12.0).clamp(0.0, 1.0);
-                let (h, rgb, a) = if live.stalled {
+                let (h, rgb, a) = if live.stalled && elem.active < 0.5 {
                     // Nothing is coming from the microphone: a flat red line.
                     (BAR_MIN_H, [0.941, 0.267, 0.220], 0.8)
                 } else {
@@ -1557,7 +1585,9 @@ fn emit_elem_prims(
                         0.36 + 0.6 * (level * 2.0).min(1.0),
                     )
                 };
-                let a = a * enter * leave;
+                let distance = (x + BAR_W * 0.5 - ox - bw * 0.5).abs();
+                let paused_mask = 0.28 * ((distance - 31.0) / 24.0).clamp(0.0, 1.0);
+                let a = a * enter * leave * model::mix(1.0, paused_mask, elem.active);
                 if a > 0.004 {
                     push_shape(
                         out,
@@ -1852,7 +1882,17 @@ mod tests {
             assert!(model.is_at_rest(), "{name} didn't settle");
             let (lay, items) = model::layout_of(pres, "0:00", model.labels, &model.metrics);
             // The capsule reaches down over the words' row only when it shows.
-            let below = px(&frame, lay.r - 8.0, model::TOP + model::ISLAND_H + 16.0);
+            let below = px(
+                &frame,
+                lay.r - 8.0,
+                model::TOP
+                    + if matches!(pres, Pres::Recording { chips: true, .. }) {
+                        model::ISLAND_H
+                    } else {
+                        model::RECORDING_H
+                    }
+                    + 16.0,
+            );
             let caption = matches!(pres, Pres::Recording { live, .. } if live.caption);
             assert_eq!(below[0] < 0x30, caption, "{name}: {below:?}");
             // A dead microphone draws its line red; a working one never does.
@@ -1880,9 +1920,8 @@ mod tests {
         let recording = |paused: bool, key: &str, wave: bool| Pres::Recording {
             chips: false,
             has_iphone: false,
-            // A paused capsule shows no waveform (`ParleyCoordinator::pill_snapshot`).
             live: model::Rows {
-                wave: wave && !paused,
+                wave,
                 caption: false,
             },
             // While it records: Pause `key`, Finish the shortcut. While paused: Resume the
@@ -1903,6 +1942,13 @@ mod tests {
             paused,
             mode: BarMode::Annotate,
         };
+        let dictate = |paused| {
+            let mut pres = recording(paused, "esc", true);
+            if let Pres::Recording { mode, .. } = &mut pres {
+                *mode = BarMode::Dictate;
+            }
+            pres
+        };
         let states = [
             ("pause-1-recording", recording(false, "esc", false)),
             ("pause-2-paused", recording(true, "esc", false)),
@@ -1912,6 +1958,8 @@ mod tests {
             ),
             ("pause-4-paused-live-audio", recording(true, "esc", true)),
             ("pause-5-paused-f5", recording(true, "F5", false)),
+            ("dictate-active", dictate(false)),
+            ("dictate-paused", dictate(true)),
         ];
         let out = crate::app_identity::env_os("PARLEY_PILL_STILLS").map(std::path::PathBuf::from);
         if let Some(dir) = &out {
@@ -1928,39 +1976,29 @@ mod tests {
         };
         for (name, pres) in &states {
             let paused = matches!(pres, Pres::Recording { paused: true, .. });
-            let frame = still_live(&mut pipelines, &mut model, pres, 1.5, &quiet);
+            let off = LiveDraw::default();
+            let audio = matches!(pres, Pres::Recording {live, ..} if live.wave);
+            let frame = still_live(
+                &mut pipelines,
+                &mut model,
+                pres,
+                1.5,
+                if audio { &quiet } else { &off },
+            );
             assert!(model.is_at_rest(), "{name} didn't settle");
             let (lay, items) = model::layout_of(pres, "0:12", model.labels, &model.metrics);
             assert!(lay.width() < PANEL_W - 40.0, "{name}: {}", lay.width());
-            let ids: Vec<ElemId> = items.iter().map(|i| i.id).collect();
-            assert!(
-                ids.ends_with(&[ElemId::Pause, ElemId::Cancel, ElemId::Finish]),
-                "{name}: {ids:?}"
-            );
-            assert_eq!(
-                ids.contains(&ElemId::Wave),
-                !paused && name.contains("live")
-            );
-            // The dot is red, running or paused.
-            let lead = items[0].rect;
-            let [r, g, _] = px(&frame, lead[0] + 16.0, lead[1] + 16.0);
-            assert!(r > g.saturating_add(60), "{name}: the dot is {r}, {g}");
-            // Its halo pulses while recording and is gone while paused: 7 pt from the dot's
-            // centre, over a pulse and a half.
-            let mut halo = vec![px(&frame, lead[0] + 23.0, lead[1] + 16.0)];
-            for _ in 0..12 {
-                let frame = still_live(&mut pipelines, &mut model, pres, 0.2, &quiet);
-                halo.push(px(&frame, lead[0] + 23.0, lead[1] + 16.0));
-            }
-            let pulses = halo.iter().any(|at| at != &halo[0]);
-            assert_eq!(pulses, !paused, "{name}: {halo:?}");
-            if paused {
-                let [r, g, _] = halo[0];
-                assert!(
-                    r < g.saturating_add(12),
-                    "{name}: a halo while paused, {halo:?}"
-                );
-            }
+            assert_eq!((lay.width(), lay.height()), (208.0, 80.0));
+            let accent = (0..22).any(|x| {
+                (0..24).any(|y| {
+                    let [r, g, _] = px(&frame, lay.l + 14.0 + x as f32, lay.t + 48.0 + y as f32);
+                    r > g.saturating_add(60)
+                })
+            });
+            assert_eq!(accent, !paused, "{name}: recording accent");
+            assert_eq!(items.iter().any(|i| i.id == ElemId::Paused), paused);
+            let [r, _, b] = px(&frame, lay.l + 185.0, lay.t + 51.0);
+            assert!(b > r.saturating_add(60), "{name}: blue Finish");
             if let Some(dir) = &out {
                 crate::render::save_png(&frame, &dir.join(format!("{name}.png"))).unwrap();
             }

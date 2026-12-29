@@ -23,12 +23,11 @@ use crate::ui::SelectionMode;
 /// Wide enough for the recording bar with its mode name, waveform and four target chips.
 pub const PANEL_W: f32 = 720.0;
 /// Room for the capsule with the live words' row under it (`CAPTION_H`) and its shadow.
-pub const PANEL_H: f32 = 132.0;
+pub const PANEL_H: f32 = 172.0;
 /// At the top position (`BarPosition::Top`): the panel's top this far below the screen's top.
 pub const PANEL_Y: f32 = 34.0;
 pub const CX: f32 = PANEL_W * 0.5;
-/// Top edge of the resting 40 pt capsule inside the panel (vertical centre y = 42). The capsule
-/// only grows down from here (the live words' row), at either bar position.
+/// All presentations grow down from this edge at either bar position.
 pub const TOP: f32 = 22.0;
 pub const ISLAND_H: f32 = 40.0;
 pub const ISLAND_RADIUS: f32 = ISLAND_H * 0.5;
@@ -48,8 +47,11 @@ pub const SEG_PX: f32 = 10.0;
 pub const SEG_ICON: f32 = 14.0;
 pub const SEG_ICON_GAP: f32 = 5.0;
 pub const HUD_TEXT: f32 = 13.0;
-/// The microphone's waveform beside the timer (`live_audio`).
-pub const WAVE_W: f32 = 96.0;
+pub const RECORDING_W: f32 = 208.0;
+pub const RECORDING_H: f32 = 80.0;
+const RECORDING_RADIUS: f32 = 19.0;
+pub const WAVE_W: f32 = 176.0;
+const QUICK_WAVE_W: f32 = 96.0;
 /// The live words' row under the controls: its box runs from `CAPTION_GAP` below the controls to
 /// 2 pt above the capsule's bottom, the full width less 2 pt a side, so its clearance core
 /// (`CHIP_CORE_ROUND`) sits on the capsule's corner arcs, like a chip's. The capsule is at least
@@ -58,7 +60,7 @@ pub const CAPTION_H: f32 = 47.0;
 /// From the controls to the row's hairline: the inset above them less the capsule's 1 pt rim, so
 /// a selected chip sits as far from the hairline as from the rim.
 pub const CAPTION_GAP: f32 = ISLAND_INSET - 1.0;
-pub const CAPTION_W: f32 = 360.0;
+pub const CAPTION_W: f32 = RECORDING_W - 2.0 * ISLAND_INSET;
 pub const CAPTION_INSET: f32 = 2.0;
 /// Where the words start inside the row's box, and their line pitch.
 pub const CAPTION_PX: f32 = 14.0;
@@ -66,8 +68,8 @@ pub const CAPTION_LINE: f32 = 17.0;
 pub const CAPTION_LINES: usize = 2;
 
 /// How far down the panel the capsule reaches without the live words' row, and with it.
-pub const REACH: f32 = TOP + ISLAND_H;
-pub const REACH_WORDS: f32 = TOP + ISLAND_H + CAPTION_H - ISLAND_INSET;
+pub const REACH: f32 = TOP + RECORDING_H;
+pub const REACH_WORDS: f32 = REACH + CAPTION_H - ISLAND_INSET;
 /// At the bottom position (`BarPosition::Bottom`): the capsule's lowest edge sits this far
 /// above the Dock (the screen's visible frame).
 pub const BOTTOM_GAP: f32 = 12.0;
@@ -368,10 +370,12 @@ pub enum ElemId {
     Caption = 16,
     /// Pause while recording, Resume while paused (`crate::pause`).
     Pause = 17,
+    Clock = 18,
+    Paused = 19,
 }
 
 impl ElemId {
-    pub const COUNT: usize = 18;
+    pub const COUNT: usize = 20;
     pub const ALL: [ElemId; Self::COUNT] = [
         Self::Lead,
         Self::DividerLead,
@@ -391,6 +395,8 @@ impl ElemId {
         Self::Wave,
         Self::Caption,
         Self::Pause,
+        Self::Clock,
+        Self::Paused,
     ];
 
     pub const fn trace_key(self) -> &'static str {
@@ -413,6 +419,8 @@ impl ElemId {
             Self::Wave => "wave",
             Self::Caption => "caption",
             Self::Pause => "pause",
+            Self::Clock => "clock",
+            Self::Paused => "paused",
         }
     }
 
@@ -438,20 +446,29 @@ impl ElemId {
     pub const fn is_interactive(self) -> bool {
         !matches!(
             self,
-            Self::DividerLead | Self::DividerClose | Self::Processing | Self::Wave | Self::Caption
+            Self::DividerLead
+                | Self::DividerClose
+                | Self::Processing
+                | Self::Wave
+                | Self::Caption
+                | Self::Clock
+                | Self::Paused
         )
     }
 
     pub const fn accessibility_label(self) -> &'static str {
         match self {
-            Self::Lead => "Recording timer",
+            Self::Lead => "Recording mode",
+            Self::Clock => "Recording timer",
+            Self::Paused => "Paused",
             Self::DividerLead | Self::DividerClose => "",
             Self::ChipArea => "Area",
             Self::ChipWindow => "Window",
             Self::ChipScreen => "Screen",
             Self::ChipIphone => "iPhone",
             Self::Record => "Record",
-            Self::Close | Self::Cancel => "Cancel",
+            Self::Close => "Cancel",
+            Self::Cancel => "Discard",
             Self::Finish => "Finish",
             Self::Processing => "Processing",
             Self::DoneLead => "Completed",
@@ -488,8 +505,7 @@ pub enum Pres {
         /// The waveform and the words' row (`live_audio`).
         live: Rows,
         keys: Keys,
-        /// Paused (`crate::pause`): the dot stops pulsing, the lead says Paused beside the
-        /// timer, which stands still, and Pause reads Resume.
+        /// Pause freezes the clock, dims the waveform and switches Pause to Resume.
         paused: bool,
     },
     Selecting {
@@ -566,10 +582,6 @@ pub struct Metrics {
     pub screen: f32,
     pub iphone: f32,
     pub record: f32,
-    pub cancel: f32,
-    pub finish: f32,
-    pub pause: f32,
-    pub resume: f32,
     /// The lead's "Paused".
     pub paused: f32,
     /// The lead's mode names (`BarMode::label`).
@@ -591,10 +603,6 @@ impl Default for Metrics {
             screen: 44.0,
             iphone: 43.0,
             record: 46.0,
-            cancel: 44.0,
-            finish: 38.0,
-            pause: 39.0,
-            resume: 51.0,
             paused: 46.0,
             annotate: 58.0,
             capture: 52.0,
@@ -682,33 +690,68 @@ impl Layout {
     }
 }
 
-/// Widths of the changing labels (the Completed island's, and the recording capsule's keys),
-/// measured as their sprites are drawn.
+/// Width of the current completion or status message.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LabelWidths {
     pub completed: f32,
-    /// The keys after Cancel, Finish and Pause or Resume (`Keys`), in that order; 0 shows none.
-    pub keys: [f32; 3],
 }
 
 impl Default for LabelWidths {
     fn default() -> Self {
-        Self {
-            completed: 46.0,
-            keys: [0.0; 3],
-        }
+        Self { completed: 46.0 }
     }
 }
 
-/// The gap between a chip's label and its key.
-pub const KEY_GAP: f32 = 6.0;
-
-/// The gap between the timer and "Paused" in the lead.
+/// The gap between the timer and "Paused" in the quick target lead.
 pub const PAUSED_GAP: f32 = 7.0;
 
-/// How much a key of width `w` widens its chip.
-pub fn key_extra(w: f32) -> f32 {
-    if w > 0.0 { KEY_GAP + w } else { 0.0 }
+/// Keep controls fixed across mode, clock, shortcut and pause changes. Wave also owns
+/// the row divider when live audio is off. Only the optional words extend the shell.
+fn recording_layout(paused: bool, caption: bool, m: &Metrics) -> (Layout, Vec<LayoutItem>) {
+    let bottom = if caption { REACH_WORDS } else { REACH };
+    let lay = Layout::centered(RECORDING_W, bottom - TOP);
+    let level = f32::from(u8::from(paused));
+    let last = 3 + usize::from(caption);
+    let mut items = Vec::with_capacity(6 + usize::from(paused) + usize::from(caption));
+    let mut add = |id: ElemId, x: f32, y: f32, w: f32, h: f32, active| {
+        items.push(LayoutItem {
+            id,
+            rect: [lay.l + x - w * 0.5, lay.t + y - h * 0.5, w, h],
+            round: CHIP_CORE_ROUND,
+            // Adjacent buttons must scale together so their hit boxes never overlap.
+            rank: match id {
+                ElemId::Wave | ElemId::Paused => 0,
+                ElemId::Lead => 1,
+                ElemId::Clock => 2,
+                ElemId::Caption => last,
+                _ => 3,
+            },
+            last,
+            active,
+            enabled: id.is_interactive(),
+        });
+    };
+    add(ElemId::Wave, 104.0, 20.0, WAVE_W, 21.0, level);
+    if paused {
+        add(ElemId::Paused, 104.0, 20.0, m.paused, 20.0, 0.0);
+    }
+    add(ElemId::Lead, 25.0, 60.0, 22.0, 30.0, level);
+    add(ElemId::Clock, 74.5, 60.0, 55.0, 30.0, 0.0);
+    add(ElemId::Cancel, 118.0, 60.0, 32.0, 30.0, 0.0);
+    add(ElemId::Pause, 150.0, 60.0, 32.0, 30.0, level);
+    add(ElemId::Finish, 185.0, 60.0, 28.0, 28.0, 0.0);
+    if caption {
+        let h = bottom - REACH - CAPTION_INSET;
+        add(
+            ElemId::Caption,
+            104.0,
+            RECORDING_H + h * 0.5,
+            RECORDING_W - 2.0 * CAPTION_INSET,
+            h,
+            0.0,
+        );
+    }
+    (lay, items)
 }
 
 /// Computes the resting capsule bounds and item boxes for `pres`.
@@ -755,8 +798,10 @@ pub fn layout_of(
             paused,
             ..
         } => {
-            // An element's `active` level carries "paused", so the lead and the Pause chip fade
-            // between their two looks.
+            if !chips {
+                return recording_layout(*paused, live.caption, m);
+            }
+            // Quick targets retain their single row with a named lead.
             let paused_level = f32::from(u8::from(*paused));
             let clock_w = m.clock_width(clock);
             let said = if *paused { PAUSED_GAP + m.paused } else { 0.0 };
@@ -764,45 +809,20 @@ pub fn layout_of(
             let lead_w = CHIP_H + named + clock_w + said + LEAD_TRAIL;
             raw.push((ElemId::Lead, lead_w, CHIP_CORE_ROUND, paused_level, true));
             if live.wave {
-                raw.push((ElemId::Wave, WAVE_W, CHIP_CORE_ROUND, 0.0, false));
+                raw.push((ElemId::Wave, QUICK_WAVE_W, CHIP_CORE_ROUND, 0.0, false));
             }
             raw.push((ElemId::DividerLead, DIVIDER_W, 0.0, 0.0, false));
-            if *chips {
-                for &seg in SelectionMode::available(*has_iphone) {
-                    raw.push((
-                        ElemId::from_mode(seg),
-                        m.segment_width(seg),
-                        CHIP_CORE_ROUND,
-                        f32::from(u8::from(seg == SelectionMode::Screen)),
-                        true,
-                    ));
-                }
-                raw.push((ElemId::DividerClose, DIVIDER_W, 0.0, 0.0, false));
-                raw.push((ElemId::Close, CHIP_H, CHIP_CORE_ROUND, 0.0, true));
-            } else {
-                let toggle = if *paused { m.resume } else { m.pause };
+            for &seg in SelectionMode::available(*has_iphone) {
                 raw.push((
-                    ElemId::Pause,
-                    Metrics::chip_width(toggle + key_extra(labels.keys[2])),
+                    ElemId::from_mode(seg),
+                    m.segment_width(seg),
                     CHIP_CORE_ROUND,
-                    paused_level,
-                    true,
-                ));
-                raw.push((
-                    ElemId::Cancel,
-                    Metrics::chip_width(m.cancel + key_extra(labels.keys[0])),
-                    CHIP_CORE_ROUND,
-                    0.0,
-                    true,
-                ));
-                raw.push((
-                    ElemId::Finish,
-                    Metrics::chip_width(m.finish + key_extra(labels.keys[1])),
-                    CHIP_CORE_ROUND,
-                    0.0,
+                    f32::from(u8::from(seg == SelectionMode::Screen)),
                     true,
                 ));
             }
+            raw.push((ElemId::DividerClose, DIVIDER_W, 0.0, 0.0, false));
+            raw.push((ElemId::Close, CHIP_H, CHIP_CORE_ROUND, 0.0, true));
         }
         Pres::Processing => {
             let w = CHIP_H + 6.0 + m.processing + CHIP_PX;
@@ -1232,7 +1252,7 @@ impl PillModel {
         let new_w = self.metrics.clock_width(clock);
         self.clock.clear();
         self.clock.push_str(clock);
-        if (old_w - new_w).abs() > 0.5 && matches!(self.pres, Pres::Recording { .. }) {
+        if (old_w - new_w).abs() > 0.5 && matches!(self.pres, Pres::Recording { chips: true, .. }) {
             self.apply_geometry();
         }
     }
@@ -1242,15 +1262,11 @@ impl PillModel {
     /// `next` is the presentation about to be set: when it's already showing, only the widths
     /// changed and the layout follows them now; otherwise `set_pres` lays it out.
     pub fn set_label_widths(&mut self, labels: LabelWidths, next: &Pres) {
-        let changed = (self.labels.completed - labels.completed).abs() > 0.5
-            || (0..3).any(|i| (self.labels.keys[i] - labels.keys[i]).abs() > 0.5);
+        let changed = (self.labels.completed - labels.completed).abs() > 0.5;
         self.labels = labels;
         if changed
             && self.pres == *next
-            && matches!(
-                next,
-                Pres::Completed { .. } | Pres::Message { .. } | Pres::Recording { .. }
-            )
+            && matches!(next, Pres::Completed { .. } | Pres::Message { .. })
         {
             self.apply_geometry();
         }
@@ -1293,6 +1309,27 @@ impl PillModel {
     pub fn hit_element(&self, x: f32, y: f32) -> Option<ElemId> {
         if matches!(self.pres, Pres::Hidden) {
             return None;
+        }
+        if matches!(self.pres, Pres::Recording { chips: false, .. }) {
+            // During a fold the outgoing lead can still span the old row. Only accept
+            // visible compact targets, at their drawn scale, without overlapping slop.
+            if !matches!(self.geo_pres, Pres::Recording { chips: false, .. }) {
+                return None;
+            }
+            let frame = self.frame();
+            return frame.elems.iter().find_map(|e| {
+                let [left, top, w, h] = e.rect;
+                (matches!(
+                    e.id,
+                    ElemId::Lead | ElemId::Cancel | ElemId::Pause | ElemId::Finish
+                ) && e.enabled
+                    && e.alpha >= 0.15
+                    && x >= left
+                    && x < left + w
+                    && y >= top
+                    && y < top + h)
+                    .then_some(e.id)
+            });
         }
         let (_, items) = layout_of(&self.pres, &self.clock, self.labels, &self.metrics);
         for item in &items {
@@ -1346,7 +1383,12 @@ impl PillModel {
         l = mid - w * 0.5;
         r = mid + w * 0.5;
         b = TOP + h;
-        let radius = radius_of(h, ISLAND_RADIUS * k_shell, RADIUS_BLEND * k_shell);
+        let max_radius = if matches!(self.geo_pres, Pres::Recording { chips: false, .. }) {
+            RECORDING_RADIUS
+        } else {
+            ISLAND_RADIUS
+        };
+        let radius = radius_of(h, max_radius * k_shell, RADIUS_BLEND * k_shell);
         let alpha = self.shell_alpha.x.clamp(0.0, 1.0);
         let blur = if self.reduced {
             0.0
@@ -2293,114 +2335,161 @@ mod tests {
         );
     }
 
-    #[test]
-    fn recording_controls_are_pause_cancel_and_finish() {
-        let pres = Pres::Recording {
+    fn compact(mode: BarMode, paused: bool, live: Rows) -> Pres {
+        Pres::Recording {
+            mode,
             chips: false,
             has_iphone: false,
-            live: Rows::default(),
-            keys: Default::default(),
-            paused: false,
-            mode: BarMode::Annotate,
-        };
-        let (layout, items) = layout_of(&pres, "0:00", LabelWidths::default(), &Metrics::default());
-        let ids: Vec<ElemId> = items.iter().map(|i| i.id).collect();
-        assert_eq!(
-            ids,
-            [
-                ElemId::Lead,
-                ElemId::DividerLead,
-                ElemId::Pause,
-                ElemId::Cancel,
-                ElemId::Finish
-            ]
-        );
-        let last = items.last().unwrap().rect;
-        assert!((layout.r - (last[0] + last[2]) - ISLAND_INSET).abs() < 0.5);
-    }
-
-    /// Paused: the same controls, the lead wider by "Paused", the first chip wider by the
-    /// difference between Resume and Pause, and both marked so they draw their paused look.
-    #[test]
-    fn a_paused_recording_says_paused_and_offers_resume() {
-        let recording = |paused| Pres::Recording {
-            chips: false,
-            has_iphone: false,
-            live: Rows::default(),
+            live,
             keys: Default::default(),
             paused,
-            mode: BarMode::Annotate,
-        };
-        let m = Metrics::default();
-        let (running, running_items) =
-            layout_of(&recording(false), "0:12", LabelWidths::default(), &m);
-        let (paused, paused_items) =
-            layout_of(&recording(true), "0:12", LabelWidths::default(), &m);
-        let ids = |items: &[LayoutItem]| items.iter().map(|i| i.id).collect::<Vec<_>>();
-        assert_eq!(ids(&running_items), ids(&paused_items));
-        let item = |items: &[LayoutItem], id: ElemId| *items.iter().find(|i| i.id == id).unwrap();
-        for id in [ElemId::Lead, ElemId::Pause] {
-            assert_eq!(item(&running_items, id).active, 0.0, "{id:?}");
-            assert_eq!(item(&paused_items, id).active, 1.0, "{id:?}");
         }
-        let grew = |id| item(&paused_items, id).rect[2] - item(&running_items, id).rect[2];
-        assert!((grew(ElemId::Lead) - (PAUSED_GAP + m.paused)).abs() < 0.01);
-        assert!((grew(ElemId::Pause) - (m.resume - m.pause)).abs() < 0.01);
-        assert_eq!(grew(ElemId::Cancel), 0.0);
-        assert_eq!(grew(ElemId::Finish), 0.0);
-        assert!(paused.width() > running.width());
-        assert!(paused.width() < PANEL_W - 40.0, "{}", paused.width());
-        assert!(!recording(false).same_layout(&recording(true)));
-        // Pause is a button.
-        assert!(ElemId::Pause.is_interactive());
     }
 
     #[test]
-    fn live_audio_adds_a_waveform_and_a_full_width_row_for_the_words() {
-        let recording = |wave, caption| Pres::Recording {
-            chips: false,
-            has_iphone: false,
-            live: Rows { wave, caption },
+    fn compact_controls_stay_fixed_across_modes_pause_audio_words_and_long_timers() {
+        let m = Metrics::default();
+        let labels = LabelWidths::default();
+        for mode in [BarMode::Annotate, BarMode::Dictate] {
+            for paused in [false, true] {
+                for live in [
+                    Rows::default(),
+                    Rows {
+                        wave: true,
+                        caption: false,
+                    },
+                    Rows {
+                        wave: true,
+                        caption: true,
+                    },
+                ] {
+                    let pres = compact(mode, paused, live);
+                    for clock in ["0:00", "10:00", "123:45"] {
+                        let (lay, items) = layout_of(&pres, clock, labels, &m);
+                        assert_eq!(lay.width(), 208.0);
+                        assert_eq!(lay.height(), if live.caption { 123.0 } else { 80.0 });
+                        assert!(lay.b + 20.0 <= PANEL_H);
+                        let item = |id| items.iter().find(|i| i.id == id).unwrap();
+                        for (id, cx, cy, w, h) in [
+                            (ElemId::Wave, 104.0, 20.0, 176.0, 21.0),
+                            (ElemId::Lead, 25.0, 60.0, 22.0, 30.0),
+                            (ElemId::Clock, 74.5, 60.0, 55.0, 30.0),
+                            (ElemId::Cancel, 118.0, 60.0, 32.0, 30.0),
+                            (ElemId::Pause, 150.0, 60.0, 32.0, 30.0),
+                            (ElemId::Finish, 185.0, 60.0, 28.0, 28.0),
+                        ] {
+                            assert_eq!(
+                                item(id).rect,
+                                [lay.l + cx - w / 2.0, lay.t + cy - h / 2.0, w, h],
+                                "{id:?}"
+                            );
+                        }
+                        for id in [ElemId::Lead, ElemId::Wave, ElemId::Pause] {
+                            assert_eq!(item(id).active, if paused { 1.0 } else { 0.0 });
+                        }
+                        assert_eq!(items.iter().any(|i| i.id == ElemId::Paused), paused);
+                        if paused {
+                            let [x, y, w, h] = item(ElemId::Paused).rect;
+                            assert_eq!([x + w / 2.0, y + h / 2.0], [CX, TOP + 20.0]);
+                        }
+                        assert_eq!(items.iter().any(|i| i.id == ElemId::Caption), live.caption);
+                        if live.caption {
+                            let [_, y, _, h] = item(ElemId::Caption).rect;
+                            assert_eq!(y, TOP + 80.0);
+                            assert_eq!(y + h, lay.b - CAPTION_INSET);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn compact_hits_follow_visible_buttons_and_never_reach_into_the_wave() {
+        for reduced in [false, true] {
+            let mut model = PillModel::new(Metrics::default());
+            model.reduced = reduced;
+            let live = Rows {
+                wave: true,
+                caption: false,
+            };
+            for paused in [false, true, false] {
+                model.set_pres(compact(BarMode::Dictate, paused, live));
+                for _ in 0..90 {
+                    model.advance(FRAME_DT);
+                    let frame = model.frame();
+                    assert_frame_room_invariants(&model, &frame);
+                    for e in &frame.elems {
+                        let [x, y, w, h] = e.rect;
+                        if matches!(e.id, ElemId::Wave | ElemId::Paused | ElemId::Clock) {
+                            assert_eq!(model.hit_element(x + w / 2.0, y + h / 2.0), None);
+                        } else if e.alpha >= 0.15 {
+                            for (dx, dy) in [
+                                (w / 2.0, h / 2.0),
+                                (0.1, h / 2.0),
+                                (w - 0.1, h / 2.0),
+                                (w / 2.0, 0.1),
+                                (w / 2.0, h - 0.1),
+                            ] {
+                                assert_eq!(model.hit_element(x + dx, y + dy), Some(e.id), "{e:?}");
+                            }
+                        }
+                    }
+                }
+                let frame = model.frame();
+                assert!((frame.shape.radius - 19.0).abs() < 0.001);
+                for id in [
+                    ElemId::Wave,
+                    ElemId::Lead,
+                    ElemId::Clock,
+                    ElemId::Cancel,
+                    ElemId::Pause,
+                    ElemId::Finish,
+                ] {
+                    assert!(
+                        frame.elems.iter().any(|e| e.id == id && e.alpha > 0.99),
+                        "{id:?}"
+                    );
+                }
+                let hit = |x, y| model.hit_element(CX - 104.0 + x, TOP + y);
+                assert_eq!(hit(133.9, 60.0), Some(ElemId::Cancel));
+                assert_eq!(hit(134.0, 60.0), Some(ElemId::Pause));
+                assert_eq!(hit(168.0, 60.0), None);
+                assert_eq!(hit(118.0, 39.9), None);
+                assert_eq!(hit(101.9, 60.0), None);
+            }
+            model.set_pres(Pres::Processing);
+            assert_eq!(model.hit_element(CX + 14.0, TOP + 60.0), None);
+        }
+    }
+
+    #[test]
+    fn quick_targets_keep_the_inline_meter_and_picker_buttons() {
+        let pres = Pres::Recording {
+            mode: BarMode::Annotate,
+            chips: true,
+            has_iphone: true,
+            live: Rows {
+                wave: true,
+                caption: false,
+            },
             keys: Default::default(),
             paused: false,
-            mode: BarMode::Annotate,
         };
-        let m = Metrics::default();
-        let (plain, plain_items) =
-            layout_of(&recording(false, false), "0:00", LabelWidths::default(), &m);
-        let (waved, items) = layout_of(&recording(true, false), "0:00", LabelWidths::default(), &m);
-        let ids: Vec<ElemId> = items.iter().map(|i| i.id).collect();
+        let (lay, items) = layout_of(&pres, "0:00", LabelWidths::default(), &Metrics::default());
+        assert_eq!(lay.height(), 40.0);
         assert_eq!(
-            ids,
-            [
-                ElemId::Lead,
-                ElemId::Wave,
-                ElemId::DividerLead,
-                ElemId::Pause,
-                ElemId::Cancel,
-                ElemId::Finish
-            ]
+            items.iter().find(|i| i.id == ElemId::Wave).unwrap().rect[2],
+            96.0
         );
-        assert!((waved.width() - plain.width() - WAVE_W - CHIP_GAP).abs() < 0.5);
-        assert_eq!(waved.height(), plain.height());
-        assert_eq!(plain_items.len(), 5);
-
-        let (lay, items) = layout_of(&recording(true, true), "0:00", LabelWidths::default(), &m);
-        assert!(lay.width() >= CAPTION_W + 2.0 * ISLAND_INSET - 0.5);
-        assert!((lay.height() - (ISLAND_H + CAPTION_H - ISLAND_INSET)).abs() < 0.5);
-        // Timer and waveform stay at the left; the controls move to the right edge.
-        let finish = items.iter().find(|i| i.id == ElemId::Finish).unwrap().rect;
-        assert!((lay.r - (finish[0] + finish[2]) - ISLAND_INSET).abs() < 0.5);
-        let wave = items.iter().find(|i| i.id == ElemId::Wave).unwrap().rect;
-        assert!((wave[0] - (lay.l + ISLAND_INSET + items[0].rect[2] + CHIP_GAP)).abs() < 0.5);
-        let caption = items.iter().find(|i| i.id == ElemId::Caption).unwrap();
-        assert!(
-            (caption.rect[1] - (wave[1] + wave[3]) - CAPTION_GAP).abs() < 0.5,
-            "a gap under the controls like the one above them"
-        );
-        assert!((lay.b - (caption.rect[1] + caption.rect[3]) - CAPTION_INSET).abs() < 0.5);
-        assert!(!caption.id.is_interactive() && !ElemId::Wave.is_interactive());
-        assert!(lay.b + 20.0 <= PANEL_H, "the panel holds it and its shadow");
+        for mode in SelectionMode::available(true) {
+            assert!(
+                items
+                    .iter()
+                    .any(|i| i.id == ElemId::from_mode(*mode) && i.enabled)
+            );
+        }
+        assert_eq!(items.last().unwrap().id, ElemId::Close);
     }
 
     #[test]
@@ -2488,45 +2577,5 @@ mod tests {
             m.advance(FRAME_DT);
         }
         assert!(m.frame().ghost.is_none());
-    }
-
-    /// The keys after Pause, Cancel and Finish widen those chips by the key and a gap, and no
-    /// key leaves them as they were.
-    #[test]
-    fn the_recording_capsule_makes_room_for_the_current_keys() {
-        let pres = Pres::Recording {
-            chips: false,
-            has_iphone: false,
-            live: Rows::default(),
-            keys: Keys {
-                pause: "esc".into(),
-                cancel: "esc".into(),
-                finish: "⌥⇧S".into(),
-            },
-            paused: false,
-            mode: BarMode::Annotate,
-        };
-        let m = Metrics::default();
-        let width = |labels: LabelWidths, id: ElemId| {
-            let (_, items) = layout_of(&pres, "0:00", labels, &m);
-            items.iter().find(|i| i.id == id).unwrap().rect[2]
-        };
-        let bare = LabelWidths::default();
-        let keyed = LabelWidths {
-            keys: [20.0, 30.0, 12.0],
-            ..bare
-        };
-        assert!(
-            (width(keyed, ElemId::Pause) - width(bare, ElemId::Pause) - (KEY_GAP + 12.0)).abs()
-                < 0.01
-        );
-        assert!(
-            (width(keyed, ElemId::Cancel) - width(bare, ElemId::Cancel) - (KEY_GAP + 20.0)).abs()
-                < 0.01
-        );
-        assert!(
-            (width(keyed, ElemId::Finish) - width(bare, ElemId::Finish) - (KEY_GAP + 30.0)).abs()
-                < 0.01
-        );
     }
 }

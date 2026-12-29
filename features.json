@@ -245,16 +245,16 @@
       "id": "capsule",
       "group": "record",
       "name": "Capsule",
-      "says": "The capsule (the recording bar) names the mode that runs and shows the time with Pause, Cancel and Finish, at the bottom of the display in use; on a Mac it's a native Metal panel, black or glass.",
+      "says": "The recording bar shows the mode, timer and controls. On Mac, Dictate and Annotate share a compact native bar with Discard, Pause and Finish. Pausing freezes the timer and replaces Pause with Resume in the same position.",
       "status": "stable@0.3.4",
       "platforms": ["mac", "linux"],
-      "note": "Linux draws the GPUI capsule; glass needs macOS 26.",
+      "note": "With default audio settings, the 208 × 80 pt Metal bar shows a white waveform above the controls. Red speech lines or a red brush tip indicate recording. Glass needs macOS 26. Linux uses the GPUI bar.",
       "config": [
         { "key": "nativePill", "value": "false", "does": "Draw the GPUI capsule instead of the Metal one (Mac)" },
         { "key": "pillStyle", "value": "\"black\" | \"glass\"", "does": "The Metal capsule's look" },
         { "key": "barPosition", "value": "\"bottom\" | \"top\"", "does": "Where the Metal capsule sits: above the Dock (default) or below the menu bar (Mac)" }
       ],
-      "docs": ["docs/10-system-design/85-capsule-motion"]
+      "docs": ["docs/10-system-design/10-capture", "docs/10-system-design/70-onboarding-and-settings", "docs/10-system-design/85-capsule-motion"]
     },
     {
       "id": "hidden-windows",
@@ -745,7 +745,7 @@
       "id": "shortcuts-pane",
       "group": "settings",
       "name": "Shortcuts pane",
-      "says": "Settings › Shortcuts sets Record, Undo stroke, the draw modifier and the cancel key. Each works on the next recording, a key another row uses is refused with that row named, and the capsule shows the current keys.",
+      "says": "Settings › Shortcuts sets Record, Undo stroke, the draw modifier and the cancel key for the next recording. Settings rejects a duplicate key and names the row that uses it. Recording bar hints show the shortcuts available in the current state.",
       "status": "branch:cp4-shortcuts",
       "platforms": ["mac"],
       "added": "2026-11-13",
