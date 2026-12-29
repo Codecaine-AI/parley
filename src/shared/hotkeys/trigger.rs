@@ -324,6 +324,13 @@ impl Hold {
     }
 }
 
+/// Read the configured keys and pending release together for the recording bar.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ShortcutHint {
+    pub trigger: KeyTrigger,
+    pub release_uncertain: bool,
+}
+
 /// Each tap stands alone. In hold mode keep each key's identity for `Hold`.
 #[derive(Debug)]
 pub struct Listener {
@@ -356,6 +363,15 @@ impl Listener {
 
     pub fn trigger(&self) -> &KeyTrigger {
         &self.trigger
+    }
+
+    pub fn shortcut_hint(&self) -> ShortcutHint {
+        ShortcutHint {
+            trigger: self.trigger.clone(),
+            // A missed release can invalidate the next hold even after the
+            // controller consumed the gap and the user clicked Resume.
+            release_uncertain: self.unclean || self.discarded,
+        }
     }
 
     /// After UI overflow an outstanding Up cannot toggle, and a second key cannot
