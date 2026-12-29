@@ -5255,10 +5255,10 @@
             "string",
             [
               {
+                "insert": "~/.config/parley/hub/token",
                 "attributes": {
                   "code": true
-                },
-                "insert": "~/.config/transcriber-hub-client/token"
+                }
               }
             ],
             "Mode-0600 device token file for Hub uploads"

@@ -131,7 +131,7 @@ step in the NAS window, 10:57 to 12:00 UTC. Avoid 03:00 to 04:00 local time, whe
       (as for the plain Bun Hub):
 
    ```sh
-   HUB_CA=~/.config/transcriber-hub-client/hub-cert.pem HUB_TOKEN_FILE=<test token> HUB_TOKEN_FILE_2=<test token 2> \
+   HUB_CA=~/.config/parley/hub/hub-cert.pem HUB_TOKEN_FILE=<test token> HUB_TOKEN_FILE_2=<test token 2> \
      bun deploy/live-check.ts <lan address> <tailnet address>
    ```
 

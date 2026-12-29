@@ -218,7 +218,7 @@
           "insert": " to disable), falling back in live Parley to "
         },
         {
-          "insert": "~/.config/transcriber-hub-client/config.json",
+          "insert": "~/.config/parley/hub/config.json",
           "attributes": {
             "code": true
           }
@@ -255,7 +255,7 @@
           "insert": " defaults to "
         },
         {
-          "insert": "~/.config/transcriber-hub-client/token",
+          "insert": "~/.config/parley/hub/token",
           "attributes": {
             "code": true
           }
