@@ -28,7 +28,7 @@ struct DisplayMovie: Decodable {
 
   /// The parts one after the other, each compressed frame moved to its new time. Nil when that
   /// can't be exact: a part that needs scaling, has no movie, starts inside its clip (after a
-  /// pause there, so between keyframes), or that its clip does not cover.
+  /// pause there, so between keyframes), that its clip does not cover, or whose clip has edits.
   /// No edit list: edits also carry the frames around a cut, which flash up at the switch.
   private func copy(_ out: URL) async throws -> [String: Any]? {
     guard let last = parts.last else { return nil }
@@ -38,7 +38,7 @@ struct DisplayMovie: Decodable {
     // Reordered frames are decoded before time zero. Without room there the writer moves the
     // whole picture later, away from the sound.
     let zero = time(1000)
-    var clips: [(AVURLAsset, AVAssetTrack, CMTime)] = []
+    var clips: [(AVURLAsset, AVAssetTrack, CMTimeMapping)] = []
     var format: CMFormatDescription?
     for part in parts {
       guard let path = part.path, part.rect.count == 4, part.from == 0, part.duration > part.delay,
@@ -46,12 +46,17 @@ struct DisplayMovie: Decodable {
       let asset = AVURLAsset(url: URL(filePath: path), options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
       guard let track = try await asset.loadTracks(withMediaType: .video).first else { return nil }
       let (size, range, formats) = try await track.load(.naturalSize, .timeRange, .formatDescriptions)
+      // Compressed frames ignore edits: a clip that hides its start or opens on a gap would show
+      // the one and lose the other.
+      let segments = try await track.load(.segments)
+      guard segments.count == 1, let whole = segments.first, !whole.isEmpty,
+            whole.timeMapping.source.duration == whole.timeMapping.target.duration else { return nil }
       // One decoder setup for the whole track: other settings would need a second one.
       guard size == CGSize(width: width, height: height), formats.count == 1,
             format.map({ Self.decoder($0) == Self.decoder(formats[0]) }) ?? true,
             range.start < slack, time(part.duration - part.delay) - range.end < slack else { return nil }
       format = formats[0]
-      clips.append((asset, track, range.start))
+      clips.append((asset, track, whole.timeMapping))
     }
     try? FileManager.default.removeItem(at: out)
     let writer = try AVAssetWriter(outputURL: out, fileType: .mp4)
@@ -64,7 +69,7 @@ struct DisplayMovie: Decodable {
     writer.startSession(atSourceTime: zero)
     defer { if writer.status == .writing { writer.cancelWriting() } }
     var decoded = CMTime.negativeInfinity
-    for (part, (asset, track, opened)) in zip(parts, clips) {
+    for (part, (asset, track, mapping)) in zip(parts, clips) {
       let reader = try AVAssetReader(asset: asset)
       let output = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
       output.alwaysCopiesSampleData = false
@@ -75,7 +80,8 @@ struct DisplayMovie: Decodable {
       defer { reader.cancelReading() }
       let shift = zero + time(part.at + part.delay)
       // Compressed frames come with the file's own times, which start after zero by as much as
-      // its frames are reordered. The clip's clock starts at the first one.
+      // its frames are reordered. The clip's clock starts at the first one, which its one
+      // segment must open on.
       var origin = CMTime.invalid
       while let sample = output.copyNextSampleBuffer() {
         guard CMSampleBufferGetNumSamples(sample) > 0 else { continue }
@@ -83,8 +89,11 @@ struct DisplayMovie: Decodable {
         let first = !origin.isValid
         if first {
           let notes = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: false) as? [[CFString: Any]]
-          guard notes?.first?[kCMSampleAttachmentKey_NotSync] as? Bool != true else { return nil }
-          origin = CMSampleBufferGetPresentationTimeStamp(sample) - opened
+          let opens = CMSampleBufferGetPresentationTimeStamp(sample)
+          guard notes?.first?[kCMSampleAttachmentKey_NotSync] as? Bool != true,
+                notes?.first?[kCMSampleAttachmentKey_DoNotDisplay] as? Bool != true,
+                CMTimeAbsoluteValue(opens - mapping.source.start) < time(1) else { return nil }
+          origin = mapping.source.start - mapping.target.start
         }
         let shown = CMSampleBufferGetPresentationTimeStamp(sample) - origin
         // Frames come in decode order. Those after the first one past the end may need it, so
