@@ -53,6 +53,12 @@
         "l-live",
         "l-overlay",
         "l-drawkey",
+        "h-ink-lag",
+        "p-ink-lag",
+        "p-ink-guard",
+        "t-ink-guard",
+        "p-ink-proof",
+        "p-ink-signals",
         "h-drawclicks",
         "p-dc",
         "p-dc2",
@@ -2042,69 +2048,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The draw modifier, ⇧ by default, turns pointer moves into red ink and clicks into numbered pins. "
-        },
-        {
-          "insert": "track_shift_ink",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "shift_down",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and "
-        },
-        {
-          "insert": "shift_up",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in "
-        },
-        {
-          "insert": "src/capture.rs",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "src/capture.rs"
-            }
-          }
-        },
-        {
-          "insert": " record them. The 120 Hz "
-        },
-        {
-          "insert": "run_global_hid_poller",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in "
-        },
-        {
-          "insert": "src/capture/macos.rs",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "src/capture/macos.rs"
-            }
-          }
-        },
-        {
-          "insert": " reads the modifier flags, and the modifier counts only when it is down alone and not left over from a chord such as ⌥⇧S."
+          "insert": "Hold the draw modifier (⇧ by default) alone to draw. Moving the pointer adds ink. Clicking drops a numbered pin. After a shortcut such as ⌥⇧S, release the modifier before drawing."
         }
       ],
       "children": []
@@ -2139,8 +2083,8 @@
             "Nothing"
           ],
           [
-            "Move on another display",
-            "Nothing, because a capture belongs to one display"
+            "Move onto another display without clicking",
+            "The recording stays on the current display. In Screen mode, click on the other display to switch."
           ]
         ],
         "title": "Draw gestures"
@@ -2153,7 +2097,47 @@
       "props": {},
       "text": [
         {
-          "insert": "The pin rule is "
+          "insert": "In "
+        },
+        {
+          "insert": "src/capture.rs",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "src/capture.rs"
+            }
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "track_shift_ink",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " records strokes, "
+        },
+        {
+          "insert": "shift_down",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "shift_up",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " handle draw clicks, and "
         },
         {
           "insert": "is_pin_click",
@@ -2162,7 +2146,7 @@
           }
         },
         {
-          "insert": ", and the ink before a press is "
+          "insert": " checks the pin rule. "
         },
         {
           "insert": "ink_before",
@@ -2171,7 +2155,7 @@
           }
         },
         {
-          "insert": ". For pins alone, let go of the modifier between clicks."
+          "insert": " keeps the stroke up to the press. For pins alone, release the modifier between clicks."
         }
       ],
       "children": []
@@ -2431,6 +2415,153 @@
       ],
       "children": []
     },
+    "h-ink-lag": {
+      "id": "h-ink-lag",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Keep Ink Responsive"
+        }
+      ],
+      "children": []
+    },
+    "p-ink-lag": {
+      "id": "p-ink-lag",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Keep slow macOS calls off the thread that samples the pen. "
+        },
+        {
+          "insert": "run_global_hid_poller",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "src/capture/macos.rs",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "src/capture/macos.rs"
+            }
+          }
+        },
+        {
+          "insert": " waits 8 ms between polls. Previously, this thread also checked the key tap every 500 ms. Waiting for macOS sometimes stopped sampling for over half a second and left gaps in curves."
+        }
+      ],
+      "children": []
+    },
+    "p-ink-guard": {
+      "id": "p-ink-guard",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "PR #49",
+          "attributes": {
+            "link": "https://github.com/Codecaine-AI/parley/pull/49"
+          }
+        },
+        {
+          "insert": " moved the key tap check to its own thread. "
+        },
+        {
+          "insert": "PR #50",
+          "attributes": {
+            "link": "https://github.com/Codecaine-AI/parley/pull/50"
+          }
+        },
+        {
+          "insert": " reduced repeated work while drawing. Keep these three rules when changing capture."
+        }
+      ],
+      "children": []
+    },
+    "t-ink-guard": {
+      "id": "t-ink-guard",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Work",
+          "Rule"
+        ],
+        "rows": [
+          [
+            "Check the key tap",
+            "Run `check_key_tap` on its own thread every 500 ms. Leave a working tap alone."
+          ],
+          [
+            "Move the recording to another display",
+            "In Screen mode, switch on the click. Move the overlay and bar on the resulting frame request. Keep the display check off the separate UI timer."
+          ],
+          [
+            "Read window positions",
+            "The window log checks every 500 ms during movement and every 2 s while drawing. Stroke starts, clicks, app switches and display changes still trigger checks."
+          ]
+        ],
+        "title": "Work during live drawing"
+      },
+      "children": []
+    },
+    "p-ink-proof": {
+      "id": "p-ink-proof",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "If ink trails the pointer, record a screen in Parley Dev. Hold the draw modifier and draw a loop. The ink should follow the pointer without pausing or jumping ahead. The saved movie excludes the overlay, so check this live."
+        }
+      ],
+      "children": []
+    },
+    "p-ink-signals": {
+      "id": "p-ink-signals",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Check "
+        },
+        {
+          "insert": "~/Library/Logs/Parley Dev/parley.log",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". "
+        },
+        {
+          "insert": "ink: no pointer",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " means pen sampling paused for at least 60 ms. "
+        },
+        {
+          "insert": "UI stalled",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " means at least 250 ms elapsed between UI updates, which can happen while the pen keeps sampling. If the ink lags despite regular polls, measure when the overlay frames reach the display."
+        }
+      ],
+      "children": []
+    },
     "h-drawclicks": {
       "id": "h-drawclicks",
       "type": "heading",
@@ -2450,7 +2581,16 @@
       "props": {},
       "text": [
         {
-          "insert": "The key tap keeps one kind of press from the app: a left press with the draw modifier alone inside the target. That press drops its pin or draws its ink, and the app under the pointer never gets it. Every other key and click reaches the app, and presses Parley posts itself always pass."
+          "insert": "With "
+        },
+        {
+          "insert": "blockDrawClicks",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on, Parley can intercept a left press made with the draw modifier alone. The press can place a pin, start a box or switch displays in Screen mode. Parley lets its own simulated presses through."
         }
       ],
       "children": []
@@ -2525,12 +2665,12 @@
             "The draw latch says it is not left over from a chord"
           ],
           [
-            "The press is inside the target's rectangle",
-            "The target's lock"
+            "The press is inside the target or on another display in Screen mode",
+            "The target bounds and the display list saved at recording start"
           ],
           [
-            "The press lands on what is recorded",
-            "The window list, read last (`press_misses_target`)"
+            "The press is outside Parley windows and macOS prompts. In Window or iPhone mode, it must reach the selected window or mirror.",
+            "The fresh window list at the click location (`press_misses_target`)"
           ]
         ],
         "title": "Conditions for a kept press"
@@ -5191,7 +5331,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A capture belongs to one display, and "
+          "insert": "Screen mode records one display at a time. A plain click on another display switches the recording and counts there, as does a pin or box. Clicks during a pause or on Parley controls or macOS prompts do not switch displays. "
         },
         {
           "insert": "TargetFrame.scale",
@@ -5200,7 +5340,7 @@
           }
         },
         {
-          "insert": " is that display's scale."
+          "insert": " gives the current display’s scale."
         }
       ],
       "children": []
@@ -5215,8 +5355,8 @@
         ],
         "rows": [
           [
-            "Started by a press",
-            "The display under the pointer"
+            "Screen",
+            "Starts on the display under the pointer. A click can switch the recording to another display."
           ],
           [
             "Window",
