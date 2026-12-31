@@ -320,7 +320,14 @@ pub(super) fn join(
                 "width": width, "height": height, "parts": parts,
             }))?,
         )?;
-        crate::helper::join_displays(&plan, &temp)?;
+        let started = std::time::Instant::now();
+        let copied = crate::helper::join_displays(&plan, &temp)?;
+        super::parley_log(format!(
+            "Joined {} clips in {} ms ({})",
+            clips.len(),
+            started.elapsed().as_millis(),
+            if copied { "copied" } else { "encoded" },
+        ));
         Ok(())
     })();
     // Atomically replace the first raw clip. Never publish raw clips with
@@ -667,6 +674,80 @@ mod tests {
             kept[1].path.is_none(),
             "the new stream opened only after Pause"
         );
+    }
+
+    /// Annotate, Dictate, Annotate on one display: the clips are copied, not encoded again, and
+    /// the second clip's first picture is held from the switch until its stream opened.
+    #[test]
+    #[ignore = "requires ffmpeg and PARLEY_HELPER pointing at target/debug/parley-helper"]
+    fn clips_of_one_display_join_without_encoding() -> anyhow::Result<()> {
+        let dir = std::env::temp_dir().join(crate::make_bundle_id());
+        std::fs::create_dir(&dir)?;
+        let clip = |name: &str, color: &str, size: &str| -> anyhow::Result<std::path::PathBuf> {
+            let path = dir.join(name);
+            let status = std::process::Command::new("ffmpeg")
+                .args(["-v", "error", "-f", "lavfi", "-i"])
+                // Lime from 1 s on, and x264's default reordered frames, as Parley's own movies
+                // have: they once put the whole picture 67 ms behind the sound.
+                .arg(format!(
+                    "color=c={color}:s={size}:d=2:r=30,drawbox=c=lime:t=fill:enable='gte(t,1)'"
+                ))
+                .args(["-c:v", "libx264"])
+                .arg(&path)
+                .status()?;
+            assert!(status.success());
+            Ok(path)
+        };
+        let (red, blue) = (clip("a.mp4", "red", "640x360")?, clip("b.mp4", "blue", "640x360")?);
+        let portrait = clip("c.mp4", "lime", "360x640")?;
+        let part = |path, at, duration, delay, rect| Part {
+            path: Some(path),
+            fallback: None,
+            at,
+            duration,
+            from: 0,
+            delay,
+            rect,
+        };
+        let full = [0., 0., 1., 1.];
+        let join = |parts: Vec<Part>, name: &str| -> anyhow::Result<(bool, std::path::PathBuf)> {
+            let (plan, out) = (dir.join("plan.json"), dir.join(name));
+            std::fs::write(
+                &plan,
+                serde_json::to_vec(
+                    &serde_json::json!({ "width": 640, "height": 360, "parts": parts }),
+                )?,
+            )?;
+            Ok((crate::helper::join_displays(&plan, &out)?, out))
+        };
+        let (copied, movie) = join(
+            vec![part(&red, 0, 1_500, 0, full), part(&blue, 1_500, 1_900, 400, full)],
+            "same.mp4",
+        )?;
+        assert!(copied);
+        assert_eq!(crate::helper::probe(&movie)?.duration_ms, 3_400);
+        // The second clip is 400 ms late: its own first second runs from 1,900 to 2,900.
+        let times = [0, 950, 1_005, 1_495, 1_500, 1_700, 1_900, 2_850, 2_905];
+        let frames = crate::helper::frames(&movie, crate::helper::FrameTimes::Precise(&times), 0)?;
+        assert_eq!(frames.len(), times.len());
+        for f in &frames {
+            let color = match f.t_ms {
+                0..1_000 => 0,
+                1_500..2_900 => 2,
+                _ => 1,
+            };
+            assert!(f.rgba[(180 * 640 + 320) * 4 + color] > 200, "at {}", f.t_ms);
+        }
+        let (copied, _) = join(
+            vec![
+                part(&red, 0, 1_000, 0, full),
+                part(&portrait, 1_000, 1_000, 0, [0.34, 0., 0.32, 1.]),
+            ],
+            "other.mp4",
+        )?;
+        assert!(!copied, "another display's picture has to be fitted");
+        std::fs::remove_dir_all(dir)?;
+        Ok(())
     }
 
     // No screen, microphone, transcription, GUI or network. Exercises the real Swift

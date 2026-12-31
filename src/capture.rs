@@ -967,18 +967,29 @@ impl ScreenCaptureSession {
         !self.running() || self.sampler.start_failed.load(Ordering::Acquire)
     }
 
-    /// Dictate must have no active screen stream. Join also waits for a late SCK start.
+    /// Dictate must have no active screen stream. The worker ends it on its own thread: the
+    /// UI thread calls this on a mode switch, and stopping ScreenCaptureKit (or a late start)
+    /// can take hundreds of ms. `collect` joins it before anything reads or adds a clip.
     /// The next interval reuses the candidate budget and the original clock and canvas.
     pub fn suspend(&mut self) {
         self.sampler.displays.set_suspended(true);
         self.sampler.stopping.store(true, Ordering::Release);
-        if let Some(handle) = self.sampler_thread.take() {
+        if let Some(handle) = &self.sampler_thread {
             handle.thread().unpark();
+        }
+    }
+
+    /// Waits for a suspended worker and keeps its clips.
+    fn collect(&mut self) {
+        if let Some(handle) = self.sampler_thread.take() {
             self.clips.extend(handle.join().unwrap_or_default());
         }
     }
 
     pub fn restart(&mut self, target: &TargetInfo, t: u64) -> bool {
+        // Before the track grows: the old worker must never see the new visit.
+        self.suspend();
+        self.collect();
         let track = self.sampler.displays.clone();
         // Window and Area captures have no display-follow history.
         if track.current().is_none() {
@@ -1026,6 +1037,7 @@ impl ScreenCaptureSession {
     pub fn stop(mut self) -> ScreenRecording {
         let duration_ms = self.elapsed_ms();
         self.suspend();
+        self.collect();
         let mut clips = std::mem::take(&mut self.clips);
         let video_path = if clips.len() == 1 {
             clips.pop().and_then(|clip| clip.path)
@@ -1067,6 +1079,7 @@ impl ScreenCaptureSession {
 impl Drop for ScreenCaptureSession {
     fn drop(&mut self) {
         self.suspend();
+        self.collect();
     }
 }
 
@@ -2827,12 +2840,14 @@ mod tests {
         let worker_frames = Arc::clone(&frames);
         let path = std::env::temp_dir().join(crate::make_bundle_id());
         let worker_path = path.clone();
+        let (stream_ended, ending) = flume::bounded::<()>(1);
         let worker = thread::spawn(move || {
             let deadline = Instant::now() + Duration::from_secs(2);
             while !worker_stopping.load(Ordering::Acquire) && Instant::now() < deadline {
                 thread::yield_now();
             }
             assert!(worker_stopping.load(Ordering::Acquire));
+            ending.recv_timeout(Duration::from_secs(10)).unwrap();
             worker_frames
                 .lock()
                 .unwrap()
@@ -2845,7 +2860,7 @@ mod tests {
                 frame: crate::screens::with_scale([0., 0., 64., 64.], 1.),
             }]
         });
-        let session = ScreenCaptureSession {
+        let mut session = ScreenCaptureSession {
             sampler: Sampler {
                 displays: Default::default(),
                 target: TargetInfo {
@@ -2870,6 +2885,10 @@ mod tests {
             sampler_thread: Some(worker),
             _recording: crate::retention::Recording::start(),
         };
+        // A mode switch suspends on the UI thread: it must not wait for the stream to end.
+        session.suspend();
+        assert!(session.running() && session.clips.is_empty());
+        stream_ended.send(()).unwrap();
         let recording = session.stop();
         let frames = recording.frames;
         assert_eq!(frames.len(), 1);

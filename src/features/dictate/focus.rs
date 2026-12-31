@@ -47,6 +47,12 @@ unsafe extern "C" {
 // during a pause is harmless. A gap in any speech being saved rules out the WAV.
 struct Coverage(Vec<Range<Instant>>);
 
+/// Between checks the AX observer queues each focus change and app switch, and the next check
+/// reads them, so none is missed. This only bounds how late a field that turns protected in
+/// place is seen. Each check is several calls the front app answers itself, for the whole take,
+/// and it is the app being drawn on: at 50 ms Parley waited on it for 7% of a dictation.
+const CHECK_EVERY: Duration = Duration::from_millis(250);
+
 impl Coverage {
     fn covers(&self, speech: &[Range<Instant>]) -> bool {
         !speech.is_empty()
@@ -286,7 +292,7 @@ fn track(
         if ending {
             return Some(covered);
         }
-        ending = match rx.recv_timeout(Duration::from_millis(50)) {
+        ending = match rx.recv_timeout(CHECK_EVERY) {
             Ok(true) => return None, // Secure Input was on at the boundary.
             Ok(false) | Err(RecvTimeoutError::Timeout) => false,
             Err(RecvTimeoutError::Disconnected) => true,

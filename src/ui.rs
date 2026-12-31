@@ -510,6 +510,8 @@ static EXPORTING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool:
 /// Until when the menu bar icon shows `StatusIcon::Flash`: a moment after a capture is saved.
 static ICON_FLASH_UNTIL: std::sync::Mutex<Option<Instant>> = std::sync::Mutex::new(None);
 const ICON_FLASH: Duration = Duration::from_millis(900);
+/// A gap between two UI ticks (8 ms apart) that a person sees as lag.
+const UI_STALL: Duration = Duration::from_millis(250);
 
 /// The menu bar icon for now: Recording while a recording runs, Flash just after one is saved,
 /// else Idle.
@@ -1584,9 +1586,18 @@ impl ParleyCoordinator {
         }
         match rec.source {
             CaptureSource::Screen { session, audio, .. } => {
-                // Drop joins the capture worker without assembling a discarded movie.
-                drop(session);
-                drop(audio);
+                // Drop joins the capture worker without assembling a discarded movie. That can
+                // take hundreds of ms, so not on the UI thread. The bundle goes now, so a quit
+                // cannot leave a cancelled recording to recover, and again once nothing writes.
+                let dir = rec.bundle_dir.clone();
+                let _ = std::fs::remove_dir_all(&dir);
+                let _ = std::thread::Builder::new()
+                    .name("parley-discard".into())
+                    .spawn(move || {
+                        drop(session);
+                        drop(audio);
+                        let _ = std::fs::remove_dir_all(dir);
+                    });
             }
             CaptureSource::Phone(session) => session.cancel(),
             CaptureSource::Lab => return Some((rec.target, rec._metal_overlay)),
@@ -6340,10 +6351,15 @@ pub fn run_app(
             let mut shown_status: Option<String> = None;
             let mut idle = DevIdle::for_app(variant, Instant::now());
             let mut next_check = Instant::now();
+            let mut next_front = Instant::now();
+            let mut last_tick = Instant::now();
+            let mut last_stall: Option<Instant> = None;
             loop {
                 cx.background_executor()
                     .timer(Duration::from_millis(8))
                     .await;
+                let gap = last_tick.elapsed();
+                last_tick = Instant::now();
                 let mut should_quit = false;
                 let _ = cx.update(|cx| {
                     let status = EXPORT_STATUS.lock().ok().and_then(|s| s.clone());
@@ -6507,7 +6523,18 @@ pub fn run_app(
                         loop_coord.update(cx, |coord, _| coord.tick_gate());
                     }
                     if loop_coord.read(cx).is_island_visible() {
-                        record_external_frontmost_app();
+                        // Each look asks LaunchServices; every tick was 8% of the UI thread.
+                        if Instant::now() >= next_front {
+                            next_front = Instant::now() + Duration::from_millis(100);
+                            record_external_frontmost_app();
+                        }
+                        // What a slow bar or slow ink was waiting for, at most every 5 s.
+                        if gap >= UI_STALL
+                            && last_stall.is_none_or(|at| at.elapsed() >= Duration::from_secs(5))
+                        {
+                            last_stall = Some(Instant::now());
+                            parley_log(format!("UI stalled {} ms", gap.as_millis()));
+                        }
                         loop_coord.update(cx, |coord, cx| coord.island_tick(cx));
                     }
                     if !loop_coord.read(cx).capture_waiting.0.is_empty() {
