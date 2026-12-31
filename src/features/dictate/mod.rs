@@ -19,6 +19,7 @@ pub mod cleanup;
 mod e2e;
 pub mod control;
 mod focus;
+pub use focus::warm_up;
 pub mod insert;
 pub mod queue;
 
@@ -47,14 +48,14 @@ pub struct Recording {
 impl Recording {
     pub fn start() -> anyhow::Result<Self> {
         let started = Instant::now();
-        let focus = focus::Guard::start();
+        let (focus, ready) = focus::Guard::start();
         #[cfg(debug_assertions)]
         let mic = match e2e::source().map_err(anyhow::Error::msg)? {
             Some(stream) => Take::fixture(started, stream),
-            None => Take::open(started, Route::Dictate)?,
+            None => Take::open(started, Route::Dictate, ready)?,
         };
         #[cfg(not(debug_assertions))]
-        let mic = Take::open(started, Route::Dictate)?;
+        let mic = Take::open(started, Route::Dictate, ready)?;
         let mut recording = Self::new(started, mic, focus);
         recording.enter_dictate();
         Ok(recording)
@@ -62,8 +63,8 @@ impl Recording {
 
     pub fn screen(started: Instant) -> anyhow::Result<Self> {
         // Even a screen-first take can end as a mixed Dictate recovery.
-        let focus = focus::Guard::start();
-        Ok(Self::new(started, Take::open(started, Route::Screen)?, focus))
+        let (focus, ready) = focus::Guard::start();
+        Ok(Self::new(started, Take::open(started, Route::Screen, ready)?, focus))
     }
 
     fn new(started: Instant, mic: Take, focus: focus::Guard) -> Self {

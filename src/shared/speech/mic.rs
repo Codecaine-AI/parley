@@ -134,12 +134,12 @@ impl Parts {
 }
 
 impl Take {
-    pub fn open(started: Instant, route: Route) -> anyhow::Result<Self> {
-        let device = if route == Route::Screen {
-            AudioRecorder::start(started)?
-        } else {
-            AudioRecorder::for_speech(started)?
-        };
+    pub fn open(
+        started: Instant,
+        route: Route,
+        ready: flume::Receiver<()>,
+    ) -> anyhow::Result<Self> {
+        let device = AudioRecorder::open(route == Route::Screen, started, Some(ready))?;
         Ok(Self::from_device(started, route, device))
     }
 

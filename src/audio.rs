@@ -4,6 +4,7 @@ use std::time::Instant;
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use flume::Receiver;
 
 const SAMPLE_RATE: u32 = 16_000;
 
@@ -106,7 +107,7 @@ impl InputClock {
 
 pub struct AudioRecorder {
     worker: Option<std::thread::JoinHandle<Result<()>>>,
-    stop_sender: Option<std::sync::mpsc::Sender<()>>,
+    stop_sender: Option<flume::Sender<()>>,
     samples: Arc<Mutex<Vec<f32>>>,
     /// When the capture clock started, and when the first sample was heard on it.
     clock_started: Instant,
@@ -122,7 +123,7 @@ impl AudioRecorder {
     /// `clock_started`: when the capture clock began (`SharedCaptureTelemetry::started_at`),
     /// which is before the microphone opens.
     pub fn start(clock_started: Instant) -> Result<Self> {
-        Self::open(true, clock_started)
+        Self::open(true, clock_started, None)
     }
 
     /// The microphone only for the capsule's waveform and words, while something else records the
@@ -131,7 +132,7 @@ impl AudioRecorder {
         if !crate::live_audio::wanted() {
             return None;
         }
-        Self::open(false, Instant::now())
+        Self::open(false, Instant::now(), None)
             .inspect_err(|error| crate::capture::parley_log(format!("Live audio: {error:#}")))
             .ok()
     }
@@ -144,24 +145,25 @@ impl AudioRecorder {
         self.heard_at.first.get().is_some()
     }
 
-    pub fn for_speech(started: Instant) -> Result<Self> {
-        Self::open(false, started)
-    }
-
     /// `recording`: this is the capture's own audio (its start is timed as `audio_ready_ms`).
-    fn open(recording: bool, clock_started: Instant) -> Result<Self> {
+    pub(crate) fn open(
+        recording: bool,
+        clock_started: Instant,
+        ready: Option<Receiver<()>>,
+    ) -> Result<Self> {
         let started = std::time::Instant::now();
         let samples = Arc::new(Mutex::new(Vec::new()));
         let heard_at = Arc::new(InputClock::default());
         let error = Arc::new(Mutex::new(None));
-        let (stop_sender, stop_receiver) = std::sync::mpsc::channel();
+        let (stop_sender, stop_receiver) = flume::unbounded();
         let worker_samples = Arc::clone(&samples);
         let worker_heard_at = Arc::clone(&heard_at);
         let worker_error = Arc::clone(&error);
         let worker = std::thread::Builder::new()
             .name("parley-audio".into())
             .spawn(move || {
-                let stream = Self::open_stream(worker_samples, worker_heard_at, worker_error)
+                let start = || Self::can_start(ready.as_ref(), &stop_receiver);
+                let stream = Self::open_stream(worker_samples, worker_heard_at, worker_error, start)
                     .inspect_err(|error| {
                         crate::capture::parley_log(format!("Microphone startup failed: {error:#}"));
                     })?;
@@ -198,13 +200,29 @@ impl AudioRecorder {
         })
     }
 
+    /// Prepare Core Audio in parallel. Cancellation wakes the worker even during an AX read.
+    pub(crate) fn can_start(ready: Option<&Receiver<()>>, stop: &Receiver<()>) -> bool {
+        if let Some(ready) = ready {
+            flume::Selector::new().recv(ready, |_| ()).recv(stop, |_| ()).wait();
+        }
+        !stop.is_disconnected()
+    }
+
     /// The chosen microphone (`mic`), else the macOS default. A chosen device that is missing or
     /// won't open never stops the recording.
     fn open_stream(
         samples: Arc<Mutex<Vec<f32>>>,
         heard_at: Arc<InputClock>,
         error: Arc<Mutex<Option<String>>>,
+        start: impl Fn() -> bool,
     ) -> Result<cpal::Stream> {
+        let open = |device: &cpal::Device| -> Result<_> {
+            let stream = Self::open_device(device, &samples, &heard_at, &error)?;
+            if start() {
+                stream.play().context("Could not start microphone")?;
+            }
+            Ok(stream)
+        };
         let choice = crate::mic::choice();
         if let Some(choice) = &choice {
             if let Some(device) = crate::mic::device(&choice.id) {
@@ -213,7 +231,7 @@ impl AudioRecorder {
                     name: device_name(&device).unwrap_or_else(|| choice.name.clone()),
                 };
                 crate::mic::note_pick(&crate::mic::Pick::Chosen(&input));
-                match Self::open_device(&device, samples.clone(), heard_at.clone(), error.clone()) {
+                match open(&device) {
                     Ok(stream) => {
                         crate::capture::parley_log(format!("Microphone: {}", input.name));
                         return Ok(stream);
@@ -242,7 +260,7 @@ impl AudioRecorder {
         let device = cpal::default_host()
             .default_input_device()
             .context("No microphone is available")?;
-        let stream = Self::open_device(&device, samples, heard_at, error)?;
+        let stream = open(&device)?;
         crate::capture::parley_log(format!(
             "Microphone: {} (default)",
             device_name(&device).unwrap_or_default()
@@ -252,9 +270,9 @@ impl AudioRecorder {
 
     fn open_device(
         device: &cpal::Device,
-        samples: Arc<Mutex<Vec<f32>>>,
-        heard_at: Arc<InputClock>,
-        error: Arc<Mutex<Option<String>>>,
+        samples: &Arc<Mutex<Vec<f32>>>,
+        heard_at: &Arc<InputClock>,
+        error: &Arc<Mutex<Option<String>>>,
     ) -> Result<cpal::Stream> {
         let supported = device.default_input_config()?;
         let config = supported.config();
@@ -279,7 +297,7 @@ impl AudioRecorder {
                 )?
             };
         }
-        let stream = match supported.sample_format() {
+        Ok(match supported.sample_format() {
             cpal::SampleFormat::F32 => stream!(f32),
             cpal::SampleFormat::F64 => stream!(f64),
             cpal::SampleFormat::I8 => stream!(i8),
@@ -293,9 +311,7 @@ impl AudioRecorder {
             cpal::SampleFormat::U32 => stream!(u32),
             cpal::SampleFormat::U64 => stream!(u64),
             format => bail!("Unsupported microphone format: {format}"),
-        };
-        stream.play().context("Could not start microphone")?;
-        Ok(stream)
+        })
     }
 
     fn join_worker(&mut self) -> Result<()> {
@@ -756,12 +772,12 @@ mod tests {
         let samples = Arc::new(Mutex::new(Vec::new()));
         let output = Arc::clone(&samples);
         let clock_started = Instant::now();
-        let (stop_sender, stop_receiver) = std::sync::mpsc::channel();
+        let (stop_sender, stop_receiver) = flume::unbounded();
         let worker = std::thread::spawn(move || {
             // Model a final callback flushed while the worker drops its stream.
             assert!(matches!(
                 stop_receiver.recv_timeout(Duration::from_secs(2)),
-                Err(std::sync::mpsc::RecvTimeoutError::Disconnected)
+                Err(flume::RecvTimeoutError::Disconnected)
             ));
             output.lock().unwrap().extend([0.1, 0.2, 0.3]);
             Ok(())

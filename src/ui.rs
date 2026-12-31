@@ -2131,20 +2131,30 @@ impl ParleyCoordinator {
         }
     }
 
+    /// Both bars show when the mic is still waiting for focus or the first device buffer.
+    fn bar_clock(&self) -> (u64, String) {
+        let mut take = self.dictation.as_ref();
+        let ms = if let Some(rec) = &self.active_recording {
+            if let CaptureSource::Screen { audio, .. } = &rec.source {
+                take = audio.as_ref();
+            }
+            rec.shown_ms(self.telemetry.elapsed_ms())
+        } else {
+            take.map_or(self.last_elapsed_ms, |t| t.mic.elapsed_ms())
+        };
+        if take.is_some_and(|t| !t.mic.heard_samples()) {
+            return (ms, "Mic…".into());
+        }
+        (ms, format_clock(ms))
+    }
+
     fn pill_snapshot(&self) -> crate::native::pill::PillSnapshot {
         use crate::native::pill::{
             PillSnapshot, PillStyle,
             model::Pres,
         };
         let controls = self.telemetry.controls();
-        let now_ms = self.telemetry.elapsed_ms();
-        let recording_ms = self
-            .active_recording
-            .as_ref()
-            .map(|rec| rec.shown_ms(now_ms))
-            .or_else(|| self.dictation.as_ref().map(|take| take.mic.elapsed_ms()));
-        let elapsed_ms = recording_ms.unwrap_or(self.last_elapsed_ms);
-        let clock = format_clock(elapsed_ms);
+        let (_, clock) = self.bar_clock();
         let has_iphone = self.iphone.is_some();
         let paused = self.is_paused();
         let cancel_key = pill_key(controls.cancel);
@@ -3537,19 +3547,13 @@ impl Render for HudPillWindow {
         let scale = coord.island_scale;
         let y_off = coord.island_y;
         let opacity = coord.island_opacity.clamp(0.0, 1.0);
-        let now_ms = coord.telemetry.elapsed_ms();
-        let recording_ms = coord
-            .active_recording
-            .as_ref()
-            .map(|rec| rec.shown_ms(now_ms));
-        let elapsed_ms = recording_ms.unwrap_or(coord.last_elapsed_ms);
+        let (elapsed_ms, clock) = coord.bar_clock();
         let switch = coord
             .switch
             .filter(|_| matches!(phase, IslandPhase::Selecting { .. }));
         let island_velocity = coord.island_velocity;
         let highlight_prev = coord.highlight_prev;
         let highlight_p = ease_out_cubic(motion::age(coord.highlight_since) / HIGHLIGHT_FADE_S);
-        let clock = format_clock(elapsed_ms);
         let has_iphone = coord.iphone.is_some();
         // The Recording capsule's trailing group: switch chips or controls, and the swap between.
         let chips = if matches!(phase, IslandPhase::Recording) {
@@ -3586,9 +3590,7 @@ impl Render for HudPillWindow {
             if snap_initial_width {
                 coord.island_width = target_width;
             }
-            if recording_ms.is_some() {
-                coord.last_elapsed_ms = elapsed_ms;
-            }
+            coord.last_elapsed_ms = elapsed_ms;
             if let (Some(morph), Some(layout)) = (coord.switch.as_mut(), switch_layout)
                 && morph.slide.is_none()
             {
@@ -6261,6 +6263,7 @@ pub fn run_app(
                 },
             );
         }
+        crate::features::dictate::warm_up();
         install_global_hotkeys(&telemetry);
         start_global_input_tap(Arc::clone(&telemetry));
         crate::retention::start();
