@@ -22,99 +22,131 @@ pub mod insert;
 pub mod queue;
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant, SystemTime};
+#[cfg(test)]
+use std::time::Duration;
+use std::time::{Instant, SystemTime};
 
 use crate::shared::log::parley_log;
+use crate::shared::speech::mic::{Finish, Route, Take};
 use crate::shared::speech::{self, Heard, Stream};
 
 use self::insert::Plan;
 use self::queue::{Delivery, Dictation};
 
-/// How often the microphone's new samples are handed to speech.
-const FEED_EVERY: Duration = Duration::from_millis(40);
-
-/// A piece of what the microphone heard goes to speech only while the dictation listens.
-pub fn feed(stream: &mut Stream, piece: &[f32], paused: bool) {
-    if !paused {
-        stream.push(piece);
-    }
-}
-
-/// The microphone of one dictation, read on its own thread and fed to a `Stream`.
+/// Dictation metadata travels with the single microphone, even while another mode owns
+/// the bar. The speech engine and delivery are started only by an explicit Finish.
 pub struct Recording {
-    paused: Arc<AtomicBool>,
-    stop: Arc<AtomicBool>,
-    worker: std::thread::JoinHandle<Result<Stream, String>>,
-    /// Unix ms when it started.
+    pub mic: Take,
     pub started_at_ms: u64,
-    /// The dictation's own clock, for the pause rule and the bar's timer.
     pub started: Instant,
-    cleanup_generation: u64,
+    cleanup_generation: Option<u64>,
+    protected: Vec<std::thread::JoinHandle<bool>>,
 }
 
 impl Recording {
-    /// Opens the microphone on a thread of its own, so the key never waits for it.
-    pub fn start() -> std::io::Result<Self> {
-        let cleanup_generation = cleanup::begin();
-        let paused = Arc::new(AtomicBool::new(false));
-        let stop = Arc::new(AtomicBool::new(false));
-        let (worker_paused, worker_stop) = (Arc::clone(&paused), Arc::clone(&stop));
-        let worker = std::thread::Builder::new()
-            .name("parley-dictate".into())
-            .spawn(move || {
-                // An Electron app builds its Accessibility tree now, so its field and caret can
-                // be read when the words go in.
-                #[cfg(target_os = "macos")]
-                insert::enable_web_accessibility();
-                #[cfg(debug_assertions)]
-                if let Some(stream) = e2e::source()? {
-                    return Ok(stream);
-                }
-                let mut mic = speech::mic::Mic::open().map_err(|error| format!("{error:#}"))?;
-                let mut stream = Stream::default();
-                loop {
-                    let stopping = worker_stop.load(Ordering::Acquire);
-                    feed(
-                        &mut stream,
-                        &mic.take_new(),
-                        worker_paused.load(Ordering::Acquire),
-                    );
-                    if stopping {
-                        break;
-                    }
-                    std::thread::sleep(FEED_EVERY);
-                }
-                mic.close();
-                Ok(stream)
-            })?;
-        Ok(Self {
-            cleanup_generation,
-            paused,
-            stop,
-            worker,
-            started_at_ms: unix_ms(SystemTime::now()),
-            started: Instant::now(),
-        })
+    pub fn start() -> anyhow::Result<Self> {
+        let started = Instant::now();
+        #[cfg(debug_assertions)]
+        let mic = match e2e::source().map_err(anyhow::Error::msg)? {
+            Some(stream) => Take::fixture(started, stream),
+            None => Take::open(started, Route::Dictate)?,
+        };
+        #[cfg(not(debug_assertions))]
+        let mic = Take::open(started, Route::Dictate)?;
+        let mut recording = Self::new(started, mic);
+        recording.enter_dictate();
+        Ok(recording)
     }
 
-    /// Milliseconds on the dictation's clock.
+    pub fn new(started: Instant, mic: Take) -> Self {
+        Self {
+            mic,
+            started_at_ms: unix_ms(SystemTime::now()),
+            started,
+            cleanup_generation: None,
+            protected: Vec::new(),
+        }
+    }
+
+    pub fn has_dictation(&self) -> bool {
+        self.cleanup_generation.is_some()
+    }
+
+    pub fn enter_dictate(&mut self) {
+        self.cleanup_generation.get_or_insert_with(cleanup::begin);
+        // Keep AX off the key path. Remember password focus even if it has changed by
+        // the time an unmatched piece of speech would be saved locally.
+        if let Ok(check) = std::thread::Builder::new()
+            .name("parley-dictate-focus".into())
+            .spawn(|| {
+                insert::enable_web_accessibility();
+                protected_focus()
+            })
+        {
+            self.protected.push(check);
+        }
+    }
+
     pub fn now_ms(&self) -> u64 {
         self.started.elapsed().as_millis() as u64
     }
 
-    pub fn set_paused(&self, paused: bool) {
-        self.paused.store(paused, Ordering::Release);
+    pub fn set_paused(&mut self, paused: bool) {
+        self.mic.change(
+            Instant::now(),
+            if paused {
+                Route::Paused
+            } else {
+                Route::Dictate
+            },
+        );
     }
 
-    /// Closes the microphone: what speech was fed.
-    pub fn stop(self) -> Result<Stream, String> {
-        self.stop.store(true, Ordering::Release);
-        self.worker
-            .join()
-            .map_err(|_| "the microphone thread stopped".to_owned())?
+    /// Only an explicit annotation Finish can leave unmatched speech on this Mac.
+    pub fn finish_annotation(self) -> anyhow::Result<(speech::mic::Parts, Option<&'static str>)> {
+        let parts = self.mic.finish(Finish::Annotation)?;
+        let notice = if parts.speech.is_empty() {
+            None
+        } else {
+            let protected = protected_take(self.protected);
+            match save_unmatched(&parts.speech, &recovery_dir(), protected) {
+                Ok(Some(_)) => Some("Dictate audio saved in Private Speech"),
+                Ok(None) => Some("Protected field. No private copy saved"),
+                Err(error) => {
+                    // A local disk failure must not throw away the synchronized narration too.
+                    parley_log(format!("Private speech could not be saved: {error:#}"));
+                    Some("Could not save private speech")
+                }
+            }
+        };
+        Ok((parts, notice))
     }
+}
+
+fn protected_take(checks: Vec<std::thread::JoinHandle<bool>>) -> bool {
+    checks.is_empty()
+        || checks.into_iter().any(|check| check.join().unwrap_or(true))
+        || protected_focus()
+}
+
+fn protected_focus() -> bool {
+    insert::focused().is_some_and(|(_, field)| insert::plan(&field) == Plan::Refuse)
+}
+
+pub fn recovery_dir() -> PathBuf {
+    queue::root().with_file_name("private-speech")
+}
+
+fn save_unmatched(stream: &Stream, dir: &Path, protected: bool) -> anyhow::Result<Option<PathBuf>> {
+    use std::os::unix::fs::DirBuilderExt;
+    if protected || stream.is_empty() {
+        return Ok(None);
+    }
+    std::fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(dir)?;
+    stream.write_wav(dir).map(Some)
 }
 
 fn unix_ms(at: SystemTime) -> u64 {
@@ -578,24 +610,40 @@ mod live {
     pub fn finish_live(recording: Recording) -> Outcome {
         #[cfg(debug_assertions)]
         let finish_started = Instant::now();
-        let generation = recording.cleanup_generation;
+        let generation = recording.cleanup_generation.expect("Dictate owns the bar");
         let started_at_ms = recording.started_at_ms;
-        let stream = match recording.stop() {
-            Ok(stream) => stream,
+        let mixed = recording.mic.had_screen();
+        let stream = match recording.mic.finish(super::Finish::Dictation) {
+            Ok(parts) => parts.speech,
             Err(error) => {
                 super::parley_log(format!("Dictate: microphone: {error}"));
                 return Outcome::failed("The microphone did not open");
             }
         };
         let duration_ms = stream.len() as u64 / 16;
+        // Only a mixed take with no transcript needs a local audio fallback. A refusal
+        // during delivery is final and never creates a recovery copy.
+        let failed_transcript = |message: &str| {
+            if mixed
+                && !stream.is_empty()
+                && !super::protected_take(recording.protected)
+                && let Ok(Some(_)) = super::save_unmatched(&stream, &super::recovery_dir(), false)
+            {
+                return Outcome::failed("No transcript. Audio saved in Private Speech");
+            }
+            Outcome::failed(message)
+        };
         let scratch = std::env::temp_dir().join("parley-dictate");
         let source = match stream.finish_dictation(&scratch, speech::prefers_deepgram()) {
             Ok(heard) => heard,
             Err(error) => {
                 super::parley_log(format!("Dictate: no audio file: {error:#}"));
-                return Outcome::failed("Not transcribed: the audio could not be saved");
+                return failed_transcript("Not transcribed: the audio could not be saved");
             }
         };
+        if mixed && source.heard.transcript.text.trim().is_empty() {
+            return failed_transcript("Heard no words");
+        }
         #[cfg(debug_assertions)]
         let raw = source.heard.transcript.text.clone();
         let ready = Instant::now();
@@ -1129,13 +1177,76 @@ mod tests {
     }
 
     #[test]
-    fn speech_hears_nothing_from_a_pause() {
-        let mut stream = Stream::default();
-        feed(&mut stream, &[0.1; 640], false);
-        feed(&mut stream, &[0.2; 640], true);
-        feed(&mut stream, &[0.3; 320], false);
-        assert_eq!(stream.len(), 960);
+    fn mixed_cancel_then_finish_while_paused_delivers_93_seconds_once_through_normal_privacy() {
+        use control::{Command, Controller};
+        let dir = queue::tests::temp("mixed-delivery");
+        let fake = Fake::new(text_field("AXTextField", false));
+        let start = Instant::now();
+        let mut controller = Controller::default();
+        assert_eq!(controller.begin(), Command::Start);
+        let mut source = Stream::default();
+        source.push(&vec![0.125; 89 * 16_000]);
+        source.push(&vec![0.25; 4 * 16_000]);
+        source.push(&vec![-0.5; 16_000]);
+        let mut take = Take::fixture(start, source);
+        controller.leave_bar();
+        take.add_screen(start + Duration::from_secs(89));
+        take.change(start + Duration::from_secs(93), Route::Paused);
+        take.undo_screen();
+        controller.return_to_bar(true, 93_000);
+        assert_eq!(controller.cancel_key(93_015), Command::None);
+        assert!(fake.asked().is_empty() && !dir.exists());
+        assert_eq!(controller.finish(), Command::Finish);
+        assert_eq!(controller.finish(), Command::None);
+        let stream = take.finish(Finish::Dictation).unwrap().speech;
+        assert_eq!(stream.len(), 1_488_000);
+        let duration = stream.len() as u64 / 16;
+        let text = heard("before and after", Engine::Apple, None);
+        let outcome = deliver(&fake, &dir, &text, 100, duration);
+        assert!(!outcome.failed);
+        assert_eq!(fake.asked(), ["write before and after to 1"]);
+        assert_eq!(*fake.clipboard.borrow(), "mine");
+        let queued = queue::pending(&dir);
+        assert_eq!(queued.len(), 1);
+        assert_eq!(queued[0].1.duration_ms, 93_000);
+        let refused = Fake::new(password());
+        assert!(deliver(&refused, &dir, &text, 200, duration).failed);
+        assert!(refused.asked().is_empty());
+        assert_eq!(queue::pending(&dir).len(), 1);
+        std::fs::remove_dir_all(dir).unwrap();
     }
+
+    #[test]
+    fn privacy_unmatched_speech_is_private_outside_both_queues_and_refused_for_passwords() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = queue::tests::temp("mixed");
+        let dir = root.join("private-speech");
+        let mut words = Stream::default();
+        words.push(&[0.25; 160]);
+        assert!(save_unmatched(&words, &dir, true).unwrap().is_none());
+        assert!(!dir.exists());
+        let path = save_unmatched(&words, &dir, false).unwrap().unwrap();
+        assert_eq!(
+            std::fs::metadata(&dir).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
+        assert_eq!(
+            std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        assert_eq!(
+            crate::audio::decode_wav_16k(&std::fs::read(path).unwrap())
+                .unwrap()
+                .len(),
+            160
+        );
+        assert!(!recovery_dir().starts_with(queue::root()));
+        assert!(!recovery_dir().starts_with(crate::handoff::builtin_captures_dir()));
+        assert!(!root.join("dictations").exists());
+        assert!(!root.join("captures").exists());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn cleanup_pipe_failures_deliver_complete_original_exactly_once() {
         use cleanup::worker::{Assets, Pool, MODEL};

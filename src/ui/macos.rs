@@ -445,6 +445,11 @@ objc2::define_class!(
     unsafe impl NSObjectProtocol for ParleyMenuTarget {}
 
     impl ParleyMenuTarget {
+        #[unsafe(method(showPrivateSpeech:))]
+        fn show_private_speech(&self, _sender: &AnyObject) {
+            let _ = self.ivars().sender.try_send(MenuAction::ShowPrivateSpeech);
+        }
+
         #[unsafe(method(copyOriginalDictation:))]
         fn copy_original_dictation(&self, _sender: &AnyObject) {
             let _ = self.ivars().sender.try_send(MenuAction::CopyOriginalDictation);
@@ -525,6 +530,9 @@ objc2::define_class!(
     unsafe impl NSMenuDelegate for ParleyMenuTarget {
         #[unsafe(method(menuNeedsUpdate:))]
         fn menu_needs_update(&self, menu: &NSMenu) {
+            if let Some(item) = menu.itemWithTag(PRIVATE_SPEECH_MENU_TAG) {
+                item.setHidden(!crate::features::dictate::recovery_dir().is_dir());
+            }
             if let Some(item) = menu.itemWithTag(ORIGINAL_DICTATION_MENU_TAG) {
                 item.setHidden(!crate::features::dictate::cleanup::has_original());
                 #[cfg(debug_assertions)]
@@ -552,6 +560,7 @@ objc2::define_class!(
 
 /// Tag on the original dictation recovery item.
 const ORIGINAL_DICTATION_MENU_TAG: isize = 0x5c52;
+const PRIVATE_SPEECH_MENU_TAG: isize = 0x5c53;
 /// Tag on the status menu's inbox rows, so each open can replace them.
 const INBOX_MENU_TAG: isize = 0x5c4a;
 /// Tag on **Export Last Capture as Video…**, shown only with `"videoExport": true`.
@@ -611,7 +620,7 @@ const MODE_MENU_TAGS: [(isize, crate::shared::settings::Mode); 3] = [
 // AppKit resolves itemWithTag to the first match. A collision silently updates another row.
 const _: () = {
     let tags = [
-        ORIGINAL_DICTATION_MENU_TAG, INBOX_MENU_TAG, EXPORT_VIDEO_MENU_TAG, RECENT_MENU_TAG,
+        PRIVATE_SPEECH_MENU_TAG, ORIGINAL_DICTATION_MENU_TAG, INBOX_MENU_TAG, EXPORT_VIDEO_MENU_TAG, RECENT_MENU_TAG,
         MODE_MENU_TAGS[0].0, MODE_MENU_TAGS[1].0, MODE_MENU_TAGS[2].0,
     ];
     let mut i = 0;
@@ -857,6 +866,11 @@ pub(super) fn install_status_bar() -> Option<flume::Receiver<MenuAction>> {
         sel!(openShortcuts:),
         "Press the key in any text field and talk. Click to change the key.",
     );
+    add("Show Private Speech in Finder", sel!(showPrivateSpeech:));
+    if let Some(item) = menu.itemAtIndex(menu.numberOfItems() - 1) {
+        item.setTag(PRIVATE_SPEECH_MENU_TAG);
+        item.setHidden(true);
+    }
     add("Copy original dictation", sel!(copyOriginalDictation:));
     if let Some(item) = menu.itemAtIndex(menu.numberOfItems() - 1) {
         item.setTag(ORIGINAL_DICTATION_MENU_TAG);

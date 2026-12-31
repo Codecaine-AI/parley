@@ -479,6 +479,13 @@ fn run(
     let mut previous = None;
     loop {
         let finishing = stopping.load(Ordering::Acquire);
+        if displays.suspended() {
+            if finishing {
+                return log;
+            }
+            thread::park_timeout(TICK);
+            continue;
+        }
         let visit = displays.current();
         let frame = visit.map_or(initial, |v| v.frame);
         let changed = visit != previous;
@@ -505,7 +512,7 @@ fn run(
                 if frame == initial { dock } else { None },
                 &mut cache,
             );
-            if displays.current() != visit {
+            if displays.suspended() || displays.current() != visit {
                 continue;
             }
             log.snapshot_calls += 1;

@@ -17,9 +17,24 @@ pub(crate) struct Visit {
 /// A recording owns this history. The sampler consumes changes in order, even if the
 /// pointer already came back to the original display before the worker woke up.
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Track(Arc<Mutex<Vec<Visit>>>);
+pub(crate) struct Track(Arc<Mutex<Vec<Visit>>>, Arc<std::sync::atomic::AtomicBool>);
 
 impl Track {
+    pub(super) fn pop(&self) {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .pop();
+    }
+
+    pub(super) fn set_suspended(&self, value: bool) {
+        self.1.store(value, std::sync::atomic::Ordering::Release);
+    }
+
+    pub fn suspended(&self) -> bool {
+        self.1.load(std::sync::atomic::Ordering::Acquire)
+    }
+
     pub fn current(&self) -> Option<Visit> {
         self.0
             .lock()
@@ -469,6 +484,41 @@ mod tests {
         assert!(keys.iter().all(|(k, _)| k.cursor == Some([0.5, 0.5])));
     }
 
+    #[test]
+    fn repeated_screen_intervals_preserve_prior_marks_and_drop_a_cancelled_addition() {
+        let (target, input, track) = setup();
+        let mut session = crate::pause::Session::default();
+        assert!(input.start_press(100, 100., 45., true));
+        assert!(input.end_press(120, 100., 45., true));
+        input.pause_input();
+        session.toggle(200);
+        let checkpoint = session.clone();
+        track.set_suspended(true);
+        input.pointer_down(250, -180., 220.);
+        assert!(track.at(1).is_none());
+        session.resume(500);
+        input.resume_target(&target, 500);
+        track.set_suspended(false);
+        input.resume_input();
+        assert!(input.start_press(520, 200., 45., true));
+        assert!(input.end_press(550, 200., 45., true));
+        input.pause_input();
+        input.discard_since(500);
+        session = checkpoint;
+        session.resume(900);
+        input.resume_target(&target, 900);
+        input.resume_input();
+        assert!(input.start_press(950, 225., 90., true));
+        assert!(input.end_press(980, 225., 90., true));
+        let (mut events, mut strokes) = input.finish_session();
+        let cuts = session.finish().unwrap();
+        cuts.cut_events(&mut events);
+        cuts.cut_strokes(&mut strokes);
+        assert_eq!(boundaries(&events), [200]);
+        assert_eq!(strokes.len(), 2);
+        assert_eq!((strokes[0].t0, strokes[1].t0), (100, 250));
+    }
+
     fn action_sequence(input: &SharedCaptureTelemetry) {
         input.pointer_down(900, 240., 45.);
         input.pointer_up(935, 240., 45., false);
@@ -706,11 +756,38 @@ mod tests {
             &mut ActivityLog::default(),
             None,
         );
-        let audio = crate::audio::recorded_audio_from_wav(crate::audio::encode_wav_16k(&vec![
-                0.;
-                3200 * 16
-            ])?)?
-        .cut(&cuts)?;
+        // Start with 89 seconds of Dictate speech. Only the three seconds of active
+        // Screen audio belong in this bundle, including both sides of the visual pause.
+        use crate::shared::speech::{
+            Stream,
+            mic::{Finish, Route, Take},
+        };
+        let start = std::time::Instant::now();
+        let at = |ms| start + std::time::Duration::from_millis(ms);
+        let mut samples = Stream::default();
+        for (ms, value) in [(89_000, -0.5), (1_400, 0.125), (200, -0.75), (1_600, 0.25)] {
+            samples.push(&vec![value; ms * 16]);
+        }
+        let mut take = Take::fixture(start, samples);
+        take.add_screen(at(89_000));
+        take.change(at(90_400), Route::Paused);
+        take.change(at(90_600), Route::Screen);
+        take.change(at(92_200), Route::Paused);
+        let parts = take.finish(Finish::Annotation)?;
+        assert_eq!(parts.speech.len(), 89_000 * 16);
+        let audio = parts.narration()?;
+        assert_eq!(audio.offset_ms, 0);
+        let pcm = crate::audio::decode_wav_pcm16(&audio.wav_bytes)?;
+        assert!(
+            pcm[..1_400 * 16]
+                .iter()
+                .all(|&s| s == crate::audio::pcm16(0.125))
+        );
+        assert!(
+            pcm[1_400 * 16..]
+                .iter()
+                .all(|&s| s == crate::audio::pcm16(0.25))
+        );
         assert_eq!(audio.duration_ms, recording.duration_ms);
         std::fs::write(dir.join("audio.wav"), audio.wav_bytes)?;
         let (_, bundle, _) = crate::build_bundle_from_parts(

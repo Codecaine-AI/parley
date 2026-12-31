@@ -95,6 +95,21 @@
       "docs": ["README.md#dictate"]
     },
     {
+      "id": "switch-dictate-annotate",
+      "group": "start",
+      "name": "Switch between Dictate and Annotate",
+      "says": "One microphone keeps the unpaused speech across switches. Dictate stops screen capture. Cancelling an added annotation returns to Dictate paused with speech intact. Finish delivers once in the selected mode.",
+      "status": "branch:feat/preserve-speech-across-annotate",
+      "platforms": ["mac"],
+      "added": "2026-12-31",
+      "note": "Only active screen speech goes into a finished recording. Show Private Speech in Finder opens local recovery audio outside Hub queues.",
+      "shortcuts": [
+        { "keys": "⌥⇧S", "does": "Start or continue Annotate from Dictate" },
+        { "keys": "Right ⌥", "does": "Press the Dictate key alone to stop screen capture and return to Dictate" }
+      ],
+      "docs": ["README.md#switch-between-dictate-and-annotate"]
+    },
+    {
       "id": "work-trail",
       "group": "storage",
       "name": "Work trail to the Hub",

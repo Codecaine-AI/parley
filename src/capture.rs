@@ -193,7 +193,7 @@ pub enum TapInput {
     /// `dictate_only`: with the held Dictate key (Right ⌃ + Esc), which Annotate never takes.
     Cancel { at_ms: u64, dictate_only: bool },
     /// ⌥⇧S (or the configured shortcut) went down; `shortcut::Shortcut` decides what it means.
-    /// It can start Annotate, which drops a dictation.
+    /// Annotate borrows the existing microphone if Dictate already has the bar.
     CaptureShortcut,
 }
 
@@ -892,6 +892,7 @@ pub fn capture_size(target: &TargetInfo, long_edge: f64) -> (u32, u32) {
 /// What the platform's sampler thread records into. It runs until `stopping`, pushes candidate
 /// frames (at once when `urgent`), stores when the movie started into `video_offset_ms`, and
 /// returns the movie it wrote.
+#[derive(Clone)]
 pub(crate) struct Sampler {
     pub displays: displays::Track,
     pub target: TargetInfo,
@@ -900,6 +901,8 @@ pub(crate) struct Sampler {
     pub excluded_window_ids: Arc<Mutex<Vec<u32>>>,
     pub started_at: Instant,
     pub stopping: Arc<AtomicBool>,
+    /// Only the initial visit of a new interval can fail its handoff from Dictate.
+    pub start_failed: Arc<AtomicBool>,
     pub urgent: Arc<AtomicBool>,
     pub frames: Arc<Mutex<CandidateBuffer>>,
     pub video_offset_ms: Arc<AtomicU64>,
@@ -908,12 +911,8 @@ pub(crate) struct Sampler {
 /// Active screen + optional MP4 recorder (ScreenCaptureKit on macOS, Windows.Graphics.Capture
 /// and Media Foundation on Windows).
 pub struct ScreenCaptureSession {
-    candidate_size: (u32, u32),
-    started_at: Instant,
-    stopping: Arc<AtomicBool>,
-    urgent_snapshot: Arc<AtomicBool>,
-    frames: Arc<Mutex<CandidateBuffer>>,
-    video_offset_ms: Arc<AtomicU64>,
+    sampler: Sampler,
+    clips: Vec<displays::Clip>,
     sampler_thread: Option<JoinHandle<Vec<displays::Clip>>>,
     _recording: crate::retention::Recording,
 }
@@ -926,61 +925,99 @@ impl ScreenCaptureSession {
         started_at: Instant,
         displays: displays::Track,
     ) -> Self {
-        let stopping = Arc::new(AtomicBool::new(false));
-        let urgent_snapshot = Arc::new(AtomicBool::new(true));
-        let frames = Arc::new(Mutex::new(CandidateBuffer::new(CANDIDATE_BUDGET_BYTES)));
-        let video_offset_ms = Arc::new(AtomicU64::new(0));
-
-        let thread_stopping = Arc::clone(&stopping);
-        let thread_urgent = Arc::clone(&urgent_snapshot);
-        let thread_frames = Arc::clone(&frames);
-        let thread_offset = Arc::clone(&video_offset_ms);
-        let candidate_size = capture_size(&target, CANDIDATE_EDGE);
-        let sampler_target = target;
-        let sampler_thread = thread::Builder::new()
-            .name("parley-frame-sampler".into())
-            .spawn(move || {
-                platform::run_sampler(Sampler {
-                    displays,
-                    target: sampler_target,
-                    video_output_path,
-                    excluded_window_ids,
-                    started_at,
-                    stopping: thread_stopping,
-                    urgent: thread_urgent,
-                    frames: thread_frames,
-                    video_offset_ms: thread_offset,
-                })
-            })
-            .ok();
-
-        Self {
-            candidate_size,
-            started_at,
-            stopping,
-            urgent_snapshot,
-            frames,
-            video_offset_ms,
-            sampler_thread,
+        let mut session = Self {
+            sampler: Sampler {
+                displays,
+                target,
+                video_output_path,
+                excluded_window_ids,
+                started_at,
+                stopping: Default::default(),
+                start_failed: Default::default(),
+                urgent: Arc::new(AtomicBool::new(true)),
+                frames: Arc::new(Mutex::new(CandidateBuffer::new(CANDIDATE_BUDGET_BYTES))),
+                video_offset_ms: Default::default(),
+            },
+            clips: Vec::new(),
+            sampler_thread: None,
             _recording: crate::retention::Recording::start(),
+        };
+        session.start_worker();
+        session
+    }
+
+    fn start_worker(&mut self) {
+        self.sampler.start_failed = Default::default();
+        let sampler = self.sampler.clone();
+        let first = self.clips.len();
+        sampler.stopping.store(false, Ordering::Release);
+        self.sampler_thread = thread::Builder::new()
+            .name("parley-frame-sampler".into())
+            .spawn(move || platform::run_sampler(sampler, first))
+            .ok();
+    }
+
+    pub fn running(&self) -> bool {
+        self.sampler_thread
+            .as_ref()
+            .is_some_and(|worker| !worker.is_finished())
+    }
+
+    pub fn start_failed(&self) -> bool {
+        !self.running() || self.sampler.start_failed.load(Ordering::Acquire)
+    }
+
+    /// Dictate must have no active screen stream. Join also waits for a late SCK start.
+    /// The next interval reuses the candidate budget and the original clock and canvas.
+    pub fn suspend(&mut self) {
+        self.sampler.displays.set_suspended(true);
+        self.sampler.stopping.store(true, Ordering::Release);
+        if let Some(handle) = self.sampler_thread.take() {
+            handle.thread().unpark();
+            self.clips.extend(handle.join().unwrap_or_default());
         }
     }
 
+    pub fn restart(&mut self, target: &TargetInfo, t: u64) -> bool {
+        let track = self.sampler.displays.clone();
+        // Window and Area captures have no display-follow history.
+        if track.current().is_none() {
+            track.push(displays::Visit {
+                t: 0,
+                display_id: self.sampler.target.display_id,
+                frame: self.sampler.target.frame,
+            });
+        }
+        track.push(displays::Visit {
+            t,
+            display_id: target.display_id,
+            frame: target.frame,
+        });
+        self.start_worker();
+        if !self.running() {
+            track.pop();
+            return false;
+        }
+        track.set_suspended(false);
+        true
+    }
+
     pub fn request_immediate_frame(&self) {
-        self.urgent_snapshot.store(true, Ordering::Release);
+        self.sampler.urgent.store(true, Ordering::Release);
         if let Some(ref handle) = self.sampler_thread {
             handle.thread().unpark();
         }
     }
 
     pub fn elapsed_ms(&self) -> u64 {
-        self.started_at.elapsed().as_millis() as u64
+        self.sampler.started_at.elapsed().as_millis() as u64
     }
 
     /// While paused no candidate frame is kept. The movie goes on; `pause::Cuts` takes the
     /// pause out of it at finish.
     pub fn set_paused(&self, paused: bool) {
-        self.frames
+        self.sampler
+            .frames
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .set_paused(paused);
@@ -988,15 +1025,8 @@ impl ScreenCaptureSession {
 
     pub fn stop(mut self) -> ScreenRecording {
         let duration_ms = self.elapsed_ms();
-        self.stopping.store(true, Ordering::Release);
-        let mut clips = self
-            .sampler_thread
-            .take()
-            .and_then(|handle| {
-                handle.thread().unpark();
-                handle.join().ok()
-            })
-            .unwrap_or_default();
+        self.suspend();
+        let mut clips = std::mem::take(&mut self.clips);
         let video_path = if clips.len() == 1 {
             clips.pop().and_then(|clip| clip.path)
         } else {
@@ -1004,6 +1034,7 @@ impl ScreenCaptureSession {
         };
         let buffer = std::mem::replace(
             &mut *self
+                .sampler
                 .frames
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner),
@@ -1013,7 +1044,7 @@ impl ScreenCaptureSession {
         if collected.is_empty() {
             // A failed or very short stream has no picture. The movie can still
             // supply the actual keyframe. Never substitute a fabricated desktop.
-            let (width, height) = self.candidate_size;
+            let (width, height) = capture_size(&self.sampler.target, CANDIDATE_EDGE);
             collected.push(RgbaFrame::new(
                 0,
                 width,
@@ -1028,18 +1059,14 @@ impl ScreenCaptureSession {
             frames: collected,
             video: valid_video,
             duration_ms: duration_ms.max(100),
-            video_offset_ms: self.video_offset_ms.load(Ordering::Acquire),
+            video_offset_ms: self.sampler.video_offset_ms.load(Ordering::Acquire),
         }
     }
 }
 
 impl Drop for ScreenCaptureSession {
     fn drop(&mut self) {
-        self.stopping.store(true, Ordering::Release);
-        if let Some(handle) = self.sampler_thread.take() {
-            handle.thread().unpark();
-            let _ = handle.join();
-        }
+        self.suspend();
     }
 }
 
@@ -1628,6 +1655,14 @@ impl SharedCaptureTelemetry {
             && accessibility_granted()
     }
 
+    pub(crate) fn instant_at(&self, ms: u64) -> Instant {
+        *self
+            .started_at
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            + Duration::from_millis(ms)
+    }
+
     pub(crate) fn display_visit(&self) -> Option<displays::Visit> {
         self.follow
             .lock()
@@ -1635,6 +1670,33 @@ impl SharedCaptureTelemetry {
             .as_ref()?
             .track
             .current()
+    }
+
+    pub(crate) fn discard_since(&self, from: u64) {
+        self.events
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .retain(|event| event.timestamp_ms() < from);
+        self.strokes
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .retain(|stroke| stroke.t0 < from);
+    }
+
+    /// A resumed visual interval starts a new visit, even on the same display.
+    pub(crate) fn resume_target(&self, target: &TargetInfo, t: u64) {
+        *self
+            .target_frame
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = target.frame;
+        self.events
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(InteractionEvent::DisplayChange {
+                t,
+                display_id: target.display_id,
+                frame: target.frame,
+            });
     }
 
     /// Called only on a mouse-down that passed the window and ownership checks.
@@ -2828,12 +2890,27 @@ mod tests {
             }]
         });
         let session = ScreenCaptureSession {
-            candidate_size: (64, 64),
-            started_at: Instant::now(),
-            stopping,
-            urgent_snapshot: Arc::new(AtomicBool::new(false)),
-            frames,
-            video_offset_ms: Arc::new(AtomicU64::new(120)),
+            sampler: Sampler {
+                displays: Default::default(),
+                target: TargetInfo {
+                    mode: CaptureMode::Display,
+                    frame: crate::screens::with_scale([0., 0., 64., 64.], 1.),
+                    display_id: 1,
+                    app: None,
+                    bundle_id: None,
+                    window_title: None,
+                    window_id: None,
+                },
+                video_output_path: None,
+                excluded_window_ids: Default::default(),
+                started_at: Instant::now(),
+                stopping,
+                start_failed: Default::default(),
+                urgent: Default::default(),
+                frames,
+                video_offset_ms: Arc::new(AtomicU64::new(120)),
+            },
+            clips: vec![],
             sampler_thread: Some(worker),
             _recording: crate::retention::Recording::start(),
         };

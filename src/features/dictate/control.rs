@@ -66,6 +66,7 @@ pub struct Controller {
     /// The pause rule's state, while listening or paused.
     session: Option<Session>,
     working: bool,
+    tap_armed: bool,
     /// The press under way started the dictation (hold mode: a chord drops it).
     started_by_press: bool,
     /// The press under way resumed it (hold mode: a chord pauses it again).
@@ -103,6 +104,7 @@ impl Controller {
     }
 
     /// How long it has been paused in all at `now_ms`: the bar's timer stands still.
+    #[cfg(test)]
     pub fn paused_ms(&self, now_ms: u64) -> u64 {
         self.session.as_ref().map_or(0, |s| s.paused_ms(now_ms))
     }
@@ -113,14 +115,18 @@ impl Controller {
             PressMode::Tap => {
                 self.held = false;
                 match edge {
-                    Edge::Down => self.cancelled_in_press = false,
+                    Edge::Down => {
+                        self.tap_armed = true;
+                        self.cancelled_in_press = false;
+                    }
                     Edge::Up { clean } => {
                         let spent = std::mem::take(&mut self.cancelled_in_press);
-                        if clean && !spent {
+                        if std::mem::take(&mut self.tap_armed) && clean && !spent {
                             return self.tap(now_ms);
                         }
                     }
-                    Edge::Chord | Edge::HoldDown { .. } | Edge::HoldUp { .. } => {}
+                    Edge::Chord => self.tap_armed = false,
+                    Edge::HoldDown { .. } | Edge::HoldUp { .. } => {}
                 }
                 Command::None
             }
@@ -222,6 +228,30 @@ impl Controller {
         let command = self.start();
         self.begun_without_key = true;
         command
+    }
+
+    /// Transfer only the controls. The take and all earlier words stay owned by the caller.
+    pub fn leave_bar(&mut self) {
+        debug_assert_ne!(self.phase(), Phase::Working);
+        *self = Self::default();
+    }
+
+    /// Returning does not start a second microphone. An Esc echo or an Up left over
+    /// from the previous mode must not discard, insert or resume these words.
+    pub fn return_to_bar(&mut self, paused: bool, now_ms: u64) {
+        self.leave_bar();
+        self.begin();
+        if paused {
+            self.cancel_key(now_ms);
+        }
+    }
+
+    /// Once a hold contains speech, a chord may pause it but cannot discard it.
+    pub fn protect_hold(&mut self) {
+        if self.started_by_press {
+            self.started_by_press = false;
+            self.resumed_by_press = true;
+        }
     }
 
     fn resume(&mut self, now_ms: u64) -> Command {

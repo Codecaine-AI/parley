@@ -5,12 +5,32 @@
 use crate::capture::TapInput;
 use crate::shared::hotkeys::modifier::{Edge, PressMode};
 
+/// During Annotate a switch requires an entire, clean Dictate press. In hold mode a
+/// down edge may be the start of a chord, so the decision waits for the last release.
+#[derive(Default)]
+pub struct SwitchPress {
+    hold: crate::shared::hotkeys::trigger::Hold,
+    armed: bool,
+}
+
+impl SwitchPress {
+    pub fn accept(&mut self, edge: Edge) -> bool {
+        match self.hold.step(edge) {
+            Some(Edge::Down) => self.armed = true,
+            Some(Edge::Chord) => self.armed = false,
+            Some(Edge::Up { clean }) => return std::mem::take(&mut self.armed) && clean,
+            _ => {}
+        }
+        false
+    }
+}
+
 /// What the ordered inputs act on: the coordinator, or a fake in the tests.
 pub trait Target {
     /// A dictation has the bar (listening, paused or working).
     fn dictating(&self) -> bool;
-    /// A capture shortcut press is pending: its own poll takes the cancel key (`take_escape`).
-    fn shortcut_pending(&self) -> bool;
+    /// Consume Escape on a pending transition before considering the old bar.
+    fn cancel_pending_shortcut(&mut self) -> bool;
     fn dictate_key(&mut self, edge: Edge, press: PressMode);
     /// The cancel key, to the dictation (`pause::Session::press`).
     fn dictate_cancel(&mut self);
@@ -29,9 +49,12 @@ pub fn apply(inputs: impl IntoIterator<Item = TapInput>, target: &mut impl Targe
                 at_ms,
                 dictate_only,
             } => {
+                if target.cancel_pending_shortcut() {
+                    continue;
+                }
                 if target.dictating() {
                     target.dictate_cancel();
-                } else if !dictate_only && !target.shortcut_pending() {
+                } else if !dictate_only {
                     target.annotate_cancel(at_ms);
                 }
             }
@@ -52,8 +75,10 @@ mod tests {
         now_ms: u64,
         commands: Vec<Command>,
         annotate: Vec<&'static str>,
-        /// Annotate has the bar: the Dictate key does nothing (`ParleyCoordinator::dictate_key`).
+        /// Annotate has the bar. A whole clean Dictate press is needed to switch.
         annotate_active: bool,
+        switch_press: SwitchPress,
+        pending: bool,
     }
 
     impl Fake {
@@ -73,11 +98,16 @@ mod tests {
         fn dictating(&self) -> bool {
             self.controller.phase() != Phase::Idle
         }
-        fn shortcut_pending(&self) -> bool {
-            false
+        fn cancel_pending_shortcut(&mut self) -> bool {
+            self.switch_press = Default::default();
+            std::mem::take(&mut self.pending)
         }
         fn dictate_key(&mut self, edge: Edge, press: PressMode) {
             if self.annotate_active {
+                if self.switch_press.accept(edge) {
+                    self.annotate_active = false;
+                    self.controller.return_to_bar(press == PressMode::Hold, self.now_ms);
+                }
                 return;
             }
             let command = self.controller.key(edge, press, self.now_ms);
@@ -91,12 +121,11 @@ mod tests {
             self.annotate.push("cancel");
         }
         fn capture_shortcut(&mut self) {
-            // Annotate takes the bar and drops a live dictation (`set_island_phase`).
+            // Taking the bar spends any pending release, without finishing or cancelling.
             self.annotate.push("shortcut");
             self.annotate_active = true;
             if self.dictating() && self.controller.phase() != Phase::Working {
-                let command = self.controller.cancel();
-                self.run(command);
+                self.controller.leave_bar();
             }
         }
     }
@@ -117,6 +146,18 @@ mod tests {
         let mut fake = Fake::default();
         apply(inputs.iter().copied(), &mut fake);
         fake
+    }
+
+    #[test]
+    fn cancelling_a_pending_shortcut_does_not_discard_a_previously_paused_dictation() {
+        for cancel in [ESC, ESC_HELD] {
+            let mut fake = drained(&[DOWN, ESC, UP]);
+            fake.pending = true;
+            apply([cancel], &mut fake);
+            assert!(!fake.pending);
+            assert_eq!(fake.controller.phase(), Phase::Paused);
+            assert_eq!(fake.commands, [Command::Start, Command::Pause]);
+        }
     }
 
     #[test]
@@ -206,13 +247,86 @@ mod tests {
         // Release (insert) before the shortcut: the words go in, then Annotate takes the bar.
         let fake = drained(&[DOWN, UP, TapInput::CaptureShortcut]);
         assert!(fake.inserted());
-        // The shortcut before the release: the dictation is dropped, the release inserts nothing.
+        // The shortcut before the release: keep the take and spend the release.
         let fake = drained(&[DOWN, TapInput::CaptureShortcut, UP]);
-        assert_eq!(fake.commands, [Command::Start, Command::Cancel]);
+        assert_eq!(fake.commands, [Command::Start]);
         assert!(!fake.inserted());
         // The shortcut before the press: Annotate has the bar, no dictation starts.
         let fake = drained(&[TapInput::CaptureShortcut, DOWN, UP]);
         assert!(fake.commands.is_empty());
+    }
+
+    #[test]
+    fn escape_with_a_held_modifier_cannot_switch_a_recording_on_release() {
+        for esc in [ESC, ESC_HELD] {
+            let fake = drained(&[TapInput::CaptureShortcut, DOWN, esc, UP]);
+            assert!(fake.annotate_active);
+            assert!(fake.commands.is_empty());
+        }
+        let fake = drained(&[TapInput::CaptureShortcut, DOWN, UP]);
+        assert!(!fake.annotate_active);
+        assert_eq!(fake.controller.phase(), Phase::Paused);
+    }
+
+    #[test]
+    fn a_switch_needs_an_entire_clean_press_and_chords_cannot_switch() {
+        let mut switch = SwitchPress::default();
+        let up = Edge::Up { clean: true };
+        assert!(!switch.accept(up));
+        assert!(!switch.accept(Edge::Down));
+        assert!(!switch.accept(Edge::Chord));
+        assert!(!switch.accept(up));
+        assert!(!switch.accept(Edge::Down));
+        assert!(!switch.accept(Edge::Up { clean: false }));
+        assert!(!switch.accept(Edge::Down));
+        assert!(switch.accept(up));
+        assert!(!switch.accept(up));
+    }
+
+    #[test]
+    fn cancel_returns_paused_and_a_late_release_or_escape_echo_cannot_deliver_or_drop() {
+        let mut control = Controller::default();
+        assert_eq!(control.begin(), Command::Start);
+        control.leave_bar();
+        control.return_to_bar(true, 93_000);
+        assert_eq!(control.cancel_key(93_010), Command::None);
+        for mode in [PressMode::Tap, PressMode::Hold] {
+            assert_eq!(
+                control.key(Edge::Up { clean: true }, mode, 93_020),
+                Command::None
+            );
+        }
+        assert_eq!(control.phase(), Phase::Paused);
+        assert_eq!(control.finish(), Command::Finish);
+        assert_eq!(control.finish(), Command::None);
+        assert_eq!(control.cancel(), Command::None);
+    }
+
+    #[test]
+    fn a_hold_that_already_heard_words_can_chord_into_annotate_without_cancelling() {
+        let mut control = Controller::default();
+        assert_eq!(control.key(Edge::Down, PressMode::Hold, 0), Command::Start);
+        control.protect_hold();
+        assert_eq!(
+            control.key(Edge::Chord, PressMode::Hold, 89_000),
+            Command::Pause
+        );
+        control.leave_bar();
+        control.return_to_bar(false, 95_000);
+        assert_eq!(
+            control.key(Edge::Up { clean: true }, PressMode::Hold, 95_001),
+            Command::None
+        );
+        assert_eq!(control.phase(), Phase::Listening);
+        assert_eq!(
+            control.key(Edge::Down, PressMode::Hold, 96_000),
+            Command::None
+        );
+        assert_eq!(
+            control.key(Edge::Chord, PressMode::Hold, 96_002),
+            Command::Pause
+        );
+        assert_eq!(control.phase(), Phase::Paused);
     }
 
     mod overflow {

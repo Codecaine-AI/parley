@@ -32,6 +32,17 @@ The paste includes **local file paths**. An agent on this Mac can open the image
 
 Click a text field. Tap **Right Option** to speak and tap it again to insert the transcript. **Esc** pauses, and a second **Esc** cancels. Change the key or choose hold-to-talk in **Settings → Shortcuts**.
 
+### Switch between Dictate and Annotate
+
+Press **⌥⇧S** while dictating to start Annotate with the same microphone. You can switch at any time. Tap the Dictate key alone to stop screen capture and continue speaking. In hold mode, release the key to return paused. A modifier chord leaves Annotate in place.
+
+- Press **⌥⇧S** again from Dictate to continue with your earlier marks. A window or area keeps its original scope. Start iPhone recordings separately.
+- Cancel an added annotation to return to Dictate paused. Your words before and during that addition stay available. Cancel the paused dictation only to discard the take.
+- Finish in **Dictate** to insert all unpaused speech once. Parley discards the screen draft.
+- Finish in **Annotate** to save one recording. Only speech from active screen intervals goes into its audio and transcript.
+
+**Show Private Speech in Finder** opens local WAV files for speech outside the finished recording. A failed mixed dictation with no transcript can also leave a WAV here. These files stay outside the capture and dictation queues. Parley skips this copy for protected fields. Delete the files in Finder when you no longer need them.
+
 ## Install
 
 Build Codecaine’s fork from source on macOS 15 or later. Install Rust with Cargo, Python 3 and Xcode with the Metal toolchain. Run these commands from the repository root.
