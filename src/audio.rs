@@ -691,6 +691,50 @@ mod tests {
     }
 
     #[test]
+    fn privacy_paused_dictate_keeps_the_first_screen_buffer_and_retries_safely() {
+        use crate::shared::speech::mic::{Finish, Route, Take};
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        let clock = Arc::new(InputClock::default());
+        clock.first.set(start).unwrap();
+        let samples = Arc::new(Mutex::new(Vec::new()));
+        let device = AudioRecorder {
+            worker: None,
+            stop_sender: None,
+            samples: samples.clone(),
+            clock_started: start,
+            heard_at: clock.clone(),
+            error: Default::default(),
+            preview: None,
+            shown: None,
+        };
+        let mut take = Take::from_device(start, Route::Dictate, device);
+        let callback = |until, value| {
+            let mut data = samples.lock().unwrap();
+            let from = data.len();
+            data.resize(until * 16, value);
+            clock.silence(from, &mut data[from..]);
+        };
+        take.change(start, Route::Paused);
+        for ms in [100, 300, 500] {
+            take.prepare_screen(at(ms));
+            callback(ms as usize + 80, 0.25); // while the overlay opens
+            if ms != 300 {
+                take.add_screen(at(ms));
+            }
+            // A failed restart keeps the preceding pause open.
+            take.change(at(ms + 80), Route::Paused);
+            callback(ms as usize + 100, -0.5);
+        }
+        let parts = take.finish(Finish::Annotation).unwrap();
+        assert!(parts.speech.is_empty());
+        let pcm = decode_wav_pcm16(&parts.narration().unwrap().wav_bytes).unwrap();
+        assert_eq!(pcm.len(), 2 * 1280);
+        assert!(pcm.iter().all(|&s| s == pcm16(0.25)));
+        eprintln!("Initial start and retry retained 1280/1280 samples each, failed restart retained 0");
+    }
+
+    #[test]
     fn privacy_paused_samples_are_muted_before_preview_even_for_a_late_callback() {
         let clock = InputClock::default();
         let start = Instant::now();

@@ -58,7 +58,7 @@ impl ParleyCoordinator {
             return false;
         };
         let t = self.telemetry.elapsed_ms();
-        take.mic.change(
+        take.change_route(
             self.telemetry.instant_at(t),
             if paused {
                 Route::Paused
@@ -117,8 +117,12 @@ impl ParleyCoordinator {
             } else {
                 rec.target.clone()
             };
-        let overlay = self.recording_overlay(&target, cx);
         let t = self.telemetry.elapsed_ms();
+        let at = self.telemetry.instant_at(t);
+        if let Some(take) = &mut self.dictation {
+            take.prepare_screen(at);
+        }
+        let overlay = self.recording_overlay(&target, cx);
         let CaptureSource::Screen {
             session,
             audio,
@@ -136,7 +140,7 @@ impl ParleyCoordinator {
         }
         *checkpoint = Some((t, rec.pause.clone()));
         rec.pause.resume(t);
-        *audio = self.transfer_speech(self.telemetry.instant_at(t));
+        *audio = self.transfer_speech(at);
         self.telemetry.resume_target(&target, t);
         rec._metal_overlay = overlay;
         rec.started = Instant::now();

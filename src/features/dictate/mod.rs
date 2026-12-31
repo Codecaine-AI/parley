@@ -18,6 +18,7 @@ pub mod cleanup;
 #[path = "../../../tools/dictate-e2e/harness.rs"]
 mod e2e;
 pub mod control;
+mod focus;
 pub mod insert;
 pub mod queue;
 
@@ -40,12 +41,13 @@ pub struct Recording {
     pub started_at_ms: u64,
     pub started: Instant,
     cleanup_generation: Option<u64>,
-    protected: Vec<std::thread::JoinHandle<bool>>,
+    focus: focus::Guard,
 }
 
 impl Recording {
     pub fn start() -> anyhow::Result<Self> {
         let started = Instant::now();
+        let focus = focus::Guard::start();
         #[cfg(debug_assertions)]
         let mic = match e2e::source().map_err(anyhow::Error::msg)? {
             Some(stream) => Take::fixture(started, stream),
@@ -53,18 +55,24 @@ impl Recording {
         };
         #[cfg(not(debug_assertions))]
         let mic = Take::open(started, Route::Dictate)?;
-        let mut recording = Self::new(started, mic);
+        let mut recording = Self::new(started, mic, focus);
         recording.enter_dictate();
         Ok(recording)
     }
 
-    pub fn new(started: Instant, mic: Take) -> Self {
+    pub fn screen(started: Instant) -> anyhow::Result<Self> {
+        // Even a screen-first take can end as a mixed Dictate recovery.
+        let focus = focus::Guard::start();
+        Ok(Self::new(started, Take::open(started, Route::Screen)?, focus))
+    }
+
+    fn new(started: Instant, mic: Take, focus: focus::Guard) -> Self {
         Self {
             mic,
             started_at_ms: unix_ms(SystemTime::now()),
             started,
             cleanup_generation: None,
-            protected: Vec::new(),
+            focus,
         }
     }
 
@@ -74,17 +82,15 @@ impl Recording {
 
     pub fn enter_dictate(&mut self) {
         self.cleanup_generation.get_or_insert_with(cleanup::begin);
-        // Keep AX off the key path. Remember password focus even if it has changed by
-        // the time an unmatched piece of speech would be saved locally.
-        if let Ok(check) = std::thread::Builder::new()
-            .name("parley-dictate-focus".into())
-            .spawn(|| {
-                insert::enable_web_accessibility();
-                protected_focus()
-            })
-        {
-            self.protected.push(check);
-        }
+        self.focus.check();
+        let _ = std::thread::Builder::new()
+            .name("parley-dictate-web".into())
+            .spawn(insert::enable_web_accessibility);
+    }
+
+    pub fn prepare_screen(&mut self, at: Instant) {
+        self.mic.prepare_screen(at);
+        self.focus.check();
     }
 
     pub fn now_ms(&self) -> u64 {
@@ -92,7 +98,7 @@ impl Recording {
     }
 
     pub fn set_paused(&mut self, paused: bool) {
-        self.mic.change(
+        self.change_route(
             Instant::now(),
             if paused {
                 Route::Paused
@@ -102,16 +108,20 @@ impl Recording {
         );
     }
 
+    pub fn change_route(&mut self, at: Instant, route: Route) {
+        self.mic.change(at, route);
+        self.focus.check();
+    }
+
     /// Only an explicit annotation Finish can leave unmatched speech on this Mac.
     pub fn finish_annotation(self) -> anyhow::Result<(speech::mic::Parts, Option<&'static str>)> {
         let parts = self.mic.finish(Finish::Annotation)?;
         let notice = if parts.speech.is_empty() {
             None
         } else {
-            let protected = protected_take(self.protected);
-            match save_unmatched(&parts.speech, &recovery_dir(), protected) {
+            match save_unmatched(&parts.speech, &recovery_dir(), self.focus, &parts.speech_spans) {
                 Ok(Some(_)) => Some("Dictate audio saved in Private Speech"),
-                Ok(None) => Some("Protected field. No private copy saved"),
+                Ok(None) => Some("Could not verify safe focus. No private copy saved"),
                 Err(error) => {
                     // A local disk failure must not throw away the synchronized narration too.
                     parley_log(format!("Private speech could not be saved: {error:#}"));
@@ -123,23 +133,18 @@ impl Recording {
     }
 }
 
-fn protected_take(checks: Vec<std::thread::JoinHandle<bool>>) -> bool {
-    checks.is_empty()
-        || checks.into_iter().any(|check| check.join().unwrap_or(true))
-        || protected_focus()
-}
-
-fn protected_focus() -> bool {
-    insert::focused().is_some_and(|(_, field)| insert::plan(&field) == Plan::Refuse)
-}
-
 pub fn recovery_dir() -> PathBuf {
     queue::root().with_file_name("private-speech")
 }
 
-fn save_unmatched(stream: &Stream, dir: &Path, protected: bool) -> anyhow::Result<Option<PathBuf>> {
+fn save_unmatched(
+    stream: &Stream,
+    dir: &Path,
+    focus: focus::Guard,
+    spans: &[std::ops::Range<Instant>],
+) -> anyhow::Result<Option<PathBuf>> {
     use std::os::unix::fs::DirBuilderExt;
-    if protected || stream.is_empty() {
+    if stream.is_empty() || !focus.allows(spans) {
         return Ok(None);
     }
     std::fs::DirBuilder::new()
@@ -613,8 +618,8 @@ mod live {
         let generation = recording.cleanup_generation.expect("Dictate owns the bar");
         let started_at_ms = recording.started_at_ms;
         let mixed = recording.mic.had_screen();
-        let stream = match recording.mic.finish(super::Finish::Dictation) {
-            Ok(parts) => parts.speech,
+        let (stream, spans) = match recording.mic.finish(super::Finish::Dictation) {
+            Ok(parts) => (parts.speech, parts.speech_spans),
             Err(error) => {
                 super::parley_log(format!("Dictate: microphone: {error}"));
                 return Outcome::failed("The microphone did not open");
@@ -626,8 +631,9 @@ mod live {
         let failed_transcript = |message: &str| {
             if mixed
                 && !stream.is_empty()
-                && !super::protected_take(recording.protected)
-                && let Ok(Some(_)) = super::save_unmatched(&stream, &super::recovery_dir(), false)
+                && let Ok(Some(_)) = super::save_unmatched(
+                    &stream, &super::recovery_dir(), recording.focus, &spans,
+                )
             {
                 return Outcome::failed("No transcript. Audio saved in Private Speech");
             }
@@ -1217,15 +1223,49 @@ mod tests {
     }
 
     #[test]
+    fn privacy_mixed_recovery_refuses_a_transient_password_or_a_gap_even_after_focus_returns() {
+        let dir = queue::tests::temp("recovery-focus");
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        let normal = || Some(text_field("AXTextField", false));
+        for finish in [Finish::Annotation, Finish::Dictation] {
+            let mut source = Stream::default();
+            source.push(&[0.25; 480]);
+            let mut take = Take::fixture(start, source);
+            take.add_screen(at(10));
+            take.change(at(20), Route::Paused);
+            take.undo_screen();
+            take.add_screen(at(25));
+            let parts = take.finish(finish).unwrap();
+            assert_eq!(parts.speech_spans[0], start..at(10));
+            assert_eq!(parts.speech_spans[1], at(10)..at(20));
+            assert!(parts.speech.len() >= 320); // includes the cancelled screen visit
+            for guard in [
+                focus::Guard::fixture(start, [normal(), Some(password()), normal()]),
+                focus::Guard::fixture(start, [normal(), None, normal()]),
+                focus::Guard::fixture(start, [normal(), Some(password())]),
+                focus::Guard::fixture(at(1), [normal()]),
+            ] {
+                assert!(save_unmatched(&parts.speech, &dir, guard, &parts.speech_spans).unwrap().is_none());
+            }
+            assert!(!dir.exists());
+        }
+    }
+
+    #[test]
     fn privacy_unmatched_speech_is_private_outside_both_queues_and_refused_for_passwords() {
         use std::os::unix::fs::PermissionsExt;
         let root = queue::tests::temp("mixed");
         let dir = root.join("private-speech");
         let mut words = Stream::default();
         words.push(&[0.25; 160]);
-        assert!(save_unmatched(&words, &dir, true).unwrap().is_none());
+        let at = Instant::now();
+        let guard = |field| focus::Guard::fixture(at, [Some(field)]);
+        let spans = [at..at + Duration::from_millis(10)];
+        assert!(save_unmatched(&words, &dir, guard(password()), &spans).unwrap().is_none());
         assert!(!dir.exists());
-        let path = save_unmatched(&words, &dir, false).unwrap().unwrap();
+        let normal = guard(text_field("AXTextField", false));
+        let path = save_unmatched(&words, &dir, normal, &spans).unwrap().unwrap();
         assert_eq!(
             std::fs::metadata(&dir).unwrap().permissions().mode() & 0o777,
             0o700

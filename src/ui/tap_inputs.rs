@@ -3,6 +3,7 @@
 //! a dictation is read from a second channel, so a release can never overtake the Esc before it.
 
 use crate::capture::TapInput;
+use crate::features::dictate::control::Phase;
 use crate::shared::hotkeys::modifier::{Edge, PressMode};
 
 /// During Annotate a switch requires an entire, clean Dictate press. In hold mode a
@@ -14,7 +15,13 @@ pub struct SwitchPress {
 }
 
 impl SwitchPress {
-    pub fn accept(&mut self, edge: Edge) -> bool {
+    pub fn accept(&mut self, edge: Edge, phase: Phase) -> bool {
+        // A standalone screen take can start while the previous dictation is delivered.
+        // Even a press straddling completion must leave that worker's controller alone.
+        if phase == Phase::Working {
+            *self = Self::default();
+            return false;
+        }
         match self.hold.step(edge) {
             Some(Edge::Down) => self.armed = true,
             Some(Edge::Chord) => self.armed = false,
@@ -32,8 +39,8 @@ pub trait Target {
     /// Consume Escape on a pending transition before considering the old bar.
     fn cancel_pending_shortcut(&mut self) -> bool;
     fn dictate_key(&mut self, edge: Edge, press: PressMode);
-    /// The cancel key, to the dictation (`pause::Session::press`).
-    fn dictate_cancel(&mut self);
+    /// Keep the tap time even if a picker has closed since the press.
+    fn dictate_cancel(&mut self, at_ms: u64);
     /// The cancel key, to Annotate's picker or recording, at `at_ms` on the capture clock.
     fn annotate_cancel(&mut self, at_ms: u64);
     fn capture_shortcut(&mut self);
@@ -53,7 +60,7 @@ pub fn apply(inputs: impl IntoIterator<Item = TapInput>, target: &mut impl Targe
                     continue;
                 }
                 if target.dictating() {
-                    target.dictate_cancel();
+                    target.dictate_cancel(at_ms);
                 } else if !dictate_only {
                     target.annotate_cancel(at_ms);
                 }
@@ -96,7 +103,7 @@ mod tests {
 
     impl Target for Fake {
         fn dictating(&self) -> bool {
-            self.controller.phase() != Phase::Idle
+            !self.annotate_active && self.controller.phase() != Phase::Idle
         }
         fn cancel_pending_shortcut(&mut self) -> bool {
             self.switch_press = Default::default();
@@ -104,7 +111,7 @@ mod tests {
         }
         fn dictate_key(&mut self, edge: Edge, press: PressMode) {
             if self.annotate_active {
-                if self.switch_press.accept(edge) {
+                if self.switch_press.accept(edge, self.controller.phase()) {
                     self.annotate_active = false;
                     self.controller.return_to_bar(press == PressMode::Hold, self.now_ms);
                 }
@@ -113,8 +120,8 @@ mod tests {
             let command = self.controller.key(edge, press, self.now_ms);
             self.run(command);
         }
-        fn dictate_cancel(&mut self) {
-            let command = self.controller.cancel_key(self.now_ms);
+        fn dictate_cancel(&mut self, at_ms: u64) {
+            let command = self.controller.cancel_key(at_ms);
             self.run(command);
         }
         fn annotate_cancel(&mut self, _at_ms: u64) {
@@ -123,10 +130,10 @@ mod tests {
         fn capture_shortcut(&mut self) {
             // Taking the bar spends any pending release, without finishing or cancelling.
             self.annotate.push("shortcut");
-            self.annotate_active = true;
             if self.dictating() && self.controller.phase() != Phase::Working {
                 self.controller.leave_bar();
             }
+            self.annotate_active = true;
         }
     }
 
@@ -146,6 +153,33 @@ mod tests {
         let mut fake = Fake::default();
         apply(inputs.iter().copied(), &mut fake);
         fake
+    }
+
+    #[test]
+    fn picker_escape_queued_before_the_return_cannot_discard_even_when_delivered_late() {
+        for delay in [8, 39, 40, 80, 2_000] {
+            let mut fake = Fake::default();
+            fake.controller.return_to_bar(true, 89_000);
+            fake.now_ms = 89_000 + delay;
+            apply([TapInput::Cancel { at_ms: 88_999, dictate_only: false }], &mut fake);
+            assert_eq!(fake.controller.phase(), Phase::Paused, "delay {delay}");
+            apply([TapInput::Cancel { at_ms: 91_100, dictate_only: false }], &mut fake);
+            assert_eq!(fake.commands, [Command::Cancel]);
+        }
+    }
+
+    #[test]
+    fn standalone_annotate_waits_for_delivery_before_switching_back() {
+        let mut fake = drained(&[DOWN, UP, TapInput::CaptureShortcut, DOWN, UP, DOWN]);
+        assert!(fake.annotate_active);
+        assert_eq!(fake.controller.phase(), Phase::Working);
+        assert_eq!(fake.commands, [Command::Start, Command::Finish]);
+        fake.controller.done();
+        apply([UP], &mut fake);
+        assert!(fake.annotate_active, "a press begun during delivery is spent");
+        apply([DOWN, UP], &mut fake);
+        assert!(!fake.annotate_active);
+        assert_eq!(fake.controller.phase(), Phase::Paused);
     }
 
     #[test]
@@ -208,7 +242,8 @@ mod tests {
 
     #[test]
     fn hold_down_esc_esc_up_in_one_drain_cancels_and_inserts_nothing() {
-        let fake = drained(&[DOWN, ESC_HELD, ESC_HELD, UP]);
+        let second = TapInput::Cancel { at_ms: 100, dictate_only: true };
+        let fake = drained(&[DOWN, ESC_HELD, second, UP]);
         assert_eq!(fake.controller.phase(), Phase::Idle);
         assert_eq!(
             fake.commands,
@@ -272,15 +307,16 @@ mod tests {
     fn a_switch_needs_an_entire_clean_press_and_chords_cannot_switch() {
         let mut switch = SwitchPress::default();
         let up = Edge::Up { clean: true };
-        assert!(!switch.accept(up));
-        assert!(!switch.accept(Edge::Down));
-        assert!(!switch.accept(Edge::Chord));
-        assert!(!switch.accept(up));
-        assert!(!switch.accept(Edge::Down));
-        assert!(!switch.accept(Edge::Up { clean: false }));
-        assert!(!switch.accept(Edge::Down));
-        assert!(switch.accept(up));
-        assert!(!switch.accept(up));
+        let mut accept = |edge| switch.accept(edge, Phase::Idle);
+        assert!(!accept(up));
+        assert!(!accept(Edge::Down));
+        assert!(!accept(Edge::Chord));
+        assert!(!accept(up));
+        assert!(!accept(Edge::Down));
+        assert!(!accept(Edge::Up { clean: false }));
+        assert!(!accept(Edge::Down));
+        assert!(accept(up));
+        assert!(!accept(up));
     }
 
     #[test]
@@ -510,8 +546,12 @@ mod tests {
                 for input in [DOWN, esc, esc, TapInput::CaptureShortcut, UP] {
                     q.push(input);
                 }
-                let inputs = q.take(Instant::now);
+                let mut inputs = q.take(Instant::now);
                 assert_eq!(inputs.len(), 260);
+                // The synthetic drain dates both presses at zero. Model two distinct
+                // presses on the capture clock without sleeping in the test.
+                let TapInput::Cancel { at_ms, .. } = &mut inputs[257] else { panic!() };
+                *at_ms = 100;
                 let mut fake = drained(&inputs[..258]);
                 assert_eq!(
                     fake.commands,

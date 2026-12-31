@@ -101,6 +101,9 @@ impl Timeline {
                 parts.screen.extend_from_slice(piece);
                 screen_ms += stop.saturating_duration_since(start).as_millis() as u64;
             } else {
+                if !piece.is_empty() {
+                    parts.speech_spans.push(first.max(start)..end.min(stop));
+                }
                 parts.speech.push(piece);
             }
         }
@@ -118,6 +121,8 @@ pub enum Finish {
 pub struct Parts {
     /// All unpaused words for Dictate, or the unmatched local-only words for Annotate.
     pub speech: Stream,
+    /// Recovery requires verified focus for every span it would persist.
+    pub speech_spans: Vec<std::ops::Range<Instant>>,
     screen: Vec<f32>,
     offset_ms: u64,
 }
@@ -135,10 +140,14 @@ impl Take {
         } else {
             AudioRecorder::for_speech(started)?
         };
-        Ok(Self {
+        Ok(Self::from_device(started, route, device))
+    }
+
+    pub(crate) fn from_device(started: Instant, route: Route, device: AudioRecorder) -> Self {
+        Self {
             source: Source::Device(device),
             spans: Timeline::new(started, route),
-        })
+        }
     }
 
     #[cfg(any(debug_assertions, test))]
@@ -178,8 +187,13 @@ impl Take {
         self.spans.change(at, route);
     }
 
-    pub fn add_screen(&mut self, at: Instant) {
+    /// The callback zeroes samples in place. Lift the mute before opening the overlay,
+    /// but leave the original pause intact until the worker actually starts.
+    pub fn prepare_screen(&self, at: Instant) {
         self.mute(at, false);
+    }
+
+    pub fn add_screen(&mut self, at: Instant) {
         self.spans.add_screen(at);
     }
 

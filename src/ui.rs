@@ -30,7 +30,7 @@ use crate::helper::PhoneDevice;
 use crate::laser_overlay::MetalLaserOverlay as LaserOverlay;
 use crate::model::{CaptureMode, ParleyBundle, TargetFrame, TargetInfo, format_clock};
 use crate::phone::PhoneSession;
-use crate::shared::speech::mic::{Route, Take};
+use crate::shared::speech::mic::Route;
 use crate::sketch::timeline;
 
 const SIDEBAR_BG: u32 = 0x111111;
@@ -1137,7 +1137,7 @@ impl ParleyCoordinator {
                 audio: Some(take), ..
             } = &mut rec.source
             {
-                take.mic.change(
+                take.change_route(
                     self.telemetry.instant_at(at_ms),
                     if paused { Route::Paused } else { Route::Screen },
                 );
@@ -1153,7 +1153,6 @@ impl ParleyCoordinator {
 
     pub fn is_processing(&self) -> bool {
         matches!(self.island_phase, IslandPhase::Processing)
-            || self.dictate.phase() == crate::features::dictate::control::Phase::Working
     }
 
     pub fn is_selecting(&self) -> bool {
@@ -1402,8 +1401,6 @@ impl ParleyCoordinator {
             }
             self.begin_playback();
             self.hold_mods = crate::capture::modifier_flags();
-            // An Esc from before this press doesn't cancel it.
-            self.telemetry.take_escape();
         }
         let action = self.shortcut.press(activity);
         self.apply_shortcut(action, cx);
@@ -1412,16 +1409,15 @@ impl ParleyCoordinator {
     /// Polled from the UI loop while a press is pending: watches for ⌥⇧ coming up and Esc,
     /// whichever app or window has focus.
     pub fn tick_shortcut(&mut self, cx: &mut Context<Self>) {
+        // Only the ordered queue can consume Escape. A second channel could cancel
+        // here, then send the same press to the newly restored Dictate bar.
+        self.sync_tap_inputs(cx);
         if !self.shortcut.is_pending() {
             return;
         }
-        let action = if self.telemetry.take_escape() {
-            self.shortcut.escape()
-        } else {
-            let mods = crate::capture::modifier_flags();
-            let held = self.hold_mods != 0 && mods & self.hold_mods == self.hold_mods;
-            self.shortcut.tick(held)
-        };
+        let mods = crate::capture::modifier_flags();
+        let held = self.hold_mods != 0 && mods & self.hold_mods == self.hold_mods;
+        let action = self.shortcut.tick(held);
         self.apply_shortcut(action, cx);
     }
 
@@ -1813,13 +1809,18 @@ impl ParleyCoordinator {
         repeat: bool,
         cx: &mut Context<Self>,
     ) -> bool {
+        let cancel = self.is_cancel_key(&keystroke.key);
+        let picking = self.is_selecting();
+        self.sync_tap_inputs(cx);
         let Some(mode) = self.selection_mode() else {
-            return false;
+            return picking && cancel;
         };
         let mods = keystroke.modifiers;
-        // The cancel key cancels even with ⌥⇧ still held from the shortcut.
-        if self.is_cancel_key(&keystroke.key) {
-            self.cancel_recording(cx);
+        // The tap queues this key before forwarding it to the picker.
+        if cancel {
+            if !repeat && !self.telemetry.keys_live() {
+                self.cancel_recording(cx);
+            }
             return true;
         }
         if self.handle_app_key(keystroke, cx) {
@@ -2260,11 +2261,11 @@ impl ParleyCoordinator {
                     None => self.cancel_recording(cx),
                 }
             }
+            PillAction::CancelKey if self.telemetry.keys_live() => {}
             PillAction::CancelKey => {
                 if !self.is_recording() {
                     self.cancel_recording(cx);
-                } else if !self.telemetry.keys_live() {
-                    // With the key tap on, the tap reports this press itself.
+                } else {
                     let now_ms = self.telemetry.elapsed_ms();
                     self.press_cancel_key(now_ms, cx);
                 }
@@ -2326,12 +2327,16 @@ impl ParleyCoordinator {
     ) {
         use crate::shared::hotkeys::modifier::{Edge, PressMode};
         if self.is_recording() {
-            if self.switch_press.accept(edge) {
+            if self.switch_press.accept(edge, self.dictate.phase()) {
                 self.leave_screen(false, press == PressMode::Hold || self.is_paused(), cx);
             }
             return;
         }
-        if self.is_selecting() || self.is_processing() || self.shortcut.is_pending() {
+        if self.is_selecting()
+            || self.is_processing()
+            || self.shortcut.is_pending()
+            || self.dictate.phase() == crate::features::dictate::control::Phase::Working
+        {
             return;
         }
         if edge == Edge::Chord
@@ -3032,20 +3037,17 @@ impl ParleyCoordinator {
         self.telemetry
             .set_capture_target(target.mode, target.window_id);
         let displays = self.telemetry.reset_for_target(&target);
+        let started_at = self.telemetry.instant_at(0);
+        if let Some(take) = &mut self.dictation {
+            take.prepare_screen(started_at);
+        }
         let stage = Instant::now();
         let metal_overlay = self.recording_overlay(&target, cx);
         start_metric("metal_open_ms", stage);
         let stage = Instant::now();
-        let started_at = *self
-            .telemetry
-            .started_at
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         // Keep an existing take in Dictate until the visual worker has started.
         let new_audio = if self.dictation.is_none() {
-            Take::open(started_at, Route::Screen)
-                .ok()
-                .map(|mic| SpeechRecording::new(started_at, mic))
+            SpeechRecording::screen(started_at).ok()
         } else {
             None
         };
@@ -3060,6 +3062,9 @@ impl ParleyCoordinator {
         );
         start_metric("sck_start_ms", stage);
         if !screen_session.running() {
+            if let Some(take) = &mut self.dictation {
+                take.set_paused(true);
+            }
             self.telemetry.finish_session();
             drop(screen_session);
             let _ = std::fs::remove_dir_all(bundle_dir);
@@ -3312,8 +3317,7 @@ impl ParleyCoordinator {
             audio: Some(take), ..
         } = &mut rec.source
         {
-            take.mic
-                .change(self.telemetry.instant_at(now_ms), Route::Paused);
+            take.change_route(self.telemetry.instant_at(now_ms), Route::Paused);
         }
         let cuts = rec.pause.finish().unwrap_or_default();
         let (mut events, mut strokes) = self.telemetry.finish_session();
@@ -6572,9 +6576,14 @@ impl tap_inputs::Target for TapInputs<'_, '_> {
         self.coord.dictate_key(edge, press, self.cx);
     }
 
-    fn dictate_cancel(&mut self) {
-        let now_ms = self.coord.dictation_ms();
-        let command = self.coord.dictate.cancel_key(now_ms);
+    fn dictate_cancel(&mut self, at_ms: u64) {
+        let Some(take) = &self.coord.dictation else {
+            return;
+        };
+        // The tap may have waited behind an earlier key edge or a slow picker close.
+        let at = self.coord.telemetry.instant_at(at_ms);
+        let elapsed = at.saturating_duration_since(take.started).as_millis() as u64;
+        let command = self.coord.dictate.cancel_key(elapsed);
         self.coord.apply_dictate(command, self.cx);
     }
 

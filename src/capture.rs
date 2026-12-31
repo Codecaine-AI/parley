@@ -1137,9 +1137,6 @@ pub struct SharedCaptureTelemetry {
     /// together, and while a tap that macOS turned off is brought back (`recover_tap`), so a
     /// look at the tap, the forgetting of its kept press and its enabling are one step.
     tap_gate: Mutex<()>,
-    /// When the cancel key went down, for each press since the UI loop last looked
-    /// (`take_escape`, `take_cancel_presses`).
-    cancel_presses: Mutex<Vec<Instant>>,
     /// `TapInput`s not yet applied, oldest first, each with when it happened.
     inputs: TapInputQueue,
     /// The recording is paused (`crate::pause`): `active` is off so no click, ink or key is
@@ -1254,7 +1251,6 @@ impl SharedCaptureTelemetry {
             tap_live: AtomicBool::new(false),
             tap_takes_presses: AtomicBool::new(false),
             tap_gate: Mutex::new(()),
-            cancel_presses: Mutex::new(Vec::new()),
             inputs: TapInputQueue::default(),
             paused: AtomicBool::new(false),
             active_before_pause: AtomicBool::new(false),
@@ -1372,19 +1368,8 @@ impl SharedCaptureTelemetry {
             && held & (CARBON_CMD_KEY | CARBON_CONTROL_KEY) == 0
     }
 
-    /// The cancel key went down (in any app). It joins the ordered queue (`take_inputs`), and
-    /// `take_escape` sees it for a pending shortcut.
+    /// One ordered delivery, including while the shortcut is pending.
     pub fn note_cancel(&self) {
-        {
-            let mut presses = self
-                .cancel_presses
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            // The UI loop takes them every few ms; this only bounds a stalled one.
-            if presses.len() < 32 {
-                presses.push(Instant::now());
-            }
-        }
         self.push_input(TapInput::Cancel {
             at_ms: 0,
             dictate_only: false,
@@ -1405,7 +1390,7 @@ impl SharedCaptureTelemetry {
     }
 
     /// The queued inputs since the last call, in the order they happened. A `Cancel` gets its
-    /// time on the capture clock, as `take_cancel_presses` gives it.
+    /// time on the capture clock.
     pub fn take_inputs(&self) -> Vec<TapInput> {
         self.inputs.take(|| {
             *self
@@ -1473,10 +1458,6 @@ impl SharedCaptureTelemetry {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
         *self
-            .started_at
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = Instant::now();
-        *self
             .target_frame
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = frame;
@@ -1524,7 +1505,6 @@ impl SharedCaptureTelemetry {
             // Places come from the Mac's Accessibility tree.
             crate::ax::Prober::shared().begin(true);
         }
-        self.active.store(true, Ordering::Release);
         let clicks = if self.mouse_live.load(Ordering::Acquire) {
             platform::MOUSE_SOURCE
         } else {
@@ -1536,35 +1516,11 @@ impl SharedCaptureTelemetry {
             platform::NO_KEY_SOURCE
         };
         parley_log(format!("session clicks from {clicks}, keys from {keys}"));
-    }
-
-    /// Whether the cancel key went down since the last call (a pending shortcut and an open
-    /// picker cancel on it).
-    pub fn take_escape(&self) -> bool {
-        !self.take_cancel_presses().is_empty()
-    }
-
-    /// The cancel key's presses since the last call, each as milliseconds on the capture clock
-    /// (`elapsed_ms`), oldest first: a recording pauses on one and cancels on two close together
-    /// (`crate::pause`).
-    pub fn take_cancel_presses(&self) -> Vec<u64> {
-        let presses = std::mem::take(
-            &mut *self
-                .cancel_presses
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner),
-        );
-        if presses.is_empty() {
-            return Vec::new();
-        }
-        let started_at = *self
+        *self
             .started_at
             .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        presses
-            .into_iter()
-            .map(|at| at.saturating_duration_since(started_at).as_millis() as u64)
-            .collect()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Instant::now();
+        self.active.store(true, Ordering::Release);
     }
 
     /// Whether key presses reach Parley from every app (the key tap or hook is on).
@@ -3110,20 +3066,16 @@ mod tests {
         let _guard = crate::shared::hotkeys::TEST_LOCK.lock().unwrap();
         let (sender, _receiver) = flume::unbounded();
         let telemetry = SharedCaptureTelemetry::new(sender);
-        assert!(telemetry.take_cancel_presses().is_empty());
+        assert!(telemetry.take_inputs().is_empty());
         telemetry.note_cancel();
         telemetry.note_cancel();
-        let presses = telemetry.take_cancel_presses();
-        assert_eq!(presses.len(), 2);
-        assert!(presses[0] <= presses[1], "{presses:?}");
-        assert!(telemetry.take_cancel_presses().is_empty());
-        // The picker and a pending shortcut only ask whether it went down.
-        telemetry.note_cancel();
-        assert!(telemetry.take_escape());
-        assert!(!telemetry.take_escape());
-        // Each press is in the ordered queue too, after what came before it.
         let inputs = telemetry.take_inputs();
-        assert_eq!(inputs.len(), 3);
+        assert_eq!(inputs.len(), 2);
+        let times: Vec<_> = inputs.iter().map(|input| match input {
+            TapInput::Cancel { at_ms, .. } => *at_ms,
+            _ => unreachable!(),
+        }).collect();
+        assert!(times[0] <= times[1]);
         assert!(inputs.iter().all(|i| matches!(i, TapInput::Cancel { dictate_only: false, .. })));
         assert!(telemetry.take_inputs().is_empty());
     }

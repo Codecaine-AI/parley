@@ -246,7 +246,7 @@ pub const AX_TIMED_OUT: i32 = -25204;
 #[cfg(target_os = "macos")]
 pub(crate) use live::{
     MacPasteboard, Route, caret, char_count, dispatch, enable_web_accessibility, focus_now,
-    focused, paste_route, same_element, write_selection,
+    focused, focused_element, paste_route, running_bundle_id, same_element, write_selection,
 };
 #[cfg(target_os = "macos")]
 pub(crate) use crate::shared::ax::tree::Owned;
@@ -301,7 +301,7 @@ mod live {
     /// How many parents up the field's window (or a web area) is looked for.
     const WEB_DEPTH: usize = 12;
 
-    fn focused_element() -> Option<Owned> {
+    pub(crate) fn focused_element() -> Option<Owned> {
         let system = Owned(unsafe { AXUIElementCreateSystemWide() });
         unsafe { AXUIElementSetMessagingTimeout(system.0, MESSAGE_TIMEOUT_S) };
         let element = element_attribute(system.0, "AXFocusedUIElement")?;
@@ -318,7 +318,7 @@ mod live {
     }
 
     /// The bundle id of the running app `pid`.
-    fn running_bundle_id(pid: i32) -> Option<String> {
+    pub(crate) fn running_bundle_id(pid: i32) -> Option<String> {
         use objc2::msg_send;
         use objc2::rc::Retained;
         use objc2::runtime::{AnyClass, AnyObject};
