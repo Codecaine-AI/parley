@@ -347,7 +347,8 @@ impl Cuts {
                 *t = start;
                 true
             }
-            InteractionEvent::Click { t, .. }
+            InteractionEvent::DisplayChange { t, .. }
+            | InteractionEvent::Click { t, .. }
             | InteractionEvent::Scroll { t, .. }
             | InteractionEvent::Point { t, .. }
             | InteractionEvent::Key { t, .. }

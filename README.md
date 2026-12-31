@@ -19,6 +19,7 @@ The paste includes **local file paths**. An agent on this Mac can open the image
 
 ### Capture controls
 
+- Click another display to move the recording and controls there. Shift-click moves there and drops a pin. Moving the pointer alone keeps the current display.
 - To limit what you record, select **Choose What to Record…** in the menu bar. Pick a window or drag out an area.
 - **Shift-click** drops a numbered pin. **Shift-drag** draws a box with Accessibility access. **⌘Z** undoes the last stroke.
 - **Esc** pauses. Press **⌥⇧S** to resume, or **Esc** again to discard. Parley cuts paused time from the recording when you finish.

@@ -1,7 +1,6 @@
 //! The capture shortcut. Press ⌥⇧S, briefly or held, and the display under the pointer starts
-//! recording as the keys come up; the recording's capsule shows Area · Window · Screen · iPhone
-//! as chips for a few seconds (`Reveal`), so the target can still change. While it records the
-//! same shortcut finishes it; while it is paused (`crate::pause`) the shortcut resumes it.
+//! recording as the keys come up. A click on another display moves the recording there.
+//! The same shortcut finishes it or resumes it while paused (`crate::pause`).
 
 /// A press this soon after a recording starts is the start press seen again, not "finish".
 pub const FINISH_GUARD_MS: u64 = 400;
@@ -103,15 +102,15 @@ impl Shortcut {
     }
 }
 
-/// How long a tap-started recording shows its switch chips when nothing else happens.
+/// How long the motion lab shows the old switch chips when nothing else happens.
 pub const REVEAL_MS: u64 = 3_500;
 /// The chips stay at least this long even if work starts at once, so they are seen.
 pub const REVEAL_MIN_MS: u64 = 900;
 /// After the pointer leaves the capsule the chips stay this much longer.
 pub const REVEAL_LINGER_MS: u64 = 1_200;
 
-/// The switch chips a tap-started recording shows in its capsule (Area · Window · Screen ·
-/// iPhone), so a tap teaches that the target can change. They fold back into the recording pill
+/// The motion lab's old switch chips (Area · Window · Screen · iPhone).
+/// They fold back into the recording pill
 /// after `REVEAL_MS`, or once the user starts working (a click, scroll or stroke), but not while
 /// the pointer is on the capsule.
 #[derive(Debug, Default)]

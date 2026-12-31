@@ -303,6 +303,8 @@ pub struct Input {
     pub screen: [f32; 2],
     pub duration: u64,
     pub keyframes: Vec<u64>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub display_changes: Vec<u64>,
     pub items: Vec<Item>,
     pub snapshots: Vec<(u64, Vec<Win>)>,
     /// Each box mark's item (in `items`) and its rectangle: a crop of its keyframe keeps all of
@@ -395,6 +397,7 @@ impl Input {
         changes: &[Vec<Rect>],
     ) -> Self {
         let (sw, sh) = (frame.width.max(1.0) as f32, frame.height.max(1.0) as f32);
+        let display_changes = crate::capture::displays::boundaries(events);
         let mut items = Vec::new();
         let mut boxes = Vec::new();
         for s in strokes {
@@ -467,7 +470,11 @@ impl Input {
             });
         }
         for (i, c) in cursor.iter().enumerate() {
-            let next = cursor.get(i + 1).map_or(duration.max(c.0), |n| n.0);
+            let visit = crate::capture::displays::span(&display_changes, c.0);
+            let next = cursor
+                .get(i + 1)
+                .map_or(duration.max(c.0), |n| n.0)
+                .min(visit.end.saturating_sub(1));
             items.push(Item {
                 kind: Kind::Cursor,
                 t0: c.0,
@@ -479,6 +486,12 @@ impl Input {
         }
         for (k, regions) in changes.iter().enumerate() {
             let Some(&t) = keyframes.get(k) else { continue };
+            // Different displays tell us nothing about what changed in an app.
+            if k > 0
+                && !crate::capture::displays::span(&display_changes, t).contains(&keyframes[k - 1])
+            {
+                continue;
+            }
             for b in regions {
                 items.push(Item {
                     kind: Kind::Change,
@@ -521,6 +534,7 @@ impl Input {
             screen: [sw, sh],
             duration,
             keyframes: keyframes.to_vec(),
+            display_changes,
             items,
             snapshots,
             boxes,
@@ -575,6 +589,9 @@ impl Input {
             .take_while(|(st, _)| *st <= t)
             .last()
             .unwrap_or(first);
+        if !crate::capture::displays::span(&self.display_changes, t).contains(&snap.0) {
+            return Vec::new();
+        }
         snap.1
             .iter()
             .filter(|w| {
@@ -700,13 +717,23 @@ impl Ctx<'_> {
             return [0, self.input.duration];
         };
         let t = kfs[k];
-        let a = if k == 0 { 0 } else { (kfs[k - 1] + t) / 2 };
-        let b = if k + 1 == kfs.len() {
+        let visit = crate::capture::displays::span(&self.input.display_changes, t);
+        // The first frame after a switch owns the triggering press, even if
+        // stream startup puts that frame well past the usual halfway point.
+        let a = if k == 0 || !visit.contains(&kfs[k - 1]) {
+            visit.start
+        } else {
+            (kfs[k - 1] + t) / 2
+        };
+        let b = if k + 1 == kfs.len() || !visit.contains(&kfs[k + 1]) {
             self.input.duration.max(t)
         } else {
             (t + kfs[k + 1]) / 2
         };
-        [a.saturating_sub(self.s.reach_ms), b + self.s.reach_ms]
+        [
+            a.saturating_sub(self.s.reach_ms).max(visit.start),
+            (b + self.s.reach_ms).min(visit.end.saturating_sub(1)),
+        ]
     }
 
     fn pad(&self, r: Rect, pt: f32) -> Rect {
@@ -1453,6 +1480,10 @@ pub fn compute(input: &Input, settings: &Settings) -> Vec<Crop> {
         keep_boxes(&ctx, &mut out, true);
         return out;
     }
+    let same_visit = |i: usize, j: usize| {
+        crate::capture::displays::span(&input.display_changes, input.keyframes[i])
+            .contains(&input.keyframes[j])
+    };
     let raw: Vec<Option<Crop>> = (0..n).map(|k| ctx.crop(Some(k))).collect();
     let mut out: Vec<Crop> = Vec::with_capacity(n);
     for (k, crop) in raw.iter().enumerate() {
@@ -1462,8 +1493,9 @@ pub fn compute(input: &Input, settings: &Settings) -> Vec<Crop> {
                 // The nearest earlier crop with activity, else the next one.
                 let previous = (0..k)
                     .rev()
-                    .find_map(|j| raw[j].as_ref())
-                    .or_else(|| raw[k + 1..].iter().flatten().next());
+                    .chain(k + 1..n)
+                    .filter(|&j| same_visit(k, j))
+                    .find_map(|j| raw[j].as_ref());
                 ctx.fallback(input.keyframes[k], ctx.slice(Some(k)), previous)
             }
         };
@@ -1476,7 +1508,7 @@ pub fn compute(input: &Input, settings: &Settings) -> Vec<Crop> {
                 .iter()
                 .fold(None, |r, c| Some(union_opt(r, c.rect)))
                 .unwrap();
-            if k < n && iou(u, out[k].rect) >= settings.merge_iou {
+            if k < n && same_visit(start, k) && iou(u, out[k].rect) >= settings.merge_iou {
                 continue;
             }
             if k - start > 1 {
@@ -1496,6 +1528,9 @@ pub fn compute(input: &Input, settings: &Settings) -> Vec<Crop> {
         if settings.zoom_step < 6.0 {
             for _ in 0..2 {
                 for k in 1..n {
+                    if !same_visit(k - 1, k) {
+                        continue;
+                    }
                     let (a, b) = (area(out[k - 1].rect), area(out[k].rect));
                     let small = if a < b { k - 1 } else { k };
                     let ratio = a.max(b) / a.min(b).max(1e-6);
@@ -1991,6 +2026,31 @@ mod tests {
             cursor: Some([0.5, 0.5]),
             appshot: None,
         }
+    }
+
+    #[test]
+    fn a_display_change_ends_cursor_dwell_and_separates_nearby_crops() {
+        let events = [InteractionEvent::DisplayChange {
+            t: 1_000,
+            display_id: 2,
+            frame: FRAME,
+        }];
+        let input = Input::new(
+            FRAME,
+            2_000,
+            &[999, 1_010],
+            &[],
+            &events,
+            &[],
+            &[CursorSample(900, 0.2, 0.3)],
+            &[vec![], vec![FULL]],
+        );
+        assert_eq!(input.items.len(), 1, "no change region across displays");
+        assert_eq!(input.items[0].t1, 999);
+        let crops = compute(&input, &Settings::default());
+        assert_eq!(crops[0].slice[1], 999);
+        assert_eq!(crops[1].slice[0], 1_000);
+        assert!(crops[1].used.is_empty());
     }
 
     #[test]

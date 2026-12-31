@@ -358,18 +358,21 @@ pub fn match_keyframes(
     timeline: &Timeline,
 ) -> Vec<Option<usize>> {
     let triggers = triggers(bundle, timeline);
+    let changes = crate::capture::displays::boundaries(&bundle.events);
     bundle
         .keyframes
         .iter()
         .map(|keyframe: &Keyframe| {
             let expected = expected_window(bundle, keyframe.t)?;
+            let visit = crate::capture::displays::span(&changes, keyframe.t);
             let changed = triggers.iter().rev().find(|&&t| t <= keyframe.t).copied();
             timeline
                 .observations
                 .iter()
                 .enumerate()
                 .filter(|(_, seen)| {
-                    expected.is(seen)
+                    visit.contains(&seen.t)
+                        && expected.is(seen)
                         && (expected.from..expected.until).contains(&seen.t)
                         && seen.t.abs_diff(keyframe.t) <= MATCH_MS
                 })
@@ -656,6 +659,7 @@ pub struct Session {
     pub window_id: Option<u32>,
     /// The captured rectangle in global points.
     pub region: TargetFrame,
+    pub displays: crate::capture::displays::Track,
     /// The capture clock's zero, as the window log has it.
     pub started_at: Instant,
     pub bundle_dir: PathBuf,
@@ -871,7 +875,7 @@ impl Shared {
         if self.dropped(generation) {
             return;
         }
-        let Some(session) = lock(&self.live)
+        let Some(mut session) = lock(&self.live)
             .as_ref()
             .filter(|live| live.generation == generation)
             .map(|live| live.session.clone())
@@ -879,9 +883,14 @@ impl Shared {
             return;
         };
         *lock(&self.walking) = true;
+        let visit = session.displays.current();
         let t = session.started_at.elapsed().as_millis() as u64;
         let began = Instant::now();
-        let taken = taker.take(&session, &|| self.dropped(generation));
+        if let Some(display) = visit {
+            session.region = display.frame;
+        }
+        let dropped = || self.dropped(generation) || session.displays.current() != visit;
+        let taken = taker.take(&session, &dropped).filter(|_| !dropped());
         let took_ms = began.elapsed().as_millis() as u64;
         if let Some(staged) = taken.and_then(Staged::new) {
             self.land(generation, t, took_ms, staged);
@@ -1438,6 +1447,7 @@ mod mac {
                 &Session {
                     mode: CaptureMode::Display,
                     window_id: None,
+                    displays: Default::default(),
                     region: crate::screens::with_scale(screen.frame, screen.scale),
                     started_at: Instant::now(),
                     bundle_dir: std::env::temp_dir(),
@@ -2252,6 +2262,7 @@ mod tests {
         Session {
             mode: CaptureMode::Display,
             window_id: None,
+            displays: Default::default(),
             region: TargetFrame {
                 x: 0.0,
                 y: 0.0,

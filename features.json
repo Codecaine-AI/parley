@@ -35,10 +35,9 @@
       "id": "switch-chips",
       "group": "start",
       "name": "Switch target as it starts",
-      "says": "The capsule opens onto Area · Window · Screen · iPhone for 3.5 s; a chip restarts the capture on that target.",
+      "says": "The Linux preview offers Area, Window and Screen when recording starts.",
       "status": "stable@0.3.4",
-      "platforms": ["mac", "linux"],
-      "note": "The iPhone chip is Mac only.",
+      "platforms": ["linux"],
       "docs": ["docs/10-system-design/10-capture"]
     },
     {
@@ -124,8 +123,8 @@
       "id": "multi-display",
       "group": "start",
       "name": "More than one display",
-      "says": "The picker, overlay and capsule follow the pointer between displays; each capture belongs to one display.",
-      "status": "stable@0.3.4",
+      "says": "Annotate starts on Screen with recording controls. Click another display to move the recording, ink overlay and controls there. Moving the pointer alone keeps the current display.",
+      "status": "branch:feat/annotate-follow-click",
       "platforms": ["mac"],
       "docs": ["docs/10-system-design/10-capture", "docs/10-system-design/90-windows"]
     },

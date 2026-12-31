@@ -553,6 +553,14 @@ pub struct Mark {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum InteractionEvent {
+    /// A Screen capture moved at mouse-down. TargetInfo describes the initial display
+    /// and the fixed movie canvas. Points in the bundle are mapped into that canvas.
+    DisplayChange {
+        t: u64,
+        #[serde(rename = "displayId")]
+        display_id: u32,
+        frame: TargetFrame,
+    },
     Click {
         t: u64,
         x: f32,
@@ -629,7 +637,8 @@ impl InteractionEvent {
                 *t1 -= ms;
                 true
             }
-            Self::Click { t, .. }
+            Self::DisplayChange { t, .. }
+            | Self::Click { t, .. }
             | Self::Scroll { t, .. }
             | Self::Point { t, .. }
             | Self::Key { t, .. }
@@ -646,7 +655,8 @@ impl InteractionEvent {
 
     pub fn timestamp_ms(&self) -> u64 {
         match self {
-            Self::Click { t, .. }
+            Self::DisplayChange { t, .. }
+            | Self::Click { t, .. }
             | Self::Drag { t, .. }
             | Self::Scroll { t, .. }
             | Self::Point { t, .. }

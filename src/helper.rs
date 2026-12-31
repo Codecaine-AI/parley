@@ -283,6 +283,15 @@ pub fn shrink(movie: &Path, out: &Path, max_edge: u32) -> Result<crate::retentio
     )
 }
 
+/// Joins the clicked displays on the capture clock. Audio is recorded separately.
+pub fn join_displays(plan: &Path, out: &Path) -> Result<()> {
+    let _: serde_json::Value = run(
+        &[os("join-displays"), plan.as_os_str(), out.as_os_str()],
+        Duration::from_secs(1800),
+    )?;
+    Ok(())
+}
+
 /// Writes `out` as `movie` with only the `keep` ranges (ms on the movie's clock), one after the
 /// other and every track alike: a paused recording without its pauses (`pause::Cuts::kept`).
 /// Samples are copied, so minutes of video take a tenth of a second. Returns the new duration.
@@ -334,14 +343,17 @@ pub enum FrameTimes<'a> {
     Every(u64),
     /// Exactly these times.
     At(&'a [u64]),
+    /// A display change may be closer than the usual seek tolerance.
+    Precise(&'a [u64]),
 }
 
 /// Decodes movie frames into memory; `max_edge` 0 keeps native size.
 pub fn frames(movie: &Path, times: FrameTimes, max_edge: u32) -> Result<Vec<RgbaFrame>> {
     let dir = std::env::temp_dir().join(format!("parley-frames-{}", crate::make_bundle_id()));
+    let precise = matches!(times, FrameTimes::Precise(_));
     let (flag, value, sampled) = match times {
         FrameTimes::Every(ms) => ("--every", ms.max(1).to_string(), true),
-        FrameTimes::At(times) => {
+        FrameTimes::At(times) | FrameTimes::Precise(times) => {
             if times.is_empty() {
                 return Ok(Vec::new());
             }
@@ -350,19 +362,20 @@ pub fn frames(movie: &Path, times: FrameTimes, max_edge: u32) -> Result<Vec<Rgba
         }
     };
     let edge = max_edge.to_string();
-    let result: Result<Vec<FrameFile>> = run(
-        &[
-            os("frames"),
-            movie.as_os_str(),
-            os("--out-dir"),
-            dir.as_os_str(),
-            os(flag),
-            os(&value),
-            os("--max-edge"),
-            os(&edge),
-        ],
-        Duration::from_secs(300),
-    );
+    let mut args = vec![
+        os("frames"),
+        movie.as_os_str(),
+        os("--out-dir"),
+        dir.as_os_str(),
+        os(flag),
+        os(&value),
+        os("--max-edge"),
+        os(&edge),
+    ];
+    if precise {
+        args.push(os("--precise"));
+    }
+    let result: Result<Vec<FrameFile>> = run(&args, Duration::from_secs(300));
     let frames = result.and_then(|files| {
         if files.len() <= 1 {
             files

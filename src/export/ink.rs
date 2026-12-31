@@ -30,6 +30,7 @@ pub struct InkPlan {
     /// Source-pixel scale of ripples, lasers and pins (the keyframe renderer's `k`).
     pub k: f32,
     pub pin_scale: f32,
+    pub display_changes: Vec<u64>,
     pub strokes: Vec<InkStroke>,
     pub pins: Vec<Pin>,
     pub lasers: Vec<Laser>,
@@ -117,6 +118,10 @@ pub fn plan(bundle: &ParleyBundle, video_px: (u32, u32), layers: Layers) -> InkP
     let mut plan = InkPlan {
         k,
         pin_scale,
+        display_changes: crate::capture::displays::boundaries(&bundle.events)
+            .into_iter()
+            .map(|t| t.saturating_sub(offset))
+            .collect(),
         ..Default::default()
     };
     let vt = |t: u64| t.saturating_sub(offset);
