@@ -64,7 +64,7 @@ pub(super) struct Guard {
 }
 
 thread_local! {
-    static NEXT: Cell<(Guard, Receiver<()>)> = Cell::new(Guard::prepare());
+    static NEXT: Cell<(Guard, Receiver<Instant>)> = Cell::new(Guard::prepare());
 }
 
 pub fn warm_up() {
@@ -72,7 +72,7 @@ pub fn warm_up() {
 }
 
 impl Guard {
-    fn prepare() -> (Self, Receiver<()>) {
+    fn prepare() -> (Self, Receiver<Instant>) {
         let (request, rx) = flume::unbounded();
         let (ready, wait) = flume::unbounded();
         let worker = std::thread::Builder::new()
@@ -82,7 +82,7 @@ impl Guard {
         (Self { request, worker }, wait)
     }
 
-    pub fn start() -> (Self, Receiver<()>) {
+    pub fn start() -> (Self, Receiver<Instant>) {
         let (guard, wait) = NEXT.replace(Self::prepare());
         guard.check();
         (guard, wait)
@@ -225,7 +225,7 @@ fn drain() -> bool {
     }
 }
 
-fn watch(rx: Receiver<bool>, ready: Sender<()>) -> Option<Coverage> {
+fn watch(rx: Receiver<bool>, ready: Sender<Instant>) -> Option<Coverage> {
     let blocked = Cell::new(true);
     let subscribe = |pid| observe(pid, &blocked).map(|observer| (pid, observer));
     let mut subscription = None;
@@ -262,7 +262,7 @@ fn watch(rx: Receiver<bool>, ready: Sender<()>) -> Option<Coverage> {
 
 fn track(
     rx: Receiver<bool>,
-    ready: Sender<()>,
+    ready: Sender<Instant>,
     mut check: impl FnMut() -> (Range<Instant>, Option<i32>),
 ) -> Option<Coverage> {
     let mut covered = Coverage(Vec::new());
@@ -279,7 +279,10 @@ fn track(
             None => {}
         }
         previous = pid;
-        drop(ready.take()); // An unsupported field still permits ordinary recording.
+        // Closing without a timestamp still releases ordinary recording on unsupported fields.
+        if let (Some(ready), Some(_)) = (ready.take(), pid) {
+            let _ = ready.send(read.end);
+        }
         if ending {
             return Some(covered);
         }

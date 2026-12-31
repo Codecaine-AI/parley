@@ -137,7 +137,7 @@ impl Take {
     pub fn open(
         started: Instant,
         route: Route,
-        ready: flume::Receiver<()>,
+        ready: flume::Receiver<Instant>,
     ) -> anyhow::Result<Self> {
         let device = AudioRecorder::open(route == Route::Screen, started, Some(ready))?;
         Ok(Self::from_device(started, route, device))

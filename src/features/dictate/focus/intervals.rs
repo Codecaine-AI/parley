@@ -132,7 +132,7 @@ fn privacy_slow_registration_precedes_first_sample_without_backdating() {
     let (_stop, stop) = flume::unbounded();
     let (started, first_sample) = flume::unbounded();
     let device = std::thread::spawn(move || {
-        assert!(AudioRecorder::can_start(Some(&wait), &stop));
+        assert!(AudioRecorder::synthetic(start).play(&wait, &stop));
         started.send(()).unwrap();
     });
     // The stream is prepared at 500 ms. It cannot play while registration is outstanding.
@@ -159,7 +159,12 @@ fn privacy_unavailable_focus_releases_recording_and_cancel_does_not_wait_for_ax(
     let now = Instant::now();
     let observer = std::thread::spawn(move || track(rx, ready, || (now..now, None)).unwrap());
     let (cancel, stop) = flume::unbounded();
-    assert!(AudioRecorder::can_start(Some(&wait), &stop));
+    let device = AudioRecorder::synthetic(now);
+    assert!(device.play(&wait, &stop));
+    device.input(16_000, 1, 20)(now + Duration::from_millis(10), &[0.25; 320]);
+    let (samples, first) = device.stop_samples().unwrap();
+    assert_eq!(first, now - Duration::from_millis(10));
+    assert_eq!(samples, [0.25; 320]);
     drop(request);
     assert!(
         !observer
@@ -169,7 +174,7 @@ fn privacy_unavailable_focus_releases_recording_and_cancel_does_not_wait_for_ax(
     );
     let (_pending, wait) = flume::unbounded();
     drop(cancel);
-    assert!(!AudioRecorder::can_start(Some(&wait), &stop));
+    assert!(!AudioRecorder::synthetic(now).play(&wait, &stop));
 }
 
 #[test]
@@ -180,4 +185,86 @@ fn privacy_secure_boundary_revokes_an_otherwise_covered_copy() {
     let guard = Guard::fixture(start, []);
     guard.request.send(true).unwrap();
     assert!(!guard.allows(&spans));
+}
+
+#[test]
+fn privacy_first_hardware_stamp_keeps_only_verified_speech_for_private_recovery() {
+    use std::os::unix::fs::PermissionsExt;
+    let start = Instant::now();
+    let at = |ms| start + Duration::from_millis(ms);
+    // The original 89 s includes 10 ms of pre-roll. Also cover 89 full verified seconds,
+    // a stamp exactly on the boundary, and an interrupted focus interval.
+    for (stamp, handoff, gap) in [
+        (590, 89_590, false),
+        (590, 89_600, false),
+        (600, 89_600, false),
+        (605, 89_605, false),
+        (590, 89_590, true),
+    ] {
+        let (ready, wait) = flume::unbounded();
+        let (request, rx) = flume::unbounded();
+        request.send(false).unwrap();
+        request.send(false).unwrap();
+        drop(request);
+        let mut reads = [
+            (start..at(600), Some(7)),
+            (at(900)..at(901), (!gap).then_some(7)),
+            (at(950)..at(951), Some(7)),
+            (at(94_000)..at(94_001), Some(7)),
+        ]
+        .into_iter();
+        let coverage = track(rx, ready, || reads.next().unwrap()).unwrap();
+        assert!(!coverage.covers(&[at(590)..at(601)]));
+
+        let device = AudioRecorder::synthetic(start);
+        let (_cancel, stop) = flume::unbounded();
+        assert!(device.play(&wait, &stop));
+        let first = stamp.max(600);
+        let prefix = (first - stamp) as usize * 16;
+        let verified = (handoff - first) as usize * 16;
+        let mut data = vec![-1.; prefix];
+        data.extend((0..verified).map(|i| (i % 1024 + 1) as f32 / 2048.0));
+        data.resize(data.len() + 64_000, -0.25);
+        let mut input = device.input(16_000, 1, 20);
+        for (n, buffer) in data.chunks(320).enumerate() {
+            input(at(stamp + 20 + n as u64 * 20), buffer);
+        }
+        drop(input);
+        device.assert_preview(&data[prefix..]);
+        let mut take = Take::from_device(start, Route::Dictate, device);
+        take.add_screen(at(handoff));
+        let parts = take.finish(Finish::Annotation).unwrap();
+        assert_eq!(parts.speech_spans, [at(first)..at(handoff)]);
+        assert_eq!(parts.speech.len(), verified);
+        let narration = parts.narration().unwrap();
+        assert_eq!(narration.offset_ms, 0);
+        assert_eq!(
+            decode_wav_16k(&narration.wav_bytes).unwrap(),
+            vec![-0.25; 64_000]
+        );
+
+        let guard = Guard {
+            request: flume::unbounded().0,
+            worker: Some(std::thread::spawn(move || Some(coverage))),
+        };
+        let dir = queue::tests::temp("hardware-prefix");
+        let copy = save_unmatched(&parts.speech, &dir, guard, &parts.speech_spans).unwrap();
+        eprintln!(
+            "verified 600 ms, stamp {stamp} ms, callback {} ms, excluded {prefix}, speech {verified}, narration {}, gap {gap}, saved {}",
+            stamp + 20,
+            narration.sample_count,
+            copy.is_some()
+        );
+        if gap {
+            assert!(copy.is_none());
+            assert!(!dir.exists());
+        } else {
+            let wav = copy.unwrap();
+            assert_eq!(dir.metadata().unwrap().permissions().mode() & 0o777, 0o700);
+            assert_eq!(wav.metadata().unwrap().permissions().mode() & 0o777, 0o600);
+            let speech = decode_wav_16k(&std::fs::read(wav).unwrap()).unwrap();
+            assert!(speech == data[prefix..prefix + verified]);
+            std::fs::remove_dir_all(dir).unwrap();
+        }
+    }
 }
