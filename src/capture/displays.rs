@@ -687,8 +687,12 @@ mod tests {
             let path = dir.join(name);
             let status = std::process::Command::new("ffmpeg")
                 .args(["-v", "error", "-f", "lavfi", "-i"])
-                .arg(format!("color=c={color}:s={size}:d=2:r=30"))
-                .args(["-c:v", "libx264", "-preset", "ultrafast"])
+                // Lime from 1 s on, and x264's default reordered frames, as Parley's own movies
+                // have: they once put the whole picture 67 ms behind the sound.
+                .arg(format!(
+                    "color=c={color}:s={size}:d=2:r=30,drawbox=c=lime:t=fill:enable='gte(t,1)'"
+                ))
+                .args(["-c:v", "libx264"])
                 .arg(&path)
                 .status()?;
             assert!(status.success());
@@ -722,11 +726,16 @@ mod tests {
         )?;
         assert!(copied);
         assert_eq!(crate::helper::probe(&movie)?.duration_ms, 3_400);
-        let times = [0, 1_400, 1_500, 1_700, 1_900, 3_000];
+        // The second clip is 400 ms late: its own first second runs from 1,900 to 2,900.
+        let times = [0, 950, 1_005, 1_495, 1_500, 1_700, 1_900, 2_850, 2_905];
         let frames = crate::helper::frames(&movie, crate::helper::FrameTimes::Precise(&times), 0)?;
         assert_eq!(frames.len(), times.len());
         for f in &frames {
-            let color = if f.t_ms < 1_500 { 0 } else { 2 };
+            let color = match f.t_ms {
+                0..1_000 => 0,
+                1_500..2_900 => 2,
+                _ => 1,
+            };
             assert!(f.rgba[(180 * 640 + 320) * 4 + color] > 200, "at {}", f.t_ms);
         }
         let (copied, _) = join(

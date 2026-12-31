@@ -26,49 +26,104 @@ struct DisplayMovie: Decodable {
     return try await movie.write(out)
   }
 
-  /// The parts one after the other with no sample encoded again. Nil when a part needs scaling,
-  /// has no movie, or its clip does not cover it.
+  /// The parts one after the other, each compressed frame moved to its new time. Nil when that
+  /// can't be exact: a part that needs scaling, has no movie, starts inside its clip (after a
+  /// pause there, so between keyframes), or that its clip does not cover.
+  /// No edit list: edits also carry the frames around a cut, which flash up at the switch.
   private func copy(_ out: URL) async throws -> [String: Any]? {
     guard let last = parts.last else { return nil }
-    let duration = last.at + last.duration
+    let end = last.at + last.duration
     func time(_ ms: Int) -> CMTime { CMTime(value: CMTimeValue(ms), timescale: 1000) }
-    let slack = time(100)
-    let composition = AVMutableComposition()
-    guard let slot = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) else { return nil }
-    var codec: FourCharCode?
+    let slack = time(100), tick = CMTime(value: 1, timescale: 60_000)
+    // Reordered frames are decoded before time zero. Without room there the writer moves the
+    // whole picture later, away from the sound.
+    let zero = time(1000)
+    var clips: [(AVURLAsset, AVAssetTrack, CMTime)] = []
+    var format: CMFormatDescription?
     for part in parts {
-      guard let path = part.path, part.rect.count == 4,
+      guard let path = part.path, part.rect.count == 4, part.from == 0, part.duration > part.delay,
             zip(part.rect, [0, 0, 1, 1]).allSatisfy({ abs($0 - $1) < 0.000_1 }) else { return nil }
       let asset = AVURLAsset(url: URL(filePath: path), options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
       guard let track = try await asset.loadTracks(withMediaType: .video).first else { return nil }
       let (size, range, formats) = try await track.load(.naturalSize, .timeRange, .formatDescriptions)
-      guard size == CGSize(width: width, height: height), formats.count == 1 else { return nil }
-      let kind = CMFormatDescriptionGetMediaSubType(formats[0])
-      guard codec == nil || codec == kind else { return nil }
-      codec = kind
-      let wanted = CMTimeRange(start: time(part.from), duration: time(part.duration - part.delay))
-      let found = wanted.intersection(range)
-      guard found.duration > .zero, found.start - wanted.start < slack, wanted.end - found.end < slack else { return nil }
-      // The stream opens after the switch. Hold its first frame until then, at normal speed:
-      // a stretched edit would shift the picture in players that ignore edit rates.
-      let start = time(part.at + part.delay) + (found.start - wanted.start)
-      var at = time(part.at)
-      if at < start {
-        guard let first = track.makeSampleCursor(presentationTimeStamp: found.start) else { return nil }
-        let step = CMTimeMaximum(first.currentSampleDuration, CMTime(value: 1, timescale: 60))
-        while at < start {
-          let hold = CMTimeMinimum(step, start - at)
-          try slot.insertTimeRange(CMTimeRange(start: found.start, duration: hold), of: track, at: at)
-          at = at + hold
-        }
-      }
-      try slot.insertTimeRange(found, of: track, at: start)
+      // One decoder setup for the whole track: other settings would need a second one.
+      guard size == CGSize(width: width, height: height), formats.count == 1,
+            format.map({ Self.decoder($0) == Self.decoder(formats[0]) }) ?? true,
+            range.start < slack, time(part.duration - part.delay) - range.end < slack else { return nil }
+      format = formats[0]
+      clips.append((asset, track, range.start))
     }
-    guard let export = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetPassthrough) else { return nil }
-    try await export.export(to: out, as: .mp4)
+    try? FileManager.default.removeItem(at: out)
+    let writer = try AVAssetWriter(outputURL: out, fileType: .mp4)
+    let input = AVAssetWriterInput(mediaType: .video, outputSettings: nil, sourceFormatHint: format)
+    input.mediaTimeScale = 60_000
+    // Every frame is at hand, so never make the reader wait for the writer's interleaving.
+    input.expectsMediaDataInRealTime = true
+    writer.add(input)
+    guard writer.startWriting() else { throw HelperError(writer.error?.localizedDescription ?? "Cannot start copied movie") }
+    writer.startSession(atSourceTime: zero)
+    defer { if writer.status == .writing { writer.cancelWriting() } }
+    var decoded = CMTime.negativeInfinity
+    for (part, (asset, track, opened)) in zip(parts, clips) {
+      let reader = try AVAssetReader(asset: asset)
+      let output = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
+      output.alwaysCopiesSampleData = false
+      reader.add(output)
+      let stop = time(part.duration - part.delay)
+      reader.timeRange = CMTimeRange(start: .zero, end: stop + time(1000))
+      guard reader.startReading() else { throw HelperError(reader.error?.localizedDescription ?? "Cannot read display clip") }
+      defer { reader.cancelReading() }
+      let shift = zero + time(part.at + part.delay)
+      // Compressed frames come with the file's own times, which start after zero by as much as
+      // its frames are reordered. The clip's clock starts at the first one.
+      var origin = CMTime.invalid
+      while let sample = output.copyNextSampleBuffer() {
+        guard CMSampleBufferGetNumSamples(sample) > 0 else { continue }
+        guard CMSampleBufferGetNumSamples(sample) == 1 else { return nil }
+        let first = !origin.isValid
+        if first {
+          let notes = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: false) as? [[CFString: Any]]
+          guard notes?.first?[kCMSampleAttachmentKey_NotSync] as? Bool != true else { return nil }
+          origin = CMSampleBufferGetPresentationTimeStamp(sample) - opened
+        }
+        let shown = CMSampleBufferGetPresentationTimeStamp(sample) - origin
+        // Frames come in decode order. Those after the first one past the end may need it, so
+        // the last few go too and the frame before them stays up a little longer.
+        if shown >= stop { break }
+        // The stream opens after the switch: its first frame holds from the switch until then.
+        let at = first ? zero + time(part.at) : shown + shift
+        let stamp = CMSampleBufferGetDecodeTimeStamp(sample)
+        let order = CMTimeMaximum((stamp.isValid ? stamp - origin : shown) + shift - (first ? time(part.delay) : .zero), decoded + tick)
+        guard order <= at else { return nil }
+        decoded = order
+        var timing = CMSampleTimingInfo(duration: CMSampleBufferGetDuration(sample), presentationTimeStamp: at, decodeTimeStamp: order)
+        var moved: CMSampleBuffer?
+        guard CMSampleBufferCreateCopyWithNewTiming(allocator: nil, sampleBuffer: sample, sampleTimingEntryCount: 1,
+                                                    sampleTimingArray: &timing, sampleBufferOut: &moved) == noErr, let moved else {
+          throw HelperError("Cannot move display frame")
+        }
+        while !input.isReadyForMoreMediaData {
+          guard writer.status == .writing else { throw HelperError(writer.error?.localizedDescription ?? "Copied movie stopped") }
+          Thread.sleep(forTimeInterval: 0.000_5)
+        }
+        guard input.append(moved) else { throw HelperError(writer.error?.localizedDescription ?? "Cannot append copied frame") }
+      }
+      if reader.status == .failed { throw HelperError(reader.error?.localizedDescription ?? "Display clip failed") }
+      guard origin.isValid else { return nil }
+    }
+    writer.endSession(atSourceTime: zero + time(end))
+    input.markAsFinished()
+    await writer.finishWriting()
+    guard writer.status == .completed else { throw HelperError(writer.error?.localizedDescription ?? "Copied movie failed") }
     let written = try await AVURLAsset(url: out).load(.duration)
-    guard abs(written.seconds - Double(duration) / 1000) < 0.1 else { throw HelperError("Copied movie duration changed") }
-    return ["durationMs": duration, "copied": true]
+    guard abs(written.seconds - Double(end) / 1000) < 0.1 else { throw HelperError("Copied movie duration changed") }
+    return ["durationMs": end, "copied": true]
+  }
+
+  /// The codec and its setup (avcC, hvcC). Two clips can differ in notes such as a bit rate.
+  private static func decoder(_ format: CMFormatDescription) -> [AnyHashable] {
+    let atoms = CMFormatDescriptionGetExtension(format, extensionKey: kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms) as? [String: Any]
+    return [CMFormatDescriptionGetMediaSubType(format), (atoms?["avcC"] ?? atoms?["hvcC"]) as? Data]
   }
 
   private func write(_ out: URL) async throws -> [String: Any] {
