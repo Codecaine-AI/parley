@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-d69cb01cd14d1ce69b1d8594944ceb07",
+  "title": "Bottom bar",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": []
+    }
+  }
+}

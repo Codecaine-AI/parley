@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-0daa2821b8d9cc931d77240b3219ce87",
+  "title": "Capture",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": []
+    }
+  }
+}

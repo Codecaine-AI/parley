@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-260f435a9ddf6d3bf4a2b3542db467ff",
+  "title": "Settings",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": []
+    }
+  }
+}

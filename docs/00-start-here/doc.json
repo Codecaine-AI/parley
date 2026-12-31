@@ -37,7 +37,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "00-foundation/10-product-intent"
+              "path": "00-start-here/50-principles"
             }
           }
         },
@@ -59,7 +59,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "00-foundation/20-annotator-and-scrawl"
+              "path": "00-start-here/20-annotator-and-scrawl"
             }
           }
         },

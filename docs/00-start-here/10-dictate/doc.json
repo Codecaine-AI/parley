@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-7b4e58409c126eefa0100be8c4e85881",
+  "title": "Dictate",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": []
+    }
+  }
+}

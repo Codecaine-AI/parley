@@ -258,7 +258,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/60-iphone-and-scrawlkit"
+              "path": "10-system-design/50-routing-and-delivery/10-iphone-and-parleykit"
             }
           }
         },
@@ -289,7 +289,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/85-capsule-motion"
+              "path": "40-guides/20-command-line/10-bar-motion"
             }
           }
         },
@@ -544,7 +544,7 @@
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/90-windows"
+              "path": "40-guides/30-safety-and-recovery/10-crash-recovery"
             }
           }
         },

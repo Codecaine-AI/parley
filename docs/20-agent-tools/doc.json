@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-09edd32a55ced3c354db2c44fb8b9d99",
+  "title": "Agent tools",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": []
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-d72573702ee2d9e81b0b2d4bfe17d1ea",
+  "title": "Where data goes",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": []
+    }
+  }
+}
