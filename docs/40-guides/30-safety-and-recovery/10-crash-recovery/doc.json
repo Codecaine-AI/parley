@@ -1,0 +1,675 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-abf6865974cecb2e5b46805c70f61ea8",
+  "title": "Crash recovery",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "intro",
+        "saved-state",
+        "dictation",
+        "original",
+        "queue",
+        "check-local-wav",
+        "mixed-failed",
+        "mixed-limit",
+        "mixed-files",
+        "find",
+        "folder",
+        "default",
+        "journal",
+        "attempt",
+        "retry",
+        "overwrite",
+        "w-rec-l1",
+        "w-rec-l2",
+        "w-rec-l3",
+        "w-rec-l4",
+        "after"
+      ]
+    },
+    "intro": {
+      "id": "intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A crash while "
+        },
+        {
+          "insert": "Dictate",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " listens loses the audio held in memory. A saved "
+        },
+        {
+          "insert": "Annotate",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " recording can survive a crash during processing. Check what Parley saved before trying to rebuild it."
+        }
+      ],
+      "children": []
+    },
+    "saved-state": {
+      "id": "saved-state",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "What survived",
+          "What you can recover"
+        ],
+        "rows": [
+          [
+            "Unfinished Dictate only",
+            "No recording to rebuild. Dictate again."
+          ],
+          [
+            "Completed Dictate",
+            "Check the text field, clipboard or queued text."
+          ],
+          [
+            "Private Speech WAV",
+            "Local speech only. Check the file in Finder."
+          ],
+          [
+            [
+              {
+                "insert": "parley.json",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " or "
+              },
+              {
+                "insert": "scrawl.json",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "An existing bundle. Inspect it first."
+          ],
+          [
+            [
+              {
+                "insert": "unfinished.json",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " and media"
+              }
+            ],
+            "Saved target, marks and events from the journal."
+          ],
+          [
+            [
+              {
+                "insert": "Only "
+              },
+              {
+                "insert": "recording.mp4",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " and "
+              },
+              {
+                "insert": "audio.wav",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Full frame without marks or clicks."
+          ],
+          [
+            "Movie alone",
+            "Insufficient for automatic recovery."
+          ]
+        ]
+      },
+      "children": []
+    },
+    "dictation": {
+      "id": "dictation",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Check a Dictation"
+        }
+      ],
+      "children": []
+    },
+    "original": {
+      "id": "original",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "If cleanup changed your words, look for "
+        },
+        {
+          "insert": "Copy original dictation",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " before you start another dictation. It replaces the clipboard. The original lasts at most five minutes in memory and disappears when Parley quits."
+        }
+      ],
+      "children": []
+    },
+    "queue": {
+      "id": "queue",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Dictate mode",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture/30-dictate-mode"
+            }
+          }
+        },
+        {
+          "insert": " explains the local text queue. A temporary file for transcription is not a recording bundle. "
+        },
+        {
+          "insert": "parley recover",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " cannot restore speech lost before you finished."
+        }
+      ],
+      "children": []
+    },
+    "check-local-wav": {
+      "id": "check-local-wav",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Check Private Speech"
+        }
+      ],
+      "children": []
+    },
+    "mixed-failed": {
+      "id": "mixed-failed",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "For "
+        },
+        {
+          "insert": "No transcript. Audio saved in Private Speech",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", select "
+        },
+        {
+          "insert": "Show Private Speech in Finder",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ". Check the WAV for all unpaused speech from that mixed take. After "
+        },
+        {
+          "insert": "Finish",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " in Annotate, a private WAV contains only speech outside the saved screen intervals."
+        }
+      ],
+      "children": []
+    },
+    "mixed-limit": {
+      "id": "mixed-limit",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Parley skips the copy if it detects a protected field or loses track of focus during that speech. Microphone or disk failures can also prevent recovery. If Parley reports "
+        },
+        {
+          "insert": "Could not save private speech",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", check the recording. It can still have narration."
+        }
+      ],
+      "children": []
+    },
+    "mixed-files": {
+      "id": "mixed-files",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A private WAV cannot rebuild a screen recording. Parley keeps it outside the bundle and the dictation queue. See "
+        },
+        {
+          "insert": "Export and storage",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/80-export-and-retention"
+            }
+          }
+        },
+        {
+          "insert": " for folder locations and removal."
+        }
+      ],
+      "children": []
+    },
+    "find": {
+      "id": "find",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Find the Recording"
+        }
+      ],
+      "children": []
+    },
+    "folder": {
+      "id": "folder",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Check "
+        },
+        {
+          "insert": "Settings",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " › "
+        },
+        {
+          "insert": "Storage",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " in the app that recorded it. "
+        },
+        {
+          "insert": "PARLEY_CAPTURES_DIR",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " takes priority over a custom folder. If that folder is unavailable, check the built-in location too."
+        }
+      ],
+      "children": []
+    },
+    "default": {
+      "id": "default",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The default live folder is "
+        },
+        {
+          "insert": "~/Library/Application Support/parley/captures/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Dev uses "
+        },
+        {
+          "insert": "~/Library/Application Support/parley-dev/captures/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Look for the exact "
+        },
+        {
+          "insert": ".parley",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or older "
+        },
+        {
+          "insert": ".scrawl",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " folder."
+        }
+      ],
+      "children": []
+    },
+    "journal": {
+      "id": "journal",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "At launch, Parley checks for a journal named "
+        },
+        {
+          "insert": "unfinished.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " at least 15 seconds old. Without a journal, the folder, movie and audio must each be unchanged for ten minutes. Parley skips this fallback for phone imports with "
+        },
+        {
+          "insert": "timeline.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "attempt": {
+      "id": "attempt",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Parley starts a separate recovery process for eligible recordings. It creates "
+        },
+        {
+          "insert": ".recovering",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " before each attempt to prevent a crash loop. If the marker remains, another launch skips that folder."
+        }
+      ],
+      "children": []
+    },
+    "retry": {
+      "id": "retry",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Retry One Recording"
+        }
+      ],
+      "children": []
+    },
+    "overwrite": {
+      "id": "overwrite",
+      "type": "callout",
+      "props": {
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "Recovery writes in place and can use the configured transcriber. Wait for recording and processing to stop. Preserve the folder first. Stop if the transcriber cannot receive this material."
+        }
+      ],
+      "children": []
+    },
+    "w-rec-l1": {
+      "id": "w-rec-l1",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "If the manifest exists, use "
+        },
+        {
+          "insert": "Command line",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/20-command-line"
+            }
+          }
+        },
+        {
+          "insert": " to inspect the bundle. With the original video, "
+        },
+        {
+          "insert": "parley reprocess <bundle> --out <new.parley>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " creates a separate copy. Stop here."
+        }
+      ],
+      "children": []
+    },
+    "w-rec-l2": {
+      "id": "w-rec-l2",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "For an unfinished recording, replace "
+        },
+        {
+          "insert": "<bundle>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with its full folder path. Run "
+        },
+        {
+          "insert": "parley recover <bundle>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for live or "
+        },
+        {
+          "insert": "parley-dev recover <bundle>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for Dev. This bypasses age checks and "
+        },
+        {
+          "insert": ".recovering",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "w-rec-l3": {
+      "id": "w-rec-l3",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Check "
+        },
+        {
+          "insert": "parley.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "summary.md",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "contact-sheet.png",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "frames/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". On success, Parley removes both markers. It cannot restore app snapshots still waiting to save."
+        }
+      ],
+      "children": []
+    },
+    "w-rec-l4": {
+      "id": "w-rec-l4",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "If recovery fails, keep the files and read the error before another attempt. Do not rely on cleanup protection after an attempt. See "
+        },
+        {
+          "insert": "pending",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "rebuild",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "src/recover.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "after": {
+      "id": "after",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A successful rebuild proves the recording exists. Check "
+        },
+        {
+          "insert": "Safety and recovery",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/30-safety-and-recovery"
+            }
+          }
+        },
+        {
+          "insert": " before sending it."
+        }
+      ],
+      "children": []
+    }
+  }
+}

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "doc-2da8dedc8411f98a6410ec2d90b25fee",
-  "title": "Build, Test, and Install",
+  "title": "Build and test",
   "root": "root",
   "blocks": {
     "root": {
@@ -10,48 +10,32 @@
       "props": {},
       "children": [
         "intro",
+        "dev-table",
         "bt-h",
         "bt-p",
-        "bt-code",
-        "bt-1",
-        "bt-2",
-        "bt-3",
+        "build",
+        "check",
+        "other",
         "sign-h",
+        "test-equipment",
+        "rm-p",
         "sign-p",
         "sign-code",
-        "sign-1",
-        "sign-2",
-        "sign-3",
-        "live-h",
-        "live-p",
-        "live-outline",
-        "live-1",
-        "live-2",
-        "live-3",
+        "sign-check",
         "dev-h",
         "dev-p",
-        "dev-table",
-        "dev-1",
-        "dev-2",
-        "dev-3",
-        "dev-4",
-        "chk-h",
-        "chk-p",
-        "chk-code",
-        "rl-h",
-        "rl-p",
-        "man-h",
-        "man-p",
-        "man-1",
-        "man-2",
-        "man-3",
-        "mk-h",
-        "mk-p",
-        "mk-1",
-        "mk-2",
-        "mk-3",
-        "rm-h",
-        "rm-p"
+        "install",
+        "verify",
+        "start",
+        "test",
+        "quit",
+        "manual",
+        "test-p",
+        "test-table",
+        "mockups",
+        "mockup-req",
+        "mockup-code",
+        "mockup-check"
       ]
     },
     "intro": {
@@ -60,9 +44,161 @@
       "props": {},
       "text": [
         {
-          "insert": "This guide builds and tests Parley, then installs it as a signed macOS app so TCC keeps its permission grants across rebuilds. Agents test in Parley Dev.app, never in the live Parley.app."
+          "insert": "Agents test in Parley Dev.app, never in the live Parley.app. A successful Dev install leaves the app closed. Check these defaults before you use a shortcut."
         }
       ],
+      "children": []
+    },
+    "dev-table": {
+      "id": "dev-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Default",
+          "Parley Dev",
+          "Live Parley"
+        ],
+        "rows": [
+          [
+            "App",
+            [
+              {
+                "insert": "~/Applications/Parley Dev.app",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "/Applications/Parley.app",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Command",
+            [
+              {
+                "insert": "~/bin/parley-dev",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "~/bin/parley",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " and "
+              },
+              {
+                "insert": "/usr/local/bin/parley",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Annotate",
+            [
+              {
+                "insert": "⌃⌥S",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "⌥⇧S",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Capture",
+            [
+              {
+                "insert": "⌃⌥C",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "⌥⇧C",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Dictate",
+            [
+              {
+                "insert": "Right Control",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "Right Option",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Ingest port",
+            [
+              {
+                "insert": "47778",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "47777",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "After install",
+            "Closed",
+            "Running"
+          ],
+          [
+            "At login",
+            "Closed",
+            "Starts if enabled"
+          ],
+          [
+            "Idle",
+            "Quits after 30 minutes",
+            "Stays open"
+          ]
+        ]
+      },
       "children": []
     },
     "bt-h": {
@@ -73,7 +209,7 @@
       },
       "text": [
         {
-          "insert": "Build and Test"
+          "insert": "Build and Test Offline"
         }
       ],
       "children": []
@@ -84,7 +220,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Build and test at utility priority, with 3 jobs and no network. Keep "
+          "insert": "Start in the repo root on macOS 15 or later with Rust, Cargo, Python 3 and cached dependencies. The Swift helper requires Xcode with the macOS 26 SDK and the Metal toolchain. Keep "
         },
         {
           "insert": "Cargo.toml",
@@ -107,6 +243,30 @@
       ],
       "children": []
     },
+    "build": {
+      "id": "build",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Build first. Stop on an error. The tests alone do not rebuild "
+        },
+        {
+          "insert": "target/debug/parley",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": [
+        "bt-code"
+      ]
+    },
     "bt-code": {
       "id": "bt-code",
       "type": "code",
@@ -120,88 +280,15 @@
       ],
       "children": []
     },
-    "bt-1": {
-      "id": "bt-1",
+    "check": {
+      "id": "check",
       "type": "list-item",
       "props": {
-        "ordered": false
+        "ordered": true
       },
       "text": [
         {
-          "insert": "Rust binary",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "bt-1a"
-      ]
-    },
-    "bt-1a": {
-      "id": "bt-1a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "cargo test",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " does not rebuild "
-        },
-        {
-          "insert": "target/debug/parley",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". After a Rust change, run "
-        },
-        {
-          "insert": "cargo build",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " before running that binary."
-        }
-      ],
-      "children": []
-    },
-    "bt-2": {
-      "id": "bt-2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Swift helper",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "bt-2a"
-      ]
-    },
-    "bt-2a": {
-      "id": "bt-2a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "The build compiles "
+          "insert": "Check the test result and look for "
         },
         {
           "insert": "parley-helper",
@@ -210,66 +297,19 @@
           }
         },
         {
-          "insert": " into "
-        },
-        {
-          "insert": "target/debug/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " with "
-        },
-        {
-          "insert": "xcrun swiftc",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " (needs macOS 26 SDK). "
-        },
-        {
-          "insert": "Mac App and Helper",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "30-implementation/10-mac-app-and-helper"
-            }
-          }
-        },
-        {
-          "insert": " explains the helper."
+          "insert": " beside the binary. If offline dependencies are missing, restore the cache before rebuilding."
         }
       ],
       "children": []
     },
-    "bt-3": {
-      "id": "bt-3",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
+    "other": {
+      "id": "other",
+      "type": "paragraph",
+      "props": {},
       "text": [
         {
-          "insert": "ParleyKit and Hub tests",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "bt-3a"
-      ]
-    },
-    "bt-3a": {
-      "id": "bt-3a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
+          "insert": "For ParleyKit run "
+        },
         {
           "insert": "swift test",
           "attributes": {
@@ -277,28 +317,28 @@
           }
         },
         {
-          "insert": " runs ParleyKit tests on macOS (currently hits a Swift 6.3.3 type-check timeout in "
+          "insert": ". The repo records a Swift 6.3.3 timeout at "
         },
         {
-          "insert": "Tests/ParleyKitTests/InkTests.swift",
+          "insert": "Tests/ParleyKitTests/InkTests.swift:176",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": "). For "
-        },
-        {
-          "insert": "server/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", run "
+          "insert": " before any tests run. For Hub changes run "
         },
         {
           "insert": "bun run typecheck && bun test",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "server/",
           "attributes": {
             "code": true
           }
@@ -317,7 +357,58 @@
       },
       "text": [
         {
-          "insert": "Set Up Signing Once"
+          "insert": "Set Up Signing Once Per Mac"
+        }
+      ],
+      "children": []
+    },
+    "test-equipment": {
+      "id": "test-equipment",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "See "
+        },
+        {
+          "insert": "Test Safely",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "Safety and recovery",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/30-safety-and-recovery"
+            }
+          }
+        },
+        {
+          "insert": " for Kit’s Macs and the rules for testing on them."
+        }
+      ],
+      "children": []
+    },
+    "rm-p": {
+      "id": "rm-p",
+      "type": "callout",
+      "props": {
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "scripts/install-app-remote.sh",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is upstream's stale installer for Kit's Macs and does not know Parley.app or the pinned identity. Do not use it."
         }
       ],
       "children": []
@@ -328,7 +419,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The install scripts sign with one pinned local certificate, so the designated requirement stays the same on every build. Run this once per Mac:"
+          "insert": "Get approval before creating a signing identity in the login keychain. The installer uses the same certificate across rebuilds so macOS can keep permission grants."
         }
       ],
       "children": []
@@ -346,24 +437,13 @@
       ],
       "children": []
     },
-    "sign-1": {
-      "id": "sign-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
+    "sign-check": {
+      "id": "sign-check",
+      "type": "paragraph",
+      "props": {},
       "text": [
         {
-          "insert": "The script makes or reuses the "
-        },
-        {
-          "insert": "Annotator Local Development",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " certificate in the login keychain. It writes its SHA-1 and keychain to "
+          "insert": "Look for "
         },
         {
           "insert": "~/.config/annotator/signing.json",
@@ -372,269 +452,16 @@
           }
         },
         {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "sign-2": {
-      "id": "sign-2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "When "
+          "insert": ". The script reuses a saved identity or selects or creates one "
         },
         {
-          "insert": "signing.json",
+          "insert": "Annotator Local Development",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " exists, the script prints the saved identity and changes nothing."
-        }
-      ],
-      "children": []
-    },
-    "sign-3": {
-      "id": "sign-3",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "When the keychain holds more than one Annotator certificate, the script stops and changes nothing."
-        }
-      ],
-      "children": []
-    },
-    "live-h": {
-      "id": "live-h",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Install the Live App"
-        }
-      ],
-      "children": []
-    },
-    "live-p": {
-      "id": "live-p",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Install and start the live app only with "
-        },
-        {
-          "insert": "./scripts/install-app.sh",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". Never run "
-        },
-        {
-          "insert": "target/debug/parley",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " as the background app, because "
-        },
-        {
-          "insert": "hivemind clean",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " purges "
-        },
-        {
-          "insert": "target/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and causes "
-        },
-        {
-          "insert": "tccd",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " to revoke permissions."
-        }
-      ],
-      "children": []
-    },
-    "live-outline": {
-      "id": "live-outline",
-      "type": "process-outline",
-      "props": {
-        "steps": [
-          {
-            "steps": [
-              {
-                "steps": [
-                  {
-                    "text": "If `~/.config/annotator/signing.json` is missing, stop with a message to run `setup-local-signing.py`"
-                  },
-                  {
-                    "text": "If the identity is not a SHA-1, stop"
-                  },
-                  {
-                    "text": "If the identity is not in the keychain, stop"
-                  },
-                  {
-                    "kind": "note",
-                    "text": "the script never signs ad hoc"
-                  }
-                ],
-                "text": "Check the Signing Identity"
-              },
-              {
-                "steps": [
-                  {
-                    "text": "Run `taskpolicy -c utility cargo build -j 3 --offline`"
-                  },
-                  {
-                    "text": "Copy `parley` and `parley-helper` into `/Applications/Parley.app/Contents/MacOS/`"
-                  },
-                  {
-                    "text": "Remove `Contents/Frameworks`"
-                  },
-                  {
-                    "text": "Write `Info.plist` with bundle id `ai.codecaine.parley`"
-                  }
-                ],
-                "text": "Build and Copy"
-              },
-              {
-                "steps": [
-                  {
-                    "text": "Sign the helper as `ai.codecaine.parley.helper`"
-                  },
-                  {
-                    "text": "Sign the app as `ai.codecaine.parley`"
-                  },
-                  {
-                    "kind": "note",
-                    "text": "each designated requirement names only the identifier and the certificate leaf"
-                  },
-                  {
-                    "text": "Run `codesign --verify --strict` on the app"
-                  }
-                ],
-                "text": "Sign"
-              },
-              {
-                "steps": [
-                  {
-                    "text": "Stop before the links and the restart"
-                  }
-                ],
-                "text": "If `PARLEY_NO_LAUNCH` Is 1"
-              },
-              {
-                "steps": [
-                  {
-                    "text": "Link `~/bin/parley` and `/usr/local/bin/parley` to the app's binary"
-                  },
-                  {
-                    "text": "Quit Scrawl.app, Annotator.app, Parley.app, and any `target/debug/parley`"
-                  },
-                  {
-                    "text": "If an old app still runs after 2 s, stop with an error"
-                  },
-                  {
-                    "text": "Remove the old `/Applications/Annotator.app` and its `scrawl` links once Parley.app is signed"
-                  },
-                  {
-                    "text": "Open Parley.app"
-                  }
-                ],
-                "text": "Link and Restart"
-              }
-            ],
-            "text": "Install Parley.app"
-          }
-        ]
-      },
-      "children": []
-    },
-    "live-1": {
-      "id": "live-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Run the script again after each change. The pinned signature keeps the Screen Recording, Microphone and Accessibility grants."
-        }
-      ],
-      "children": []
-    },
-    "live-2": {
-      "id": "live-2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "The script quits upstream's Scrawl.app and the old Annotator.app because they share the shortcut. It removes Annotator.app after signing Parley.app and never deletes "
-        },
-        {
-          "insert": "/Applications/Scrawl.app",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " or its data."
-        }
-      ],
-      "children": []
-    },
-    "live-3": {
-      "id": "live-3",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "PARLEY_APP_DIR",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " (or legacy "
-        },
-        {
-          "insert": "SCRAWL_APP_DIR",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ") builds the signed app at another path."
+          "insert": " certificate. If several match, stop and have the owner select the right identity."
         }
       ],
       "children": []
@@ -647,7 +474,7 @@
       },
       "text": [
         {
-          "insert": "Test in Parley Dev.app"
+          "insert": "Install and Check Parley Dev"
         }
       ],
       "children": []
@@ -658,13 +485,41 @@
       "props": {},
       "text": [
         {
+          "insert": "Check "
+        },
+        {
+          "insert": "Safety and recovery",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/30-safety-and-recovery"
+            }
+          }
+        },
+        {
+          "insert": " before testing. Get approval to replace Dev and close Parley Dev.app and Annotator Dev.app. Clear custom app directory and launch overrides before the default install."
+        }
+      ],
+      "children": []
+    },
+    "install": {
+      "id": "install",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Run "
+        },
+        {
           "insert": "./scripts/install-dev-app.sh",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " runs "
+          "insert": " from the repo root. It runs "
         },
         {
           "insert": "install-app.sh --dev",
@@ -673,216 +528,54 @@
           }
         },
         {
-          "insert": ". It installs the signed app, links "
+          "insert": " and verifies the staged app before replacement. It leaves the live app and links alone."
+        }
+      ],
+      "children": []
+    },
+    "verify": {
+      "id": "verify",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Run "
         },
         {
-          "insert": "parley-dev",
+          "insert": "scripts/check-signing.sh \"$HOME/Applications/Parley Dev.app\"",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ", and leaves Parley Dev stopped. It keeps the live app, Scrawl.app, and the live command links intact."
+          "insert": ". Stop on any failure. Check the expected identifiers in "
+        },
+        {
+          "insert": "Release",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/40-release"
+            }
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
     },
-    "dev-table": {
-      "id": "dev-table",
-      "type": "structured-table",
-      "props": {
-        "columns": [
-          "Value",
-          "Live install",
-          "Dev install"
-        ],
-        "rows": [
-          [
-            "App",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "/Applications/Parley.app"
-              }
-            ],
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "~/Applications/Parley Dev.app"
-              }
-            ]
-          ],
-          [
-            "Bundle id",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "ai.codecaine.parley"
-              }
-            ],
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "ai.codecaine.parley.dev"
-              }
-            ]
-          ],
-          [
-            "Helper id",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "ai.codecaine.parley.helper"
-              }
-            ],
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "ai.codecaine.parley.dev.helper"
-              }
-            ]
-          ],
-          [
-            "Command links",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "~/bin/parley"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "/usr/local/bin/parley"
-              }
-            ],
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "~/bin/parley-dev"
-              }
-            ]
-          ],
-          [
-            "Apps it quits",
-            "Scrawl.app, Annotator.app, Parley.app",
-            "Annotator Dev.app, Parley Dev.app"
-          ],
-          [
-            "After installation",
-            "Parley starts",
-            "Parley Dev stays closed"
-          ],
-          [
-            "At login",
-            "Starts if enabled",
-            "Stays closed"
-          ],
-          [
-            "When idle",
-            "Stays open",
-            "Quits after 30 idle minutes"
-          ],
-          [
-            "Shortcuts",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "⌥⇧S"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "⌥⇧C"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "Right ⌥"
-              }
-            ],
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "⌃⌥S"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "⌃⌥C"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "Right ⌃"
-              }
-            ]
-          ]
-        ]
-      },
-      "children": []
-    },
-    "dev-1": {
-      "id": "dev-1",
+    "start": {
+      "id": "start",
       "type": "list-item",
       "props": {
-        "ordered": false
+        "ordered": true
       },
       "text": [
         {
-          "insert": "Activity in Parley Dev resets the idle timer. An open Settings, History, Review, or onboarding window keeps Dev running."
-        }
-      ],
-      "children": []
-    },
-    "dev-2": {
-      "id": "dev-2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Start Parley Dev with "
+          "insert": "Run "
         },
         {
           "insert": "open -a \"$HOME/Applications/Parley Dev.app\"",
@@ -891,166 +584,41 @@
           }
         },
         {
-          "insert": ". After testing, select Quit Parley Dev from its menu."
+          "insert": ". Check for "
+        },
+        {
+          "insert": "Parley Dev",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ". Dev has separate grants for Screen Recording, Microphone and Accessibility."
         }
       ],
       "children": []
     },
-    "dev-3": {
-      "id": "dev-3",
+    "test": {
+      "id": "test",
       "type": "list-item",
       "props": {
-        "ordered": false
+        "ordered": true
       },
       "text": [
         {
-          "insert": "Dev keeps its own config, captures, logs, exports and ingest port "
+          "insert": "Use the synthetic recording in "
         },
         {
-          "insert": "47778",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", so both apps run at once. "
-        },
-        {
-          "insert": "Mac App and Helper",
+          "insert": "Command line",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "30-implementation/10-mac-app-and-helper"
+              "path": "40-guides/20-command-line"
             }
           }
         },
         {
-          "insert": " lists each path."
-        }
-      ],
-      "children": []
-    },
-    "dev-4": {
-      "id": "dev-4",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Dev asks for Screen Recording, Microphone and Accessibility once. The grants then persist across rebuilds."
-        }
-      ],
-      "children": []
-    },
-    "chk-h": {
-      "id": "chk-h",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Check the Signature"
-        }
-      ],
-      "children": []
-    },
-    "chk-p": {
-      "id": "chk-p",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Run "
-        },
-        {
-          "insert": "scripts/check-signing.sh <app>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " after any change to signing or to the install script. It passes when the app and its helper each have the expected identifier and a designated requirement of only that identifier and the pinned certificate leaf, with no cdhash. It exits 1 on a mismatch."
-        }
-      ],
-      "children": []
-    },
-    "chk-code": {
-      "id": "chk-code",
-      "type": "code",
-      "props": {
-        "language": "sh"
-      },
-      "text": [
-        {
-          "insert": "scripts/check-signing.sh /Applications/Parley.app\nscripts/check-signing.sh \"$HOME/Applications/Parley Dev.app\""
-        }
-      ],
-      "children": []
-    },
-    "rl-h": {
-      "id": "rl-h",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Relaunch the Live App After the Shell Exits"
-        }
-      ],
-      "children": []
-    },
-    "rl-p": {
-      "id": "rl-p",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The shell can stop the live app when the installer exits. If "
-        },
-        {
-          "insert": "pgrep -fl Parley.app",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " shows nothing, run "
-        },
-        {
-          "insert": "open -a /Applications/Parley.app",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". A stopped Parley Dev is the expected result of a Dev install."
-        }
-      ],
-      "children": []
-    },
-    "man-h": {
-      "id": "man-h",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Test by Hand"
-        }
-      ],
-      "children": []
-    },
-    "man-p": {
-      "id": "man-p",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Each area below has a manual check in Parley Dev. After each one, inspect the newest bundle's "
+          "insert": ". Compare its marks with "
         },
         {
           "insert": "summary.md",
@@ -1068,73 +636,10 @@
           }
         },
         {
-          "insert": ", contact sheet, and frames."
-        }
-      ],
-      "children": []
-    },
-    "man-1": {
-      "id": "man-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "iPhone",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "man-1a",
-        "man-1b"
-      ]
-    },
-    "man-1a": {
-      "id": "man-1a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Connect a phone, press "
+          "insert": ", "
         },
         {
-          "insert": "⌃⌥S",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", click the iPhone chip, talk, draw over the mirror, press M and click "
-        },
-        {
-          "insert": "Finish",
-          "attributes": {
-            "bold": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "man-1b": {
-      "id": "man-1b",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Check "
-        },
-        {
-          "insert": "source",
+          "insert": "contact-sheet.png",
           "attributes": {
             "code": true
           }
@@ -1143,16 +648,7 @@
           "insert": " and "
         },
         {
-          "insert": "device",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in "
-        },
-        {
-          "insert": "parley.json",
+          "insert": "frames/",
           "attributes": {
             "code": true
           }
@@ -1163,324 +659,204 @@
       ],
       "children": []
     },
-    "man-2": {
-      "id": "man-2",
+    "quit": {
+      "id": "quit",
       "type": "list-item",
       "props": {
-        "ordered": false
+        "ordered": true
       },
       "text": [
         {
-          "insert": "ParleyKit",
+          "insert": "Select "
+        },
+        {
+          "insert": "Quit Parley Dev",
           "attributes": {
             "bold": true
           }
-        }
-      ],
-      "children": [
-        "man-2a",
-        "man-2b"
-      ]
-    },
-    "man-2a": {
-      "id": "man-2a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Run "
         },
         {
-          "insert": "parley-dev import",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " on a recording and its timeline, or on any phone video with a hand-written timeline."
+          "insert": " when done. Activity resets the idle timer. Settings, History, Review and onboarding windows keep Dev open."
         }
       ],
       "children": []
     },
-    "man-2b": {
-      "id": "man-2b",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Check the ripples and trails on the frames and the app-event lines in the summary."
-        }
-      ],
-      "children": []
-    },
-    "man-3": {
-      "id": "man-3",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Transcription",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "man-3a",
-        "man-3b"
-      ]
-    },
-    "man-3a": {
-      "id": "man-3a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "parley-helper transcribe <wav or movie>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " prints the words with timings."
-        }
-      ],
-      "children": []
-    },
-    "man-3b": {
-      "id": "man-3b",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "parley-dev reprocess <bundle> --out <dir>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " reruns transcription and keyframe selection on a real bundle."
-        }
-      ],
-      "children": []
-    },
-    "mk-h": {
-      "id": "mk-h",
+    "manual": {
+      "id": "manual",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "Rebuild the UI Mockups"
+          "insert": "Check an Approved Recording"
         }
       ],
       "children": []
     },
-    "mk-p": {
-      "id": "mk-p",
+    "test-p": {
+      "id": "test-p",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The HTML mockups in "
+          "insert": "Use only authorized test media and destinations. Check the transcriber and Hub settings before processing. See "
         },
         {
-          "insert": "design/mockups/",
+          "insert": "iPhone and ParleyKit",
           "attributes": {
-            "code": true
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-routing-and-delivery/10-iphone-and-parleykit"
+            }
           }
         },
         {
-          "insert": " are historical screens approved during the Annotator setup pass. "
-        },
-        {
-          "insert": "root.css",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " holds the design-system tokens for the frame and captions."
+          "insert": " for phone setup."
         }
       ],
       "children": []
     },
-    "mk-1": {
-      "id": "mk-1",
-      "type": "list-item",
+    "test-table": {
+      "id": "test-table",
+      "type": "structured-table",
       "props": {
-        "ordered": true
+        "columns": [
+          "Test",
+          "Action",
+          "Check"
+        ],
+        "rows": [
+          [
+            "Cabled phone",
+            [
+              {
+                "insert": "In the Parley Dev menu, select "
+              },
+              {
+                "insert": "Choose What to Record…",
+                "attributes": {
+                  "bold": true
+                }
+              },
+              {
+                "insert": ", then "
+              },
+              {
+                "insert": "iPhone",
+                "attributes": {
+                  "bold": true
+                }
+              },
+              {
+                "insert": ". Click the phone preview. Draw, press "
+              },
+              {
+                "insert": "M",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", then select "
+              },
+              {
+                "insert": "Finish",
+                "attributes": {
+                  "bold": true
+                }
+              },
+              {
+                "insert": "."
+              }
+            ],
+            [
+              {
+                "insert": "source",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " and "
+              },
+              {
+                "insert": "device",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " in "
+              },
+              {
+                "insert": "parley.json",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "ParleyKit",
+            [
+              {
+                "insert": "parley-dev import <movie> --timeline <json>",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Ripples, trails and app events"
+          ],
+          [
+            "Word timings",
+            [
+              {
+                "insert": "parley-helper transcribe <wav or movie>",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Words and times"
+          ],
+          [
+            "Rebuild",
+            [
+              {
+                "insert": "parley-dev reprocess <bundle> --out <dir>",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "New transcript and frames in a new folder"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "mockups": {
+      "id": "mockups",
+      "type": "heading",
+      "props": {
+        "level": 2
       },
       "text": [
         {
-          "insert": "Run "
-        },
-        {
-          "insert": "python3 design/mockups/build.py",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " to write the screen mockups to "
-        },
-        {
-          "insert": "design/mockups/out/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
+          "insert": "Rebuild the Historical Mockups"
         }
       ],
       "children": []
     },
-    "mk-2": {
-      "id": "mk-2",
-      "type": "list-item",
-      "props": {
-        "ordered": true
-      },
+    "mockup-req": {
+      "id": "mockup-req",
+      "type": "paragraph",
+      "props": {},
       "text": [
         {
-          "insert": "Run "
-        },
-        {
-          "insert": "python3 design/mockups/keys.py",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " to write the capsule-keys mockup."
-        }
-      ],
-      "children": []
-    },
-    "mk-3": {
-      "id": "mk-3",
-      "type": "list-item",
-      "props": {
-        "ordered": true
-      },
-      "text": [
-        {
-          "insert": "Run "
-        },
-        {
-          "insert": "design/mockups/render.sh",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " to render each "
-        },
-        {
-          "insert": "out/*.html",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " to "
-        },
-        {
-          "insert": "design/mockups/images/*.png",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " at 2x in the light theme."
-        }
-      ],
-      "children": [
-        "mk-3a",
-        "mk-3b",
-        "mk-3c"
-      ]
-    },
-    "mk-3a": {
-      "id": "mk-3a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "render.sh",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " needs Google Chrome and "
-        },
-        {
-          "insert": "python3",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " with Pillow."
-        }
-      ],
-      "children": []
-    },
-    "mk-3b": {
-      "id": "mk-3b",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "It shrinks each PNG with "
-        },
-        {
-          "insert": "pngquant",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " when "
-        },
-        {
-          "insert": "pngquant",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is installed."
-        }
-      ],
-      "children": []
-    },
-    "mk-3c": {
-      "id": "mk-3c",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "The "
+          "insert": "Use a separate checkout because these commands overwrite generated files. The renderer requires headless Chrome and Python with Pillow. "
         },
         {
           "insert": "CHROME",
@@ -1489,43 +865,67 @@
           }
         },
         {
-          "insert": " environment variable sets another Chrome path."
-        }
-      ],
-      "children": []
-    },
-    "rm-h": {
-      "id": "rm-h",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
+          "insert": " selects the binary. "
+        },
         {
-          "insert": "Do Not Use the Remote Installer"
-        }
-      ],
-      "children": []
-    },
-    "rm-p": {
-      "id": "rm-p",
-      "type": "callout",
-      "props": {
-        "tone": "warning"
-      },
-      "text": [
-        {
-          "insert": "scripts/install-app-remote.sh",
+          "insert": "pngquant",
           "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "scripts/install-app-remote.sh"
-            }
+            "code": true
           }
         },
         {
-          "insert": " is upstream's stale installer for Kit's Macs and does not know Parley.app or the pinned identity. Do not use it."
+          "insert": " is optional."
+        }
+      ],
+      "children": []
+    },
+    "mockup-code": {
+      "id": "mockup-code",
+      "type": "code",
+      "props": {
+        "language": "sh"
+      },
+      "text": [
+        {
+          "insert": "python3 design/mockups/build.py\npython3 design/mockups/keys.py\ndesign/mockups/render.sh"
+        }
+      ],
+      "children": []
+    },
+    "mockup-check": {
+      "id": "mockup-check",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Check "
+        },
+        {
+          "insert": "design/mockups/out/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for HTML and "
+        },
+        {
+          "insert": "design/mockups/images/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for light theme PNGs at twice the size. The mockups use "
+        },
+        {
+          "insert": "root.css",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and can differ from the running app."
         }
       ],
       "children": []

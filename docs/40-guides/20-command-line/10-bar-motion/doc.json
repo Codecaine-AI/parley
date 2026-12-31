@@ -1,0 +1,1191 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-ef8b4d02795dc47478fa3364ff54c158",
+  "title": "Bar motion tools",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "intro",
+        "code-lab",
+        "lab-check",
+        "tune-h",
+        "file",
+        "tune-demo",
+        "delta",
+        "paths",
+        "keys",
+        "t-keys",
+        "other-keys",
+        "t-other",
+        "tune-ref",
+        "preset",
+        "t-tunecmd",
+        "preset-list",
+        "scene-h",
+        "scene",
+        "t-scenes",
+        "clock",
+        "film",
+        "callout-screen",
+        "film-p",
+        "po-record",
+        "compare",
+        "baseline",
+        "clips"
+      ]
+    },
+    "intro": {
+      "id": "intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Replay the Area button at quarter speed in the motion lab. Only the lab shows target chips at recording start. Use the Dev command from "
+        },
+        {
+          "insert": "Command line",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/20-command-line"
+            }
+          }
+        },
+        {
+          "insert": " in an empty folder on an approved test display. The lab simulates recording without using the screen or microphone as inputs."
+        }
+      ],
+      "children": []
+    },
+    "code-lab": {
+      "id": "code-lab",
+      "type": "code",
+      "props": {
+        "language": "sh"
+      },
+      "text": [
+        {
+          "insert": "parley-dev lab pill tap-then-area --time-scale 0.25 --trace pill.jsonl"
+        }
+      ],
+      "children": []
+    },
+    "lab-check": {
+      "id": "lab-check",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Watch the buttons slide into the picker. The lab exits after one run. Check "
+        },
+        {
+          "insert": "pill.jsonl",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for frame data and phase changes. If the bar never appears, a clean motion report proves little."
+        }
+      ],
+      "children": []
+    },
+    "tune-h": {
+      "id": "tune-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Change One Setting"
+        }
+      ],
+      "children": []
+    },
+    "file": {
+      "id": "file",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use a new folder for this test. The parentheses limit "
+        },
+        {
+          "insert": "PARLEY_TUNE",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to these commands. They change a test file and leave both apps’ usual settings alone."
+        }
+      ],
+      "children": []
+    },
+    "tune-demo": {
+      "id": "tune-demo",
+      "type": "code",
+      "props": {
+        "language": "sh"
+      },
+      "text": [
+        {
+          "insert": "(\n  export PARLEY_TUNE=\"$PWD/tune.json\"\n  parley-dev tune set switch.slide.duration 0.4\n  parley-dev tune list\n  parley-dev lab pill tap-then-area --time-scale 0.25 --trace changed.jsonl\n)"
+        }
+      ],
+      "children": []
+    },
+    "delta": {
+      "id": "delta",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Look for "
+        },
+        {
+          "insert": "*",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " beside "
+        },
+        {
+          "insert": "switch.slide.duration",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "0.4",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " instead of "
+        },
+        {
+          "insert": "0.36",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Compare the same scene at the same speed. If nothing changes, check the path on the first line of "
+        },
+        {
+          "insert": "tune list",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "paths": {
+      "id": "paths",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Dev reads "
+        },
+        {
+          "insert": "~/.config/parley-dev/tune.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and live reads "
+        },
+        {
+          "insert": "~/.config/parley/tune.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " by default. "
+        },
+        {
+          "insert": "PARLEY_TUNE",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " overrides the path. Debug builds check at most once every 250 ms. Both install scripts copy debug builds."
+        }
+      ],
+      "children": []
+    },
+    "keys": {
+      "id": "keys",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "For these spring settings, add "
+        },
+        {
+          "insert": ".duration",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": ".bounce",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to the key. The rows follow "
+        },
+        {
+          "insert": "Tune::DEFAULT",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "src/ui/motion.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "t-keys": {
+      "id": "t-keys",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Key",
+          "Motion",
+          "Duration (s)",
+          "Bounce"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "island",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Phase width",
+            [
+              {
+                "insert": "0.32",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "0",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "scale",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Open and close",
+            [
+              {
+                "insert": "0.22",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "0",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "reveal.open",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Show buttons",
+            [
+              {
+                "insert": "0.36",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "0.16",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "reveal.close",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Fold buttons",
+            [
+              {
+                "insert": "0.32",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "0.08",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "switch.width",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Picker width",
+            [
+              {
+                "insert": "0.30",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "0",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "switch.slide",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Slide into picker",
+            [
+              {
+                "insert": "0.36",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "0",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ]
+        ]
+      },
+      "children": []
+    },
+    "other-keys": {
+      "id": "other-keys",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The remaining defaults control the transition and appearance. The lab’s "
+        },
+        {
+          "insert": "--time-scale",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " takes priority over the file."
+        }
+      ],
+      "children": []
+    },
+    "t-other": {
+      "id": "t-other",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Key",
+          "Default",
+          "Effect"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "reveal.enter",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "0.16",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " s"
+              }
+            ],
+            "Fade in"
+          ],
+          [
+            [
+              {
+                "insert": "reveal.exit",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "0.13",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " s"
+              }
+            ],
+            "Fade out"
+          ],
+          [
+            [
+              {
+                "insert": "reveal.blur",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "2.5",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " px"
+              }
+            ],
+            "Peak blur"
+          ],
+          [
+            [
+              {
+                "insert": "timeScale",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "1",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "Clock speed from "
+              },
+              {
+                "insert": "0.02",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " to "
+              },
+              {
+                "insert": "4",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "pill.glass",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "-1",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "Configured style, "
+              },
+              {
+                "insert": "0",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " black, "
+              },
+              {
+                "insert": "1",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " glass"
+              }
+            ]
+          ]
+        ]
+      },
+      "children": []
+    },
+    "tune-ref": {
+      "id": "tune-ref",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Compare Presets"
+        }
+      ],
+      "children": []
+    },
+    "preset": {
+      "id": "preset",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Keep "
+        },
+        {
+          "insert": "PARLEY_TUNE",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " pointed at a disposable file for edits. Individual keys override a preset. The preset overrides the defaults."
+        }
+      ],
+      "children": []
+    },
+    "t-tunecmd": {
+      "id": "t-tunecmd",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "After `parley-dev tune`",
+          "Effect on the selected file"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "list",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Shows current values and defaults"
+          ],
+          [
+            [
+              {
+                "insert": "set <key> <value>",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Writes one key"
+          ],
+          [
+            [
+              {
+                "insert": "preset <1-6>",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "Replaces individual keys except "
+              },
+              {
+                "insert": "timeScale",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "reset",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Deletes the file"
+          ],
+          [
+            [
+              {
+                "insert": "rust",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "Prints values for "
+              },
+              {
+                "insert": "Tune::DEFAULT",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ]
+        ]
+      },
+      "children": []
+    },
+    "preset-list": {
+      "id": "preset-list",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The presets are 1 Today, 2 Before, 3 Calm, 4 Brisk, 5 Shape and 6 Glass. Glass sets only "
+        },
+        {
+          "insert": "pill.glass",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to "
+        },
+        {
+          "insert": "1",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "scene-h": {
+      "id": "scene-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Select a Scene"
+        }
+      ],
+      "children": []
+    },
+    "scene": {
+      "id": "scene",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The lab in "
+        },
+        {
+          "insert": "src/ui/lab.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " runs these scenes. Set "
+        },
+        {
+          "insert": "--repeat <n>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for multiple runs. "
+        },
+        {
+          "insert": "--repeat 0",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " loops until you stop it. "
+        },
+        {
+          "insert": "--no-backdrop",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " hides the background."
+        }
+      ],
+      "children": []
+    },
+    "t-scenes": {
+      "id": "t-scenes",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Scene",
+          "What to watch"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "tap-then-area",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Area opens the picker"
+          ],
+          [
+            [
+              {
+                "insert": "tap-then-window",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Window opens the picker"
+          ],
+          [
+            [
+              {
+                "insert": "tap-then-screen",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Screen folds the buttons"
+          ],
+          [
+            [
+              {
+                "insert": "picker",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Area, Screen, then Screen starts recording"
+          ],
+          [
+            [
+              {
+                "insert": "finish",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Processing, done and dismissal"
+          ],
+          [
+            [
+              {
+                "insert": "cancel",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Recording disappears"
+          ],
+          [
+            [
+              {
+                "insert": "dismiss",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Picker disappears"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "clock": {
+      "id": "clock",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The native bar and "
+        },
+        {
+          "insert": "ParleyCoordinator::step_island",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " share "
+        },
+        {
+          "insert": "motion::now()",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". "
+        },
+        {
+          "insert": "PARLEY_MOTION_TRACE=<file>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " enables frame traces like "
+        },
+        {
+          "insert": "--trace",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Compare box positions, "
+        },
+        {
+          "insert": "content.blur",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "content.alpha",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and phase events."
+        }
+      ],
+      "children": []
+    },
+    "film": {
+      "id": "film",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Compare Approved Screen Recordings"
+        }
+      ],
+      "children": []
+    },
+    "callout-screen": {
+      "id": "callout-screen",
+      "type": "callout",
+      "props": {
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "record.sh records the real screen. Run it only on the MacBook Pro under "
+        },
+        {
+          "insert": "/tmp/pro-gui.lock",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", never on the Studio. Never wake a display with "
+        },
+        {
+          "insert": "caffeinate -d",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "-u",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "film-p": {
+      "id": "film-p",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Follow "
+        },
+        {
+          "insert": "Safety and recovery",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/30-safety-and-recovery"
+            }
+          }
+        },
+        {
+          "insert": " first. With recording approval, use an empty output directory because the script replaces movies. From the repo root, the syntax is "
+        },
+        {
+          "insert": "perf/pill/record.sh <binary> <dir> [--time-scale 0.25] [scene…]",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "po-record": {
+      "id": "po-record",
+      "type": "process-outline",
+      "props": {
+        "steps": [
+          {
+            "text": "Record the Bar",
+            "steps": [
+              {
+                "text": "Check the Display",
+                "steps": [
+                  {
+                    "text": "Stop if `perf/screen-guard.sh` refuses"
+                  }
+                ]
+              },
+              {
+                "text": "For Each Scene",
+                "steps": [
+                  {
+                    "text": "Start the lab and write `runs/<scene>/trace/<scene>.jsonl`"
+                  },
+                  {
+                    "text": "Wait up to 1.5 seconds for the region"
+                  },
+                  {
+                    "text": "Stop if neither the log nor `REGION` supplies it"
+                  },
+                  {
+                    "text": "Record the region to `<scene>.mov` until the lab exits"
+                  }
+                ]
+              },
+              {
+                "text": "Check the Traces",
+                "steps": [
+                  {
+                    "text": "Run motion-lint with `perf/pill/motion-lint.config.json`"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "children": []
+    },
+    "compare": {
+      "id": "compare",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "With no scene, the script runs all seven. "
+        },
+        {
+          "insert": "MOTION_LINT",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " overrides its analyzer path. Compare two run directories with the default analyzer."
+        }
+      ],
+      "children": []
+    },
+    "baseline": {
+      "id": "baseline",
+      "type": "code",
+      "props": {
+        "language": "sh"
+      },
+      "text": [
+        {
+          "insert": "bun ~/code/open-source/motion-lint/cli/motion-lint.ts baseline <before> <after> --config perf/pill/motion-lint.config.json"
+        }
+      ],
+      "children": []
+    },
+    "clips": {
+      "id": "clips",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use a fresh output prefix with "
+        },
+        {
+          "insert": "uv run perf/pill/clips.py before.mov after.mov <out> --slow 4 --strip-at 0",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Check the aligned video, slower copy and 12-frame strip. The earlier run appears above the later run."
+        }
+      ],
+      "children": []
+    }
+  }
+}

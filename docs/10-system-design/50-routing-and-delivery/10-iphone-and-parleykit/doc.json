@@ -1,0 +1,1759 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-e81517a8242c7ffb103823bc8e0a46a7",
+  "title": "iPhone and ParleyKit",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "ip-intro",
+        "ip-seq",
+        "ip-h-cable",
+        "ip-cable-risk",
+        "ip-cable-device",
+        "ip-cable-record",
+        "ip-cable-mark",
+        "ip-cable-end",
+        "ip-h-add",
+        "ip-dest",
+        "ip-add-1",
+        "ip-add-2",
+        "ip-add-3",
+        "ip-pair",
+        "ip-pair-check",
+        "ip-net",
+        "ip-h-strip",
+        "ip-auto",
+        "ip-trigger",
+        "ip-test",
+        "ip-discard",
+        "ip-read",
+        "ip-reply",
+        "ip-reply-body",
+        "ip-h-import",
+        "ip-import",
+        "ip-import-code",
+        "ip-import-check",
+        "ip-h-serve",
+        "ip-server",
+        "ip-wire",
+        "ip-duplicates",
+        "ip-legacy",
+        "ip-serve-ld3c",
+        "ip-h-https",
+        "ip-hosted",
+        "ip-https-ex",
+        "ip-size",
+        "ip-cap",
+        "ip-outbox",
+        "ip-status",
+        "ip-bg",
+        "ip-bg-code",
+        "ip-h-method",
+        "ip-method-intro",
+        "ip-method",
+        "ip-gestures",
+        "ip-h-tl",
+        "ip-ctx",
+        "ip-ctx-code",
+        "ip-ctx-sum",
+        "ip-tl-intro",
+        "ip-tl",
+        "ip-ink",
+        "ip-helper"
+      ]
+    },
+    "ip-intro": {
+      "id": "ip-intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A cable gives you a draft. ParleyKit can send directly through the Mac to OpenCode."
+        }
+      ],
+      "children": []
+    },
+    "ip-seq": {
+      "id": "ip-seq",
+      "type": "sequence",
+      "props": {
+        "src": "./assets/sequences/ingest.sequence.json"
+      },
+      "children": []
+    },
+    "ip-h-cable": {
+      "id": "ip-h-cable",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Cable Recording"
+        }
+      ],
+      "children": []
+    },
+    "ip-cable-risk": {
+      "id": "ip-cable-risk",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Trust the Mac over USB. Grant Camera and microphone access. Finish any Mac take first. The iPhone uses a separate microphone session. Check "
+        },
+        {
+          "insert": "Optional Hub sync",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "30-implementation/30-hub-and-work-trail"
+            }
+          }
+        },
+        {
+          "insert": " first."
+        }
+      ],
+      "children": []
+    },
+    "ip-cable-device": {
+      "id": "ip-cable-device",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Unlock the phone. If "
+        },
+        {
+          "insert": "parley devices",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " misses it, check the cable and trust prompt."
+        }
+      ],
+      "children": []
+    },
+    "ip-cable-record": {
+      "id": "ip-cable-record",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "From the Parley menu, select "
+        },
+        {
+          "insert": "Choose What to Record…",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " and then "
+        },
+        {
+          "insert": "iPhone",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ". If "
+        },
+        {
+          "insert": "Camera",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " opens, grant access and retry. Click the phone preview to start."
+        }
+      ],
+      "children": []
+    },
+    "ip-cable-mark": {
+      "id": "ip-cable-mark",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Narrate on the Mac. Press "
+        },
+        {
+          "insert": "M",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in the mirror to flag a frame. Select "
+        },
+        {
+          "insert": "Finish",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " and follow "
+        },
+        {
+          "insert": "Delivery",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-routing-and-delivery"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "ip-cable-end": {
+      "id": "ip-cable-end",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Unplugging ends recording. See "
+        },
+        {
+          "insert": "Bundle and paste",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/20-capture-bundle"
+            }
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "Export and storage",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/80-export-and-retention"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "ip-h-add": {
+      "id": "ip-h-add",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Pair Your App"
+        }
+      ],
+      "children": []
+    },
+    "ip-dest": {
+      "id": "ip-dest",
+      "type": "callout",
+      "props": {
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "Keep the link and QR code private. Both contain the token. Without a session ID, Parley can select a recipient. Keep private-project endpoints and recipients unchanged."
+        }
+      ],
+      "children": []
+    },
+    "ip-add-1": {
+      "id": "ip-add-1",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Add the Swift package "
+        },
+        {
+          "insert": "ParleyKit",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to your iOS 18+ app. Register its URL scheme. Add "
+        },
+        {
+          "insert": "NSMicrophoneUsageDescription",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to "
+        },
+        {
+          "insert": "Info.plist",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for narration."
+        }
+      ],
+      "children": []
+    },
+    "ip-add-2": {
+      "id": "ip-add-2",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Attach "
+        },
+        {
+          "insert": ".parley()",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to the root view. Log events inside handlers."
+        }
+      ],
+      "children": [
+        "ip-add-2-code"
+      ]
+    },
+    "ip-add-2-code": {
+      "id": "ip-add-2-code",
+      "type": "code",
+      "props": {
+        "language": "swift"
+      },
+      "text": [
+        {
+          "insert": "import ParleyKit\n\nWindowGroup { ContentView().parley() }\n\n// In the button handler\nParley.event(\"Done tapped\")"
+        }
+      ],
+      "children": []
+    },
+    "ip-add-3": {
+      "id": "ip-add-3",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Use the Mac app on a trusted network. For save-only testing, close it and run this receiver."
+        }
+      ],
+      "children": [
+        "ip-serve-code"
+      ]
+    },
+    "ip-serve-code": {
+      "id": "ip-serve-code",
+      "type": "code",
+      "props": {
+        "language": "sh"
+      },
+      "text": [
+        {
+          "insert": "parley serve --no-opencode"
+        }
+      ],
+      "children": []
+    },
+    "ip-pair": {
+      "id": "ip-pair",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Use your scheme and confirmed session ID in another terminal. Open the link on your phone."
+        }
+      ],
+      "children": [
+        "ip-pair-code"
+      ]
+    },
+    "ip-pair-code": {
+      "id": "ip-pair-code",
+      "type": "code",
+      "props": {
+        "language": "sh"
+      },
+      "text": [
+        {
+          "insert": "parley link --scheme updown --session ses_example01"
+        }
+      ],
+      "children": []
+    },
+    "ip-pair-check": {
+      "id": "ip-pair-check",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Check "
+        },
+        {
+          "insert": "Parley.isConfigured",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for local pairing. If false, check the scheme and reopen the link."
+        }
+      ],
+      "children": []
+    },
+    "ip-net": {
+      "id": "ip-net",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Tailscale and LAN defaults use "
+        },
+        {
+          "insert": "47777",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "47778",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for Dev. Override with "
+        },
+        {
+          "insert": "--url",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "--port",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Reset this pairing with "
+        },
+        {
+          "insert": "updown://parley?reset=1",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "ip-h-strip": {
+      "id": "ip-h-strip",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Check Delivery"
+        }
+      ],
+      "children": []
+    },
+    "ip-auto": {
+      "id": "ip-auto",
+      "type": "callout",
+      "props": {
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "Check the receiver first. A second three-finger hold sends the recording. Leaving the app during default capture or tapping "
+        },
+        {
+          "insert": "Undo",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " after "
+        },
+        {
+          "insert": "Discard",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " also sends it."
+        }
+      ],
+      "children": []
+    },
+    "ip-trigger": {
+      "id": "ip-trigger",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Hold three fingers down for half a second. Only paired devices show the strip."
+        }
+      ],
+      "children": []
+    },
+    "ip-test": {
+      "id": "ip-test",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Tap a button and circle it with "
+        },
+        {
+          "insert": "Draw",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "ip-discard": {
+      "id": "ip-discard",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Select "
+        },
+        {
+          "insert": "Send",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " for an authorized upload. Otherwise select "
+        },
+        {
+          "insert": "Discard",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " and ignore "
+        },
+        {
+          "insert": "Undo",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " for five seconds."
+        }
+      ],
+      "children": []
+    },
+    "ip-read": {
+      "id": "ip-read",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Check the strip and receiving session before retrying."
+        }
+      ],
+      "children": []
+    },
+    "ip-reply": {
+      "id": "ip-reply",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Strip",
+          "Reply",
+          "Meaning"
+        ],
+        "rows": [
+          [
+            "Sent to …",
+            [
+              {
+                "insert": "sent",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "OpenCode accepted"
+          ],
+          [
+            "On your Mac · Sends to … when it can",
+            [
+              {
+                "insert": "queued",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "OpenCode request failed. Mac retries using "
+              },
+              {
+                "insert": ".deliver.json",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": "."
+              }
+            ]
+          ],
+          [
+            "Saved on your Mac",
+            [
+              {
+                "insert": "saved",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Routing off or unresolved"
+          ],
+          [
+            "On your Mac · Sending to …",
+            [
+              {
+                "insert": "processing",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "X-Parley-Wait",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " expired. Wait for completion."
+              }
+            ]
+          ],
+          [
+            "Mac didn’t answer",
+            [
+              {
+                "insert": "500",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " or timeout"
+              }
+            ],
+            [
+              {
+                "insert": "500",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " means build failure. Check the Mac before "
+              },
+              {
+                "insert": "Share",
+                "attributes": {
+                  "bold": true
+                }
+              },
+              {
+                "insert": "."
+              }
+            ]
+          ]
+        ]
+      },
+      "children": []
+    },
+    "ip-reply-body": {
+      "id": "ip-reply-body",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Older replies without "
+        },
+        {
+          "insert": "delivered",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " look successful. Check the top-level "
+        },
+        {
+          "insert": "session",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "timeline.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Never route by "
+        },
+        {
+          "insert": "context.session",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". If uncertain, stop and see "
+        },
+        {
+          "insert": "Safety and recovery",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/30-safety-and-recovery"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "ip-h-import": {
+      "id": "ip-h-import",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Import Shared Files"
+        }
+      ],
+      "children": []
+    },
+    "ip-import": {
+      "id": "ip-import",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Transfer both files and replace these paths. Import skips OpenCode. Hub sync can still apply."
+        }
+      ],
+      "children": []
+    },
+    "ip-import-code": {
+      "id": "ip-import-code",
+      "type": "code",
+      "props": {
+        "language": "sh"
+      },
+      "text": [
+        {
+          "insert": "parley import ~/Downloads/20261013T164000.mp4 --timeline ~/Downloads/20261013T164000.json"
+        }
+      ],
+      "children": []
+    },
+    "ip-import-check": {
+      "id": "ip-import-check",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Check taps and flags in Review. "
+        },
+        {
+          "insert": "Command line",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/20-command-line"
+            }
+          }
+        },
+        {
+          "insert": " covers import options and extra frames."
+        }
+      ],
+      "children": []
+    },
+    "ip-h-serve": {
+      "id": "ip-h-serve",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Check the Receiver"
+        }
+      ],
+      "children": []
+    },
+    "ip-server": {
+      "id": "ip-server",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "One receiver listens on all IPv4 interfaces. Only the app copies summaries. Set "
+        },
+        {
+          "insert": "PARLEY_NO_OPENCODE",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " before startup to disable forwarding."
+        }
+      ],
+      "children": []
+    },
+    "ip-wire": {
+      "id": "ip-wire",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Route",
+          "Input",
+          "Wait"
+        ],
+        "rows": [
+          [
+            "HTTP",
+            [
+              {
+                "insert": "Bearer token on "
+              },
+              {
+                "insert": "GET /health",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " and "
+              },
+              {
+                "insert": "POST /ingest",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ". Four big-endian length bytes, JSON and movie. Maximum 250 MiB."
+              }
+            ],
+            [
+              {
+                "insert": "X-Parley-Wait",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " defaults to 25 s, maximum 45 s."
+              }
+            ]
+          ],
+          [
+            "USB",
+            [
+              {
+                "insert": "List bundle IDs in "
+              },
+              {
+                "insert": "usbApps",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ". Add "
+              },
+              {
+                "insert": "--usb",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " for headless use. "
+              },
+              {
+                "insert": "devicectl",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " reads "
+              },
+              {
+                "insert": ".ready",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " and writes "
+              },
+              {
+                "insert": ".delivery",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " before "
+              },
+              {
+                "insert": ".sent",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": "."
+              }
+            ],
+            "15 s. Build retries double from 1 to 30 min."
+          ]
+        ]
+      },
+      "children": []
+    },
+    "ip-duplicates": {
+      "id": "ip-duplicates",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "ingest_recording",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "src/phone.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " joins copies by "
+        },
+        {
+          "insert": "recordedAt",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " until restart or build failure. "
+        },
+        {
+          "insert": "Delivery",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-routing-and-delivery"
+            }
+          }
+        },
+        {
+          "insert": " covers retries."
+        }
+      ],
+      "children": []
+    },
+    "ip-legacy": {
+      "id": "ip-legacy",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "USB checks "
+        },
+        {
+          "insert": "Documents/Parley",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "Documents/Scrawl",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "Documents/Tether",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". For unattended use, configure a LaunchAgent for "
+        },
+        {
+          "insert": "parley serve",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on a free port."
+        }
+      ],
+      "children": []
+    },
+    "ip-serve-ld3c": {
+      "id": "ip-serve-ld3c",
+      "type": "code",
+      "props": {
+        "language": "sh"
+      },
+      "text": [
+        {
+          "insert": "launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/ai.codecaine.parley.serve.plist"
+        }
+      ],
+      "children": []
+    },
+    "ip-h-https": {
+      "id": "ip-h-https",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Hosted Uploads"
+        }
+      ],
+      "children": []
+    },
+    "ip-hosted": {
+      "id": "ip-hosted",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The first HTTPS URL selects the outbox. Check the host before renewing credentials. Renewal can retry failed uploads."
+        }
+      ],
+      "children": []
+    },
+    "ip-https-ex": {
+      "id": "ip-https-ex",
+      "type": "code",
+      "props": {
+        "language": "text"
+      },
+      "text": [
+        {
+          "insert": "ledger://parley?url=https%3A%2F%2Fexample.com%2Fapi%2Fparley%2Fledger&token=…"
+        }
+      ],
+      "children": []
+    },
+    "ip-size": {
+      "id": "ip-size",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The limit is 95 MB. Parley warns ten seconds before sending automatically. Sizes are estimates."
+        }
+      ],
+      "children": []
+    },
+    "ip-cap": {
+      "id": "ip-cap",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Target",
+          "Video",
+          "Audio",
+          "MB/s",
+          "Limit",
+          "Total"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "Mac · "
+              },
+              {
+                "insert": ".appFrames",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "6 Mbps",
+            "96 kbps",
+            "0.76",
+            "No timer",
+            "Variable"
+          ],
+          [
+            [
+              {
+                "insert": "HTTPS · "
+              },
+              {
+                "insert": ".appFrames",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "3 Mbps",
+            "96 kbps",
+            "0.39",
+            "180 s",
+            "70 MB"
+          ],
+          [
+            [
+              {
+                "insert": "HTTPS · "
+              },
+              {
+                "insert": ".replayKit",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "8–12 Mbps",
+            "Automatic",
+            "1–1.5",
+            "45 s",
+            "45–68 MB"
+          ]
+        ],
+        "title": "Recording size by target"
+      },
+      "children": []
+    },
+    "ip-outbox": {
+      "id": "ip-outbox",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Sources/ParleyKit/Outbox.swift",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " keeps files in "
+        },
+        {
+          "insert": "Application Support/ScrawlOutbox",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " outside backups until a "
+        },
+        {
+          "insert": "2xx",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " reply. "
+        },
+        {
+          "insert": "Share",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " exports copies."
+        }
+      ],
+      "children": []
+    },
+    "ip-status": {
+      "id": "ip-status",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Status",
+          "Response"
+        ],
+        "rows": [
+          [
+            "Still sending…",
+            "Connected but stalled for 30 s"
+          ],
+          [
+            "Queued · sends when online",
+            [
+              {
+                "insert": "Offline, timeout, "
+              },
+              {
+                "insert": "408",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "insert": "429",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " or server failure. Retries double from 15 s to 30 min."
+              }
+            ]
+          ],
+          [
+            "Parley link expired",
+            [
+              {
+                "insert": "Renew after "
+              },
+              {
+                "insert": "401",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " or "
+              },
+              {
+                "insert": "403",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Too large to send",
+            [
+              {
+                "insert": "Use "
+              },
+              {
+                "insert": "Share",
+                "attributes": {
+                  "bold": true
+                }
+              },
+              {
+                "insert": " after "
+              },
+              {
+                "insert": "413",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Couldn’t send",
+            "Other permanent refusals stay on disk"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "ip-bg": {
+      "id": "ip-bg",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Forward background events or check uploads when the app reopens."
+        }
+      ],
+      "children": []
+    },
+    "ip-bg-code": {
+      "id": "ip-bg-code",
+      "type": "code",
+      "props": {
+        "language": "swift"
+      },
+      "text": [
+        {
+          "insert": "func application(_: UIApplication, handleEventsForBackgroundURLSession identifier: String,\n                 completionHandler: @escaping () -> Void) {\n  Parley.handleBackgroundURLSessionEvents(identifier: identifier, completionHandler: completionHandler)\n}"
+        }
+      ],
+      "children": []
+    },
+    "ip-h-method": {
+      "id": "ip-h-method",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Recording Methods"
+        }
+      ],
+      "children": []
+    },
+    "ip-method-intro": {
+      "id": "ip-method-intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Set "
+        },
+        {
+          "insert": "Parley.shared.captureMethod",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " before recording. Disable narration with "
+        },
+        {
+          "insert": "Parley.shared.narration = false",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "ip-method": {
+      "id": "ip-method",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Method",
+          "Video",
+          "Limit"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": ".appFrames",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " (default)"
+              }
+            ],
+            "App windows up to 1.5 pixels per point, 1,600 px maximum long edge. H.264 up to 30 fps.",
+            "Keyboard placeholder. No strip or alerts. Some graphics disappear."
+          ],
+          [
+            [
+              {
+                "insert": ".replayKit",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Screen pixels",
+            "Possible iOS permission prompt"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "ip-gestures": {
+      "id": "ip-gestures",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "For three-finger editing, set "
+        },
+        {
+          "insert": "Parley.shared.suppressesSystemEditingGestures = false",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". The toolbar can interrupt recording gestures."
+        }
+      ],
+      "children": []
+    },
+    "ip-h-tl": {
+      "id": "ip-h-tl",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Timeline"
+        }
+      ],
+      "children": []
+    },
+    "ip-ctx": {
+      "id": "ip-ctx",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Only add context you can share. The latest visible screen wins."
+        }
+      ],
+      "children": []
+    },
+    "ip-ctx-code": {
+      "id": "ip-ctx-code",
+      "type": "code",
+      "props": {
+        "language": "swift"
+      },
+      "text": [
+        {
+          "insert": "SettingsView().parleyScreen(\"Settings › Recording\")      // while visible; restores the previous on disappear\nSessionView().parleyContext(\"session\", session.id)       // follows the value; nil leaves it to enclosing views\nParley.screen(\"Onboarding\")                              // or set either one directly (nil clears)\nParley.context(\"server\", \"studio\")"
+        }
+      ],
+      "children": []
+    },
+    "ip-ctx-sum": {
+      "id": "ip-ctx-sum",
+      "type": "code",
+      "props": {
+        "language": "xml"
+      },
+      "text": [
+        {
+          "insert": "<moment n=\"3\" t=\"0:08\" screen=\"Settings › Recording\">\n    <action>tapped “Back”</action>\n    <events>\n        - 0:09 server → mini\n    </events>\n</moment>"
+        }
+      ],
+      "children": []
+    },
+    "ip-tl-intro": {
+      "id": "ip-tl-intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Timeline",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "src/phone.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " reads the recording. Taps stay below 12 points and 420 milliseconds."
+        }
+      ],
+      "children": []
+    },
+    "ip-tl": {
+      "id": "ip-tl",
+      "type": "state-shape",
+      "props": {
+        "example": "{\"app\":\"UpDown\",\"bundleId\":\"com.example.UpDown\",\"version\":\"354\",\"shortVersion\":\"1.4\",\"device\":\"iPhone\",\"system\":\"iOS 18.2\",\"screen\":{\"width\":440,\"height\":956,\"scale\":3},\"recordedAt\":\"2026-10-14T10:15:00Z\",\"duration\":25.1,\"session\":\"ses_example01\",\"capture\":\"appFrames\",\"audio\":true,\"markers\":[4.2],\"events\":[{\"t\":12,\"label\":\"Done tapped\"}],\"touches\":[{\"t\":8.1,\"id\":1,\"x\":40,\"y\":80,\"phase\":\"down\",\"label\":\"Back\"}],\"strokes\":[{\"t0\":2,\"t1\":2.6,\"points\":[[100,200,2]],\"fadeAt\":4.1}],\"context\":{\"server\":\"studio\"},\"contextChanges\":[{\"t\":9,\"key\":\"server\",\"value\":\"mini\"}],\"screens\":[{\"t\":0,\"name\":\"Sessions\"}]}",
+        "fields": [
+          {
+            "name": "app",
+            "type": "String",
+            "description": "Routing fallback."
+          },
+          {
+            "name": "bundleId",
+            "type": "String",
+            "description": "Host identifier."
+          },
+          {
+            "name": "version",
+            "type": "String",
+            "description": "Build number."
+          },
+          {
+            "name": "shortVersion",
+            "type": "String",
+            "description": "Marketing version."
+          },
+          {
+            "name": "device",
+            "type": "String",
+            "description": "User-visible name."
+          },
+          {
+            "name": "system",
+            "type": "String",
+            "description": "Includes version."
+          },
+          {
+            "name": "screen",
+            "type": "object",
+            "description": "Touch window.",
+            "fields": [
+              {
+                "name": "width",
+                "type": "f64",
+                "description": "Horizontal points."
+              },
+              {
+                "name": "height",
+                "type": "f64",
+                "description": "Vertical points."
+              },
+              {
+                "name": "scale",
+                "type": "f64",
+                "description": "Defaults to 1."
+              }
+            ]
+          },
+          {
+            "name": "recordedAt",
+            "type": "String",
+            "description": "Duplicate key."
+          },
+          {
+            "name": "duration",
+            "type": "f64",
+            "description": "Seconds, overridden by movie."
+          },
+          {
+            "name": "session",
+            "type": "String",
+            "required": false,
+            "description": "Paired recipient."
+          },
+          {
+            "name": "capture",
+            "type": "\"appFrames\" | \"replayKit\"",
+            "description": "Video method."
+          },
+          {
+            "name": "audio",
+            "type": "bool",
+            "description": "False when silent."
+          },
+          {
+            "name": "markers",
+            "type": "[f64]",
+            "description": "Seconds to flags."
+          },
+          {
+            "name": "events",
+            "type": "[{t, label}]",
+            "description": "App events by frame."
+          },
+          {
+            "name": "touches",
+            "type": "[{t, id, x, y, phase, label?}]",
+            "description": "Moves at most 30 Hz."
+          },
+          {
+            "name": "strokes",
+            "type": "[{t0, t1, points, fadeAt?}]",
+            "description": "Excludes predictions."
+          },
+          {
+            "name": "context",
+            "type": "{key: value}",
+            "description": "Starting values."
+          },
+          {
+            "name": "contextChanges",
+            "type": "[{t, key, value}]",
+            "description": "Null clears key."
+          },
+          {
+            "name": "screens",
+            "type": "[{t, name}]",
+            "description": "Null clears name."
+          }
+        ],
+        "name": "Timeline"
+      },
+      "children": []
+    },
+    "ip-ink": {
+      "id": "ip-ink",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Sources/ParleyKit/Ink.swift",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " narrows fast strokes. Groups fade after 1.5 seconds."
+        }
+      ],
+      "children": []
+    },
+    "ip-helper": {
+      "id": "ip-helper",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "parley-helper audio",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Direct movie transcription can drift. See "
+        },
+        {
+          "insert": "Feature map",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "30-implementation"
+            }
+          }
+        },
+        {
+          "insert": " for helper code."
+        }
+      ],
+      "children": []
+    }
+  }
+}

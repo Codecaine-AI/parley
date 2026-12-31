@@ -1,0 +1,825 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-13143b55d9efbbb0bec95f2e88e8d44c",
+  "title": "Capture and recording",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "intro",
+        "compact-waveform",
+        "play",
+        "target",
+        "mode",
+        "pause-privacy",
+        "open",
+        "press",
+        "switch",
+        "single",
+        "fixed-target",
+        "mark",
+        "marks",
+        "undo",
+        "end",
+        "stop",
+        "mixed-cancel",
+        "restart-screen",
+        "screen-failure",
+        "picker-return",
+        "cuts",
+        "visits",
+        "visit-time",
+        "visit-video",
+        "modes",
+        "test-equipment",
+        "callout-vd"
+      ]
+    },
+    "intro": {
+      "id": "intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "By default, "
+        },
+        {
+          "insert": "Annotate",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " starts on the display under the pointer when you release "
+        },
+        {
+          "insert": "⌥⇧S",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Click another display to move the recording and the bar there. Moving the pointer alone keeps the current display."
+        }
+      ],
+      "children": []
+    },
+    "compact-waveform": {
+      "id": "compact-waveform",
+      "type": "html",
+      "props": {
+        "allowScripts": true,
+        "html": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Parley · Compact recording bar</title>\n<style>\n:root {\n  --ds-color-surface-panel: #f8f8f7;\n  --ds-color-surface-sunken: color-mix(in srgb, #1f1f1f 5%, #f8f8f7);\n  --ds-color-text-ink: #1f1f1f;\n  --ds-color-text-muted: #666562;\n  --ds-color-border-default: #e6e5e3;\n  --ds-color-text-body: #2a2a2a;\n  --ds-color-blue-soft: #ddebf1;\n  --ds-color-blue-text: #0b6e99;\n  --ds-font-family-sans: Inter, ui-sans-serif, system-ui, sans-serif;\n  --ds-font-size-ui-sm: 13px;\n  --ds-font-size-ui-xs: 12px;\n  --ds-font-size-ui-md: 13.5px;\n  --ds-font-weight-medium: 500;\n  --ds-font-weight-semibold: 600;\n  --ds-space-1: 4px;\n  --ds-space-2: 8px;\n  --ds-space-3: 12px;\n  --ds-space-4: 16px;\n  --ds-space-5: 20px;\n  --ds-radius-base: 2px;\n  --ds-radius-pill: 9999px;\n  --ds-border-width-hairline: 1px;\n  --ds-motion-duration-base: 150ms;\n  --ds-motion-easing-decelerate: cubic-bezier(0, 0, 0.2, 1);\n}\n@media (prefers-color-scheme: dark) {\n  :root {\n    --ds-color-surface-panel: #151b23;\n    --ds-color-surface-sunken: color-mix(in srgb, #f0f6fc 5%, #151b23);\n    --ds-color-text-ink: #f0f6fc;\n    --ds-color-text-muted: #9198a1;\n    --ds-color-border-default: #3d444d;\n    --ds-color-text-body: #d1d9e0;\n    --ds-color-blue-soft: color-mix(in srgb, #4493f8 13%, #151b23);\n    --ds-color-blue-text: #4493f8;\n  }\n}\n\n*{box-sizing:border-box}\nbody,figure{margin:0}\nbody{font:var(--ds-font-size-ui-sm)/1.4 var(--font-sans,var(--ds-font-family-sans));color:var(--foreground,var(--ds-color-text-ink))}\nbutton{appearance:none;font:inherit;color:inherit;cursor:pointer;border:0;padding:0;background:none;display:inline-flex;align-items:center;justify-content:center;flex:none}\nbutton:focus-visible{outline:2px solid var(--ring,var(--ds-color-blue-text));outline-offset:2px}\nsvg{display:block;flex:none}\n.board{--white:#fafafa;--sub:#c0cdd2;--stroke:#ffffff20;--shell:#17171a;--active:#ff635e;--paused:#ffbe63;--blue:#3d5ef5;--rim:#ffffff26;--raised:0 7px 16px -4px #050a1170,0 2px 4px #050a1126;--glint:inset 0 1px 1px #ffffff16,inset 0 0 0 1px #ffffff12;\nbackground:linear-gradient(117deg,#223842 0% 10%,#263d49 10% 46%,#2a4350 46% 82%,#2b4753 82%);border-radius:var(--radius,var(--ds-space-3));color:var(--white);padding:var(--ds-space-4);font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",system-ui,sans-serif;isolation:isolate}\n\n.board{display:grid;grid-template-columns:1fr 1fr;padding:26px 8px 44px;isolation:auto;background:linear-gradient(117deg,#233843 0 10%,#273e49 10% 45%,#2b4551 45% 83%,#2d4754 83%);--rail:#e6edf3;--dim:#bdc3c9;--soft:#ffffff18;--edge:#ffffff14}\n\nsection{display:grid;justify-items:center;align-content:center;position:relative}\nh2{margin:0 0 19px;color:#d6e1e7;font-size:13px;line-height:18px;letter-spacing:.06px;font-weight:500}\n.stage{height:80px;display:grid;place-items:center}\n.shell,.outcome{background:linear-gradient(#1d1d21 0%,#151518 86%);border-radius:19px;box-shadow:inset 0 1px 0 #ffffff1a,inset 0 0 0 1px #ffffff0d,0 1px 3px #03060c36,0 7px 20px -4px #060b1290}\n.shell{display:grid;grid-template-rows:1fr 1fr;width:208px;height:80px;position:relative}\n.shell:focus-visible{outline:2px solid #b9c6ff;outline-offset:3px}\n.top,.strip,.levels,.symbol,.outcome,.again{display:flex;align-items:center}\n.top{padding:0 16px;position:relative}\n.top::after{content:\"\";position:absolute;bottom:0;left:14px;right:14px;height:1px;background:rgb(184 184 192 / 30%);transform:scaleY(.5);transform-origin:bottom;pointer-events:none}\n.wave{flex:1;height:21px;position:relative;overflow:hidden;mask-image:linear-gradient(to right,transparent,#000 6%,#000 94%,transparent)}\n.levels{height:21px;gap:3px;position:absolute;left:-5px;top:0;width:max-content}\n.levels i{width:2px;display:block;flex:none;border-radius:4px;background:#f6f6fa}\n.strip{padding:0 9px 0 14px;line-height:1}\n.symbol{width:22px;height:30px;position:relative;justify-content:center;color:#f2f2f6;flex:none}\n.clock{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;color:#eeeef3;letter-spacing:.12px;flex:1;text-align:center;padding-left:11px}\n[data-name=\"Annotate\"] .clock{padding-left:10.5px}\n.voice-arcs{stroke:var(--active)}\n.brush-tip{fill:var(--active)}\n.stopped .voice-arcs{display:none}\n.stopped .brush-tip{fill:currentColor}\n.strip button{display:inline-flex;align-items:center;justify-content:center}\n.strip button{width:32px;height:30px;position:relative;border-radius:50%;color:var(--white)}\n.strip .cancel{color:var(--dim)}\n.strip .cancel:hover,.strip .cancel:focus-visible{background:#ff675b21;color:#ff877c}\n.strip .pause:hover,.strip .pause:focus-visible{background:#ffffff1d}\n.strip .finish{width:28px;height:28px;background:var(--blue);box-shadow:inset 0 1px 1px #ffffff36,0 1px 2px #08081138;color:white;margin-left:5px}\n.strip .finish:hover,.strip .finish:focus-visible{background:#5071ff}\n.strip .finish:active{background:#2f4fe6}\n.strip button:focus-visible,.symbol:focus-visible,.again:focus-visible{outline-color:white;outline-offset:1px}\n\n[hidden],.i-resume,.stopped .i-pause{display:none!important}\n.stopped .i-resume{display:block!important}\n.stopped .wave{opacity:.28}\n.stopped .pause,.paused{color:var(--paused)}\n.stopped .wave{mask-image:linear-gradient(to right,transparent,#000 6%,#000 18%,transparent 32%,transparent 68%,#000 82%,#000 94%,transparent)}\n.paused{position:absolute;left:50%;transform:translateX(-50%);line-height:20px;letter-spacing:.05px;font-weight:520;font-size:12px}\n.hint:after{content:attr(data-tip);position:absolute;z-index:4;top:calc(100% + 10px);left:50%;transform:translateX(-50%);padding:5px 8px;color:#fff;background:#111215f5;box-shadow:0 2px 8px #0004,inset 0 0 0 1px #ffffff21;border-radius:7px;font-size:11.5px;line-height:15px;font-weight:450;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden}\n.hint:is(:hover,:focus-visible):after{opacity:1;visibility:visible}\n.finish:after,.stopped .pause:after{right:-5px;left:auto;transform:none}\n.symbol:after{left:0;transform:none}\n.outcome{height:38px;gap:12px;padding:0 14px;color:var(--white);font-size:13px}\n.again{padding-left:10px;gap:5px;color:#c2d1ff;border-left:1px solid #ffffff30;font-size:12px;height:20px}\n\n@media(prefers-reduced-motion:no-preference){.hint:is(:hover,:focus-visible):after{transition:opacity .12s ease-out .22s,visibility .12s ease-out .22s}.strip button,.wave{transition:background-color var(--ds-motion-duration-base),opacity var(--ds-motion-duration-base)}}\n@media(max-width:485px){.board{grid-template-columns:1fr;row-gap:42px;padding:22px 0 42px}h2{margin-bottom:12px}}\n</style></head>\n<body>\n<figure><div class=\"board\"><section aria-label=\"Dictate preview\" data-name=\"Dictate\" data-key=\"fn / F20 / F18\" data-offset=\"12\">\n<h2>Dictate</h2>\n<div class=\"stage\"><div class=\"shell\" role=\"group\" tabindex=\"0\" aria-label=\"Dictate recording\">\n<div class=\"top\"><div class=\"wave\" aria-hidden=\"true\"><div class=\"levels\"><i style=\"height:3.7px;opacity:0.62\"></i><i style=\"height:2.0px;opacity:0.36\"></i><i style=\"height:4.2px;opacity:0.66\"></i><i style=\"height:6.6px;opacity:0.82\"></i><i style=\"height:9.5px;opacity:0.96\"></i><i style=\"height:9.1px;opacity:0.94\"></i><i style=\"height:7.0px;opacity:0.84\"></i><i style=\"height:9.1px;opacity:0.94\"></i><i style=\"height:10.4px;opacity:0.96\"></i><i style=\"height:7.8px;opacity:0.88\"></i><i style=\"height:5.3px;opacity:0.74\"></i><i style=\"height:3.9px;opacity:0.64\"></i><i style=\"height:14.0px;opacity:0.96\"></i><i style=\"height:13.5px;opacity:0.96\"></i><i style=\"height:4.4px;opacity:0.68\"></i><i style=\"height:2.0px;opacity:0.36\"></i><i style=\"height:8.6px;opacity:0.92\"></i><i style=\"height:12.4px;opacity:0.96\"></i><i style=\"height:13.0px;opacity:0.96\"></i><i style=\"height:5.3px;opacity:0.74\"></i><i style=\"height:2.0px;opacity:0.36\"></i><i style=\"height:2.0px;opacity:0.36\"></i><i style=\"height:2.5px;opacity:0.50\"></i><i style=\"height:10.4px;opacity:0.96\"></i><i style=\"height:9.1px;opacity:0.94\"></i><i style=\"height:11.4px;opacity:0.96\"></i><i style=\"height:12.4px;opacity:0.96\"></i><i style=\"height:11.4px;opacity:0.96\"></i><i style=\"height:2.8px;opacity:0.54\"></i><i style=\"height:7.0px;opacity:0.84\"></i><i style=\"height:8.2px;opacity:0.90\"></i><i style=\"height:7.8px;opacity:0.88\"></i><i style=\"height:7.8px;opacity:0.88\"></i><i style=\"height:7.8px;opacity:0.88\"></i><i style=\"height:6.0px;opacity:0.78\"></i><i style=\"height:3.1px;opacity:0.56\"></i><i style=\"height:4.7px;opacity:0.70\"></i><i style=\"height:6.3px;opacity:0.80\"></i><i style=\"height:7.4px;opacity:0.86\"></i></div></div><span class=\"paused\" hidden>Paused</span></div>\n<div class=\"strip\">\n<span class=\"symbol hint\" tabindex=\"0\" role=\"img\" aria-label=\"Dictate\" data-tip=\"Dictate\"><svg class=\"i-speak\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><path fill=\"currentColor\" stroke=\"none\" d=\"M9 2.2c-4 0-7.3 3.04-7.3 7.15 0 2.12.79 3.76 2.4 5.59.8.91.98 1.82.98 2.86v2.74c0 .56.33.96.98.96h6.2c.59 0 .88-.27.82-.87l-.33-2.45h2.18c1.08 0 1.71-.61 1.71-1.57v-3.12h.92c.87 0 1.19-.52.74-1.26L16.01 8.5C15.8 4.91 12.91 2.2 9 2.2Z\" transform=\"translate(-.5 .3) scale(.88 1)\"/><path class=\"voice-arcs\" d=\"M17.8 10.5a4 4 0 0 1 0 5M20.5 8.2a7.3 7.3 0 0 1 0 9.6\" stroke-width=\"2.5\"/></svg></span>\n<span class=\"clock\">0:04</span>\n<button class=\"cancel hint\" aria-label=\"Discard\" data-tip=\"Discard  ·  Esc twice\"><svg class=\"i-x\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"m5.5 5.5 13 13m0-13-13 13\" stroke-width=\"2.3\"/></svg></button>\n<button class=\"pause hint\" aria-label=\"Pause\" data-tip=\"Pause  ·  Esc\"><svg class=\"i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><rect x=\"5\" y=\"4.1\" width=\"5\" height=\"15.8\" rx=\"1.95\" fill=\"currentColor\" stroke=\"none\"/><rect x=\"14\" y=\"4.1\" width=\"5\" height=\"15.8\" rx=\"1.95\" fill=\"currentColor\" stroke=\"none\"/></svg><svg class=\"i-resume\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"M6.5 5.3Q6.5 3.1 8.55 4.2L20 11q1.7 1 0 2L8.55 19.8Q6.5 21 6.5 18.7Z\" fill=\"currentColor\" stroke=\"none\"/></svg></button>\n<button class=\"finish hint\" aria-label=\"Finish\" data-tip=\"Finish  ·  fn / F20 / F18\"><svg class=\"i-finish\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"m4.2 12.35 5.05 5.05 10.6-11\" stroke-width=\"3\"/></svg></button>\n</div></div>\n<div class=\"outcome\" hidden><span role=\"status\" class=\"result\"></span><button class=\"again\"><svg class=\"i-reset\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"M4.3 9a8.1 8.1 0 1 1 .5 7.2M4 3.95v5.8h5.8\" stroke-width=\"2\"/></svg> Replay</button></div>\n</div></section><section aria-label=\"Annotate preview\" data-name=\"Annotate\" data-key=\"⌥⇧S\" data-offset=\"124\">\n<h2>Annotate</h2>\n<div class=\"stage\"><div class=\"shell\" role=\"group\" tabindex=\"0\" aria-label=\"Annotate recording\">\n<div class=\"top\"><div class=\"wave\" aria-hidden=\"true\"><div class=\"levels\"><i style=\"height:8.2px;opacity:0.90\"></i><i style=\"height:7.4px;opacity:0.86\"></i><i style=\"height:6.6px;opacity:0.82\"></i><i style=\"height:6.6px;opacity:0.82\"></i><i style=\"height:7.4px;opacity:0.86\"></i><i style=\"height:7.0px;opacity:0.84\"></i><i style=\"height:4.7px;opacity:0.70\"></i><i style=\"height:5.0px;opacity:0.72\"></i><i style=\"height:6.0px;opacity:0.78\"></i><i style=\"height:5.0px;opacity:0.72\"></i><i style=\"height:6.0px;opacity:0.78\"></i><i style=\"height:6.3px;opacity:0.80\"></i><i style=\"height:7.0px;opacity:0.84\"></i><i style=\"height:7.0px;opacity:0.84\"></i><i style=\"height:7.8px;opacity:0.88\"></i><i style=\"height:7.4px;opacity:0.86\"></i><i style=\"height:2.0px;opacity:0.36\"></i><i style=\"height:5.3px;opacity:0.74\"></i><i style=\"height:7.8px;opacity:0.88\"></i><i style=\"height:7.4px;opacity:0.86\"></i><i style=\"height:6.6px;opacity:0.82\"></i><i style=\"height:4.4px;opacity:0.68\"></i><i style=\"height:2.0px;opacity:0.36\"></i><i style=\"height:2.5px;opacity:0.48\"></i><i style=\"height:6.6px;opacity:0.82\"></i><i style=\"height:7.4px;opacity:0.86\"></i><i style=\"height:3.9px;opacity:0.64\"></i><i style=\"height:5.3px;opacity:0.74\"></i><i style=\"height:8.2px;opacity:0.90\"></i><i style=\"height:8.2px;opacity:0.90\"></i><i style=\"height:7.8px;opacity:0.88\"></i><i style=\"height:8.2px;opacity:0.90\"></i><i style=\"height:4.4px;opacity:0.68\"></i><i style=\"height:2.8px;opacity:0.54\"></i><i style=\"height:2.0px;opacity:0.36\"></i><i style=\"height:2.0px;opacity:0.36\"></i><i style=\"height:2.0px;opacity:0.36\"></i><i style=\"height:2.0px;opacity:0.36\"></i><i style=\"height:2.0px;opacity:0.36\"></i></div></div><span class=\"paused\" hidden>Paused</span></div>\n<div class=\"strip\">\n<span class=\"symbol hint\" tabindex=\"0\" role=\"img\" aria-label=\"Annotate\" data-tip=\"Annotate\"><svg class=\"i-brush\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"currentColor\"><path d=\"M20.55 1.85c1.34-.69 2.5.47 1.81 1.81-1.31 2.55-4.61 6.72-9.34 11.13l-3.6-3.6c4.4-4.73 8.58-8.03 11.13-9.34Z\"/><path d=\"m8.43 12.25 3.52 3.52-1.23 1.16a5.1 5.1 0 0 0-3.46-3.45Z\"/><path class=\"brush-tip\" d=\"M6.6 14.65c2.02-.02 3.48 1.42 3.44 3.35-.07 2.81-2.54 4.23-5.91 4.14-1.52-.04-2.6-.4-3.05-.72-.37-.28-.31-.72.12-.9 1.57-.67 1.85-1.69 2.13-2.89.44-1.86 1.52-2.96 3.27-2.98Z\"/></svg></span>\n<span class=\"clock\">0:04</span>\n<button class=\"cancel hint\" aria-label=\"Discard\" data-tip=\"Discard  ·  Esc twice\"><svg class=\"i-x\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"m5.5 5.5 13 13m0-13-13 13\" stroke-width=\"2.3\"/></svg></button>\n<button class=\"pause hint\" aria-label=\"Pause\" data-tip=\"Pause  ·  Esc\"><svg class=\"i-pause\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><rect x=\"5\" y=\"4.1\" width=\"5\" height=\"15.8\" rx=\"1.95\" fill=\"currentColor\" stroke=\"none\"/><rect x=\"14\" y=\"4.1\" width=\"5\" height=\"15.8\" rx=\"1.95\" fill=\"currentColor\" stroke=\"none\"/></svg><svg class=\"i-resume\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"M6.5 5.3Q6.5 3.1 8.55 4.2L20 11q1.7 1 0 2L8.55 19.8Q6.5 21 6.5 18.7Z\" fill=\"currentColor\" stroke=\"none\"/></svg></button>\n<button class=\"finish hint\" aria-label=\"Finish\" data-tip=\"Finish  ·  ⌥⇧S\"><svg class=\"i-finish\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"m4.2 12.35 5.05 5.05 10.6-11\" stroke-width=\"3\"/></svg></button>\n</div></div>\n<div class=\"outcome\" hidden><span role=\"status\" class=\"result\"></span><button class=\"again\"><svg class=\"i-reset\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"M4.3 9a8.1 8.1 0 1 1 .5 7.2M4 3.95v5.8h5.8\" stroke-width=\"2\"/></svg> Replay</button></div>\n</div></section></div></figure>\n<script>\nconst envelope=[0,0,0,8,20,26,25,26,21,24,26,23,13,0,15,23,30,29,24,29,32,26,19,14,41,38,16,0,28,36,37,19,0,0,7,32,29,34,36,34,9,24,27,26,26,26,21,10,17,22,25,26,24,2,0,24,31,34,32,26,13,24,25,21,24,13,0,0,13,28,26,20,24,27,16,23,28,20,22,23,0,0,0,0,1,0,14,18,0,0,24,30,33,31,14,16,7,0,0,0,0,0,0,0,0,0,0,0,7,34,34,35,10,1,0,39,42,38,34,33,13,5,28,25,27,25,23,23,25,24,17,18,21,18,21,22,24,24,26,25,0,19,26,25,23,16,0,6,23,25,14,19,27,27,26,27,16,9,0,0,0,0,0,0,0,0,0,0,0,19,19,0,26,20,0,14,27,18,26,21,24,24,22,19,20,21,0,0,0,0,36,30,28,28,22,16,19,4,4,25,28,28,24,17,10,29,11,12,25,26,20,28,27,13,3,21,24,20,9,23,25,0,9,20,24,21,22,15,13,6,29,43,19,11,20,25,29,21,0,0,0,0,0,0,25,8,27,35,35,31,34,41,35,36,43,43,23,0,6,3,29,31,32,28,13,33,30,25,7,22,13,20,28,27,29,31,21,22,27,24,21,24,2,1,5,23,28,20,22,21,9,0,0,0,12,25,11,28,23,22,23,21,21,3,8,0,25,30,30,3,0,0,0,0,0,0,0,18,21,24,25,27,24,22,20,2,0,0,0,0,0,0,0,0,0,0,0,26,28,34,28,30,28,27,29,27,30,31,30,31,27,29,26,9,20,25,14,0,22,30,20,21,5,0,35,30,29,22,26,25,9,0,32,29,28,29,26,28,15,0,10,21,30,31,29,29,30,27,22,15,0,0,0,0];\nconst quiet=matchMedia('(prefers-reduced-motion: reduce)');\nconst read=(s,k)=>s.querySelector(k);\nconst states=Array.from(document.querySelectorAll('section'),s=>({\n s,offset:Number(s.dataset.offset),seconds:4,stamp:performance.now(),paused:false,ended:false,\n bars:Array.from(s.querySelectorAll('.levels i')),frame:-1,escapeAt:-Infinity\n}));\nlet visible=true;\nconst paint=d=>{\n const sec=Math.floor(d.seconds),clock=read(d.s,'.clock'),time=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');\n if(clock.textContent!==time)clock.textContent=time;\n if(quiet.matches||d.paused||d.ended)return;\n const position=20*(d.seconds-4),step=Math.floor(position);\n if(d.frame!==step){\n  d.frame=step;\n  d.bars.forEach((b,i)=>{\n   const x=envelope[((d.offset+i+step)%envelope.length+envelope.length)%envelope.length];\n   b.style.height=(2+12*Math.min(1,Math.pow(x/39,1.8))).toFixed(1)+'px';\n   b.style.opacity=(.36+.6*Math.min(1,x/30)).toFixed(2);\n  });\n }\n read(d.s,'.levels').style.transform='translateX('+(-5*(position-step)).toFixed(2)+'px)';\n};\nfunction advance(d,now){\n if(visible&&!d.ended&&!d.paused)d.seconds+=Math.max(0,now-d.stamp)/1000;\n d.stamp=now;\n}\nfunction refresh(d){\n const {s,paused,ended}=d;\n s.classList.toggle('stopped',paused);read(s,'.shell').hidden=ended;read(s,'.outcome').hidden=!ended;\n read(s,'.paused').hidden=!paused;\n read(s,'.shell').setAttribute('aria-label',s.dataset.name+(paused?' paused':' recording'));\n read(s,'.symbol').setAttribute('aria-label',s.dataset.name);\n const hint=(sel,label,key)=>{\n  const b=read(s,sel);b.setAttribute('aria-label',label);b.dataset.tip=label+(key?'  ·  '+key:'')\n };\n hint('.cancel','Discard',paused?'Esc':'Esc twice');\n hint('.pause',paused?'Resume':'Pause',paused?s.dataset.key:'Esc');\n hint('.finish','Finish',paused?'':s.dataset.key);\n paint(d);\n}\nfunction toggle(d){advance(d,performance.now());d.paused=!d.paused;refresh(d)}\nfunction end(d,cancel){\n d.ended=true;\n read(d.s,'.result').textContent=cancel?'Discarded':'Finished';refresh(d);\n read(d.s,'.again').focus({preventScroll:true})\n}\nfunction replay(d){\n Object.assign(d,{seconds:0,stamp:performance.now(),paused:false,ended:false,frame:-1,escapeAt:-Infinity});\n refresh(d);read(d.s,'.shell').focus({preventScroll:true});\n}\nfor(const d of states){\n refresh(d);\n const s=d.s;\n s.addEventListener('click',e=>{\n  const b=e.target.closest('button');\n  if(!b){if(!d.ended)read(s,'.shell').focus({preventScroll:true});return}\n  if(b.matches('.again'))replay(d);\n  else if(b.matches('.pause'))toggle(d);\n  else end(d,b.matches('.cancel'))\n });\n s.addEventListener('keydown',e=>{\n  if(d.ended||e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.key!=='Escape')return;\n  e.preventDefault();const now=performance.now();if(now-d.escapeAt<40)return;d.escapeAt=now;\n  if(d.paused)end(d,true);else toggle(d);\n });\n}\nlet loop=0;\nfunction step(){\n if(!visible)return;\n const now=performance.now();\n for(const d of states){advance(d,now);if(!d.ended&&!d.paused)paint(d)}\n loop=requestAnimationFrame(step);\n}\nnew IntersectionObserver(entries=>{\n cancelAnimationFrame(loop);visible=entries[0].isIntersecting;\n states.forEach(d=>d.stamp=performance.now());if(visible)step()\n}).observe(document.querySelector('figure'));\n</script></body></html>\n",
+        "title": "Compact Recording Bar"
+      },
+      "children": []
+    },
+    "play": {
+      "id": "play",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Click "
+        },
+        {
+          "insert": "Pause",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " in either example, then click the amber play icon to resume. The controls stay in place. The examples use sample levels and custom shortcuts."
+        }
+      ],
+      "children": []
+    },
+    "target": {
+      "id": "target",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Start on the Right Display"
+        }
+      ],
+      "children": []
+    },
+    "mode": {
+      "id": "mode",
+      "type": "callout",
+      "props": {
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "Hide private content on all displays before you start. "
+        },
+        {
+          "insert": "Screen",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " records the whole display, even with a blank window in front. A crop can hide content that stays in the video."
+        }
+      ],
+      "children": []
+    },
+    "pause-privacy": {
+      "id": "pause-privacy",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Pause",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " stops the timer and ignores clicks and marks. The screen stream and microphone can stay open. Finish the recording before you open private material."
+        }
+      ],
+      "children": []
+    },
+    "open": {
+      "id": "open",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Check the screen, microphone and Accessibility grants in "
+        },
+        {
+          "insert": "Settings",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/70-onboarding-and-settings/00-overview"
+            }
+          }
+        },
+        {
+          "insert": ". Hide private windows."
+        }
+      ],
+      "children": []
+    },
+    "press": {
+      "id": "press",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "For a window or area, select "
+        },
+        {
+          "insert": "Choose What to Record…",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " from the Parley menu. Select "
+        },
+        {
+          "insert": "Window",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " and click the window, or select "
+        },
+        {
+          "insert": "Area",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " and drag over the area. For a whole screen instead, move the pointer there and press and release "
+        },
+        {
+          "insert": "⌥⇧S",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "switch": {
+      "id": "switch",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Look for the timer and brush. "
+        },
+        {
+          "insert": "Annotate",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " starts with "
+        },
+        {
+          "insert": "Discard",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "Pause",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "Finish",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "single": {
+      "id": "single",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "In "
+        },
+        {
+          "insert": "Screen",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", a click on another display counts as the first action there. A "
+        },
+        {
+          "insert": "Shift",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "-click switches and drops a pin. Starting a box there also switches displays. Paused clicks and clicks on the bar do not switch displays."
+        }
+      ],
+      "children": []
+    },
+    "fixed-target": {
+      "id": "fixed-target",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Window",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "Area",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " keep their original scope when you return from Dictate. To record a phone, start a separate take from the menu. See "
+        },
+        {
+          "insert": "iPhone and ParleyKit",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-routing-and-delivery/10-iphone-and-parleykit"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "mark": {
+      "id": "mark",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Match a Mark to the Screen"
+        }
+      ],
+      "children": []
+    },
+    "marks": {
+      "id": "marks",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "While you hold Shift",
+          "What to check"
+        ],
+        "rows": [
+          [
+            "Move the pointer",
+            "A freehand stroke follows the pointer."
+          ],
+          [
+            "Click",
+            "A numbered pin identifies the spot."
+          ],
+          [
+            "Drag across and down",
+            "A rectangle frames the area."
+          ]
+        ]
+      },
+      "children": []
+    },
+    "undo": {
+      "id": "undo",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "See "
+        },
+        {
+          "insert": "Drawing a box",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture/10-drawing-a-box"
+            }
+          }
+        },
+        {
+          "insert": " for drag limits. Press "
+        },
+        {
+          "insert": "⌘Z",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to undo the last mark. If the app gets the click, check Accessibility and the Draw shortcut in "
+        },
+        {
+          "insert": "Settings",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/70-onboarding-and-settings/00-overview"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "end": {
+      "id": "end",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Pause or Finish"
+        }
+      ],
+      "children": []
+    },
+    "stop": {
+      "id": "stop",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Press "
+        },
+        {
+          "insert": "Esc",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to pause. Select "
+        },
+        {
+          "insert": "Resume",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " to continue or "
+        },
+        {
+          "insert": "Finish",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " to keep the result. A second "
+        },
+        {
+          "insert": "Esc",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " while paused cancels the recording."
+        }
+      ],
+      "children": []
+    },
+    "mixed-cancel": {
+      "id": "mixed-cancel",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "If you added Annotate to Dictate, cancellation removes only the latest screen addition and its marks. Dictate returns paused with all unpaused speech, including words from that addition. Press "
+        },
+        {
+          "insert": "⌥⇧S",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to continue with earlier marks."
+        }
+      ],
+      "children": []
+    },
+    "restart-screen": {
+      "id": "restart-screen",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Return to the Screen Draft"
+        }
+      ],
+      "children": []
+    },
+    "screen-failure": {
+      "id": "screen-failure",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "If you see "
+        },
+        {
+          "insert": "Screen unavailable. Dictate paused",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", check screen access in "
+        },
+        {
+          "insert": "Settings",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/70-onboarding-and-settings/00-overview"
+            }
+          }
+        },
+        {
+          "insert": ". Selecting "
+        },
+        {
+          "insert": "Finish",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " in Dictate discards earlier marks. To keep them, stay paused until you have screen access, then press "
+        },
+        {
+          "insert": "⌥⇧S",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to retry Annotate. If the brush returns, select "
+        },
+        {
+          "insert": "Finish",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " in Annotate. If Annotate still cannot start, stay paused. For speech alone, you can resume Dictate."
+        }
+      ],
+      "children": []
+    },
+    "picker-return": {
+      "id": "picker-return",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Canceling the picker during Dictate also returns you to paused Dictate. If you see "
+        },
+        {
+          "insert": "Use Annotate to continue this recording",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", press "
+        },
+        {
+          "insert": "⌥⇧S",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to resume the draft."
+        }
+      ],
+      "children": []
+    },
+    "cuts": {
+      "id": "cuts",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "At the end, Parley removes pauses from the saved tracks and shifts later events earlier. Check "
+        },
+        {
+          "insert": "Keyframes",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/30-keyframes-and-images"
+            }
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "Transcription",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/35-transcription"
+            }
+          }
+        },
+        {
+          "insert": " if the mark and words disagree."
+        }
+      ],
+      "children": []
+    },
+    "visits": {
+      "id": "visits",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Match Actions Across Displays"
+        }
+      ],
+      "children": []
+    },
+    "visit-time": {
+      "id": "visit-time",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "In "
+        },
+        {
+          "insert": "parley.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "target",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " describes the initial display. Each "
+        },
+        {
+          "insert": "display_change",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " event records the time, display ID and bounds. Parley fits each display and its marks into the first display’s movie frame."
+        }
+      ],
+      "children": []
+    },
+    "visit-video": {
+      "id": "visit-video",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A switch starts at mouse-down. Parley extends the first available movie frame back to that press. A brief visit can show a still image or black if no video frame arrives. If joining clips fails, check the saved images in "
+        },
+        {
+          "insert": "Keyframes",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/30-keyframes-and-images"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "modes": {
+      "id": "modes",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "For the shared controls, see "
+        },
+        {
+          "insert": "Bottom bar",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "00-start-here/30-bottom-bar"
+            }
+          }
+        },
+        {
+          "insert": ". For the other shortcuts, follow "
+        },
+        {
+          "insert": "Capture mode",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture/20-capture-mode"
+            }
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "Dictate mode",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture/30-dictate-mode"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "test-equipment": {
+      "id": "test-equipment",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "See "
+        },
+        {
+          "insert": "Test Safely",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "Safety and recovery",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/30-safety-and-recovery"
+            }
+          }
+        },
+        {
+          "insert": " for Kit’s test equipment and screen rules."
+        }
+      ],
+      "children": []
+    },
+    "callout-vd": {
+      "id": "callout-vd",
+      "type": "callout",
+      "props": {
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "Test more than one display with a "
+        },
+        {
+          "insert": "CGVirtualDisplay",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " from "
+        },
+        {
+          "insert": "scripts/virtual-display.swift",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", never on Kit's desk Mac."
+        }
+      ],
+      "children": []
+    }
+  }
+}

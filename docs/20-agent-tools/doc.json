@@ -1,0 +1,996 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-09edd32a55ced3c354db2c44fb8b9d99",
+  "title": "Agent tools",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "open",
+        "demo",
+        "lookup-heading",
+        "lookup-intro",
+        "lookups",
+        "lookup-effects",
+        "find",
+        "setup",
+        "local",
+        "match",
+        "mark",
+        "search",
+        "watch",
+        "zoom-sheet",
+        "answer",
+        "missing",
+        "tools",
+        "roles",
+        "app",
+        "docs"
+      ]
+    },
+    "open": {
+      "id": "open",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Open "
+        },
+        {
+          "insert": "contact-sheet.png",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " first. In the "
+        },
+        {
+          "insert": "Start here",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "00-start-here"
+            }
+          }
+        },
+        {
+          "insert": " demo, the agent follows the click and the red circle in time order."
+        }
+      ],
+      "children": []
+    },
+    "demo": {
+      "id": "demo",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Time",
+          "Evidence",
+          "What the agent sees"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "0:02",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Frame 1",
+            "The button reads “Hide details” after the click"
+          ],
+          [
+            [
+              {
+                "insert": "0:03",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "m1",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "The first stroke around the header"
+          ],
+          [
+            [
+              {
+                "insert": "0:04",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Frame 2",
+            "A red circle around the lower “Team update” header"
+          ]
+        ],
+        "title": "Team update in the demo"
+      },
+      "children": []
+    },
+    "lookup-heading": {
+      "id": "lookup-heading",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "What Can the Agent Look Up?"
+        }
+      ],
+      "children": []
+    },
+    "lookup-intro": {
+      "id": "lookup-intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Open a row to see an example and its result. Try "
+        },
+        {
+          "insert": "inspect",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for the circle or "
+        },
+        {
+          "insert": "measure",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for the size of "
+        },
+        {
+          "insert": "Hide details",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ". The examples use "
+        },
+        {
+          "insert": "parley-example.parley",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "lookups": {
+      "id": "lookups",
+      "type": "interaction-surface",
+      "props": {
+        "operations": [
+          {
+            "name": "parley inspect",
+            "kind": "query",
+            "description": "Read the summary, the full manifest or the marks. Here m1 identifies the circle on frame 2.",
+            "params": [
+              {
+                "name": "bundle",
+                "type": "path | ID",
+                "required": false,
+                "description": "Recording ID or path. The default, latest, can change between calls."
+              },
+              {
+                "name": "--marks",
+                "type": "boolean",
+                "required": false,
+                "description": "List marks in time order. Without marks, the text result says No marks."
+              },
+              {
+                "name": "--json",
+                "type": "boolean",
+                "required": false,
+                "description": "Return the manifest or, with --marks, the mark list."
+              },
+              {
+                "name": "--app-state",
+                "type": "boolean",
+                "required": false,
+                "description": "Include available app context in the summary for this call."
+              }
+            ],
+            "returns": "MarkEntry[]",
+            "exampleCall": "parley inspect parley-example.parley \\\n  --marks --json",
+            "returnShape": {
+              "fields": [
+                {
+                  "name": "keyframe",
+                  "type": "number | null",
+                  "description": "Image number, starting at 1. A mark can lack a matching image."
+                },
+                {
+                  "name": "number",
+                  "type": "number",
+                  "description": "Drawing order on this image."
+                },
+                {
+                  "name": "numbered",
+                  "type": "boolean",
+                  "description": "True when the image shows more than one mark."
+                },
+                {
+                  "name": "id",
+                  "type": "string",
+                  "description": "Pass this value to zoom with --mark."
+                },
+                {
+                  "name": "t0",
+                  "type": "number",
+                  "description": "First stroke time in milliseconds."
+                },
+                {
+                  "name": "t1",
+                  "type": "number",
+                  "description": "End time in milliseconds."
+                },
+                {
+                  "name": "time",
+                  "type": "string",
+                  "description": "Start time as shown in the summary."
+                },
+                {
+                  "name": "shape",
+                  "type": "string",
+                  "description": "The type of mark."
+                },
+                {
+                  "name": "on",
+                  "type": "string | null",
+                  "description": "Target label when available."
+                },
+                {
+                  "name": "strokes",
+                  "type": "number",
+                  "description": "Number of strokes in the mark."
+                },
+                {
+                  "name": "text",
+                  "type": "string",
+                  "description": "Words that describe the mark."
+                },
+                {
+                  "name": "frame",
+                  "type": "string | null",
+                  "description": "Image path inside the recording folder."
+                }
+              ],
+              "example": "[\n  {\n    \"keyframe\": 2,\n    \"number\": 1,\n    \"numbered\": false,\n    \"id\": \"m1\",\n    \"t0\": 3350,\n    \"t1\": 4750,\n    \"time\": \"0:03\",\n    \"shape\": \"circle\",\n    \"on\": \"Team update\",\n    \"strokes\": 1,\n    \"text\": \"circled “Team update”\",\n    \"frame\": \"frames/frame-02.png\"\n  }\n]"
+            }
+          },
+          {
+            "name": "parley zoom",
+            "kind": "action",
+            "description": "Find a time, phrase or mark in the movie. Parley writes a sheet under zoom/ and prints its path, times and nearby words.",
+            "params": [
+              {
+                "name": "bundle",
+                "type": "path | ID",
+                "required": false,
+                "description": "Recording ID or path. Defaults to latest."
+              },
+              {
+                "name": "--at",
+                "type": "time | phrase",
+                "required": false,
+                "description": "Pass seconds, M:SS or quoted speech. Use either --at or --mark."
+              },
+              {
+                "name": "--mark",
+                "type": "ID | number",
+                "required": false,
+                "description": "Use m1 or the number on one image instead of --at."
+              },
+              {
+                "name": "--frame",
+                "type": "number",
+                "required": false,
+                "description": "Use with --mark to distinguish repeated mark numbers."
+              },
+              {
+                "name": "--span",
+                "type": "seconds",
+                "required": false,
+                "description": "Default 2. A mark can extend the interval."
+              },
+              {
+                "name": "--frames",
+                "type": "number",
+                "required": false,
+                "description": "Default 12 images per sheet."
+              },
+              {
+                "name": "--full",
+                "type": "boolean",
+                "required": false,
+                "description": "Show the full screen instead of the crop."
+              }
+            ],
+            "returns": "Zoom sheet",
+            "exampleCall": "parley zoom parley-example.parley \\\n  --at 0:02",
+            "returnShape": {
+              "fields": [],
+              "example": "[\"zoom-1500-3500.png\", \"0:01.500 → 0:03.500, 12 frames\", \"Said: “click Show details, this header”\"]"
+            }
+          },
+          {
+            "name": "parley frames",
+            "kind": "action",
+            "description": "Extract individual images from the movie. Repeating a range replaces its generated images under zoom/. Without a movie, Parley can list saved keyframes.",
+            "params": [
+              {
+                "name": "bundle",
+                "type": "path | ID",
+                "description": "Recording ID or path."
+              },
+              {
+                "name": "--from",
+                "type": "time",
+                "description": "Start in seconds or M:SS."
+              },
+              {
+                "name": "--to",
+                "type": "time",
+                "description": "End in seconds or M:SS, at or after the start."
+              },
+              {
+                "name": "--fps",
+                "type": "number",
+                "required": false,
+                "description": "1 to 240 frames per second. The default is 4."
+              }
+            ],
+            "returns": "PNG paths",
+            "exampleCall": "parley frames parley-example.parley \\\n  --from 0:01 --to 0:03 --fps 8",
+            "returnShape": {
+              "fields": [],
+              "example": "[\"frame-001.png\", \"frame-002.png\", \"frame-003.png\", \"frame-004.png\", \"frame-005.png\", \"frame-006.png\", \"frame-007.png\", \"frame-008.png\", \"frame-009.png\", \"frame-010.png\", \"frame-011.png\", \"frame-012.png\", \"frame-013.png\", \"frame-014.png\", \"frame-015.png\", \"frame-016.png\"]"
+            }
+          },
+          {
+            "name": "parley appshot",
+            "kind": "query",
+            "description": "Check the saved app, window and URL. Select a frame to read its control outline. A recording without app state returns the message below.",
+            "params": [
+              {
+                "name": "bundle",
+                "type": "path | ID",
+                "required": false,
+                "description": "Recording ID or path. Defaults to latest."
+              },
+              {
+                "name": "--frame",
+                "type": "number",
+                "required": false,
+                "description": "Start at 1. Omit this option to list all frames without their control trees."
+              },
+              {
+                "name": "--json",
+                "type": "boolean",
+                "required": false,
+                "description": "Without app shots the result stays plain text, even with --json."
+              }
+            ],
+            "returns": "Window outline",
+            "exampleCall": "parley appshot parley-example.parley \\\n  --frame 2",
+            "returnShape": {
+              "fields": [],
+              "example": "\"no app shots in this capture\""
+            }
+          },
+          {
+            "name": "parley measure",
+            "kind": "query",
+            "description": "Find a control’s size or the gaps between nearby controls. The point in this example hits the fill of Hide details.",
+            "params": [
+              {
+                "name": "bundle",
+                "type": "path | ID",
+                "required": false,
+                "description": "Recording ID or path. Defaults to latest."
+              },
+              {
+                "name": "--frame",
+                "type": "number",
+                "description": "Number on the contact sheet, starting at 1."
+              },
+              {
+                "name": "--at",
+                "type": "X,Y",
+                "required": false,
+                "description": "Pick a point on the fill, away from the text. Use fractions from 0 to 1 on the keyframe."
+              },
+              {
+                "name": "--region",
+                "type": "X0,Y0,X1,Y1",
+                "required": false,
+                "description": "Use two corners instead of --at. Measure boxes and gaps in this part of the image."
+              },
+              {
+                "name": "--json",
+                "type": "boolean",
+                "required": false,
+                "description": "Return measurements and warnings as JSON."
+              }
+            ],
+            "returns": "Measurement",
+            "exampleCall": "parley measure parley-example.parley \\\n  --frame 2 --at 0.10,0.32 --json",
+            "returnShape": {
+              "fields": [
+                {
+                  "name": "frame",
+                  "type": "number",
+                  "description": "Selected keyframe."
+                },
+                {
+                  "name": "source",
+                  "type": "string",
+                  "description": "Where the measured pixels came from."
+                },
+                {
+                  "name": "pxPerPt",
+                  "type": "number | null",
+                  "description": "Pixels per point when known."
+                },
+                {
+                  "name": "limitsPxPerPt",
+                  "type": "number",
+                  "required": false,
+                  "description": "Scale estimate for detection when the actual scale is unknown."
+                },
+                {
+                  "name": "image",
+                  "type": "number[]",
+                  "description": "Image width and height in pixels."
+                },
+                {
+                  "name": "box",
+                  "type": "Measured",
+                  "required": false,
+                  "description": "Only for a point inside a detected box. Positions use the full frame.",
+                  "fields": [
+                    {
+                      "name": "px",
+                      "type": "PxDims",
+                      "description": "Bounds in pixels.",
+                      "fields": [
+                        {
+                          "name": "x",
+                          "type": "number",
+                          "description": "Left edge in pixels."
+                        },
+                        {
+                          "name": "y",
+                          "type": "number",
+                          "description": "Top edge in pixels."
+                        },
+                        {
+                          "name": "width",
+                          "type": "number",
+                          "description": "Box width in pixels."
+                        },
+                        {
+                          "name": "height",
+                          "type": "number",
+                          "description": "Box height in pixels."
+                        }
+                      ]
+                    },
+                    {
+                      "name": "pt",
+                      "type": "Dims",
+                      "required": false,
+                      "description": "Only when the scale is known.",
+                      "fields": [
+                        {
+                          "name": "x",
+                          "type": "number",
+                          "description": "Left edge in points."
+                        },
+                        {
+                          "name": "y",
+                          "type": "number",
+                          "description": "Top edge in points."
+                        },
+                        {
+                          "name": "width",
+                          "type": "number",
+                          "description": "Box width in points."
+                        },
+                        {
+                          "name": "height",
+                          "type": "number",
+                          "description": "Box height in points."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "boxes",
+                  "type": "Measured[]",
+                  "required": false,
+                  "description": "For a region, the detected boxes in reading order."
+                },
+                {
+                  "name": "gaps",
+                  "type": "GapReport[]",
+                  "required": false,
+                  "description": "For a region, distances between neighboring boxes."
+                },
+                {
+                  "name": "warnings",
+                  "type": "string[]",
+                  "description": "Check these before you rely on a measurement."
+                }
+              ],
+              "example": "{\n  \"frame\": 2,\n  \"source\": \"movie\",\n  \"pxPerPt\": 2.0,\n  \"image\": [\n    2560,\n    1600\n  ],\n  \"box\": {\n    \"px\": {\n      \"x\": 672,\n      \"y\": 564,\n      \"width\": 340,\n      \"height\": 92\n    },\n    \"pt\": {\n      \"x\": 336.0,\n      \"y\": 282.0,\n      \"width\": 170.0,\n      \"height\": 46.0\n    }\n  },\n  \"warnings\": []\n}"
+            }
+          }
+        ],
+        "title": "Recording lookups"
+      },
+      "children": []
+    },
+    "lookup-effects": {
+      "id": "lookup-effects",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Queries read the recording. Actions can save images. The panel lists sample output lines with shorter paths and omits individual zoom times."
+        }
+      ],
+      "children": []
+    },
+    "find": {
+      "id": "find",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Check the Movement"
+        }
+      ],
+      "children": []
+    },
+    "setup": {
+      "id": "setup",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "If the command is missing, open "
+        },
+        {
+          "insert": "Settings",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/70-onboarding-and-settings/00-overview"
+            }
+          }
+        },
+        {
+          "insert": " and select "
+        },
+        {
+          "insert": "Agents",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ". Select "
+        },
+        {
+          "insert": "Install",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " under "
+        },
+        {
+          "insert": "Command-line tool",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ". To add the skill, copy the command under "
+        },
+        {
+          "insert": "Agent skill",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " and run it in a terminal."
+        }
+      ],
+      "children": []
+    },
+    "local": {
+      "id": "local",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "parley",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on the Mac with the recording or "
+        },
+        {
+          "insert": "parley-dev",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for Parley Dev. Replace "
+        },
+        {
+          "insert": "parley-example",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with the ID from "
+        },
+        {
+          "insert": "<parley_capture>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". The Hub assigns a separate ID. If lookup fails, use the full folder path in quotes. See "
+        },
+        {
+          "insert": "Bundle and paste",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/20-capture-bundle"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "match": {
+      "id": "match",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Match the white number 2 to "
+        },
+        {
+          "insert": "<moment n=\"2\">",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Open "
+        },
+        {
+          "insert": "frames/frame-02.png",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". In "
+        },
+        {
+          "insert": "<said>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", the speaker says “It should stay still.”"
+        }
+      ],
+      "children": []
+    },
+    "mark": {
+      "id": "mark",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Run "
+        },
+        {
+          "insert": "parley inspect parley-example --marks",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Look for "
+        },
+        {
+          "insert": "m1",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on frame 2. Without video, compare the two saved frames and skip the zoom steps."
+        }
+      ],
+      "children": []
+    },
+    "search": {
+      "id": "search",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "parley zoom parley-example --mark m1",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to isolate the circle. Find the spoken words with "
+        },
+        {
+          "insert": "parley zoom parley-example --at \"this header jumps down\"",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". For the click itself, use "
+        },
+        {
+          "insert": "parley zoom parley-example --at 0:02",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "watch": {
+      "id": "watch",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Open each PNG. Each zoom sheet numbers its own images. In the 0:02 sheet below, compare the gap above the button in images 3 and 6."
+        }
+      ],
+      "children": []
+    },
+    "zoom-sheet": {
+      "id": "zoom-sheet",
+      "type": "image",
+      "props": {
+        "alt": "Twelve images show the Team update header moving down after Show details opens the list.",
+        "caption": "Zoom at 0:02 in the demo. Compare images 3 and 6 on the right. The gap above the button gets smaller.",
+        "src": "./assets/images/zoom-1500-3500.png"
+      },
+      "children": []
+    },
+    "answer": {
+      "id": "answer",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The agent can report “After the click in contact sheet frame 1 (0:02), the header moves down. The button stays in place.” Check the layout code before naming a cause."
+        }
+      ],
+      "children": []
+    },
+    "missing": {
+      "id": "missing",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "If the folder contains "
+        },
+        {
+          "insert": ".media-pending",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", the video copy is incomplete. Retry zoom after it arrives. Before you attach a contact sheet for a remote agent, check it for private content."
+        }
+      ],
+      "children": []
+    },
+    "tools": {
+      "id": "tools",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "How the Agent Gets Context"
+        }
+      ],
+      "children": []
+    },
+    "roles": {
+      "id": "roles",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Run "
+        },
+        {
+          "insert": "parley skill",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to read the instructions that come with your build. The skill tells the agent how to match images to speech. The Parley "
+        },
+        {
+          "insert": "command line",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/20-command-line"
+            }
+          }
+        },
+        {
+          "insert": " searches the recording on the Mac."
+        }
+      ],
+      "children": []
+    },
+    "app": {
+      "id": "app",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The demo contains no saved window outline. In other recordings, a "
+        },
+        {
+          "insert": "<place>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " tag can identify a control, block or page. See "
+        },
+        {
+          "insert": "Place IDs",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/45-place-ids"
+            }
+          }
+        },
+        {
+          "insert": " for an example."
+        }
+      ],
+      "children": []
+    },
+    "docs": {
+      "id": "docs",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The Model Context Protocol (MCP) lets agents use tools from connected apps. For example, the Docs tool "
+        },
+        {
+          "insert": "docs_read",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " finds the "
+        },
+        {
+          "insert": "feedback-contact-sheet",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " block on "
+        },
+        {
+          "insert": "Start here",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "00-start-here"
+            }
+          }
+        },
+        {
+          "insert": ". This build has no Parley MCP server. Use "
+        },
+        {
+          "insert": "parley",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for recordings."
+        }
+      ],
+      "children": []
+    }
+  }
+}

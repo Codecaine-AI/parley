@@ -1,0 +1,380 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-d501be94ffeddebe37aff6bb071fc4d8",
+  "title": "Principles",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "intro",
+        "loop-outline",
+        "pr-h",
+        "pr-p",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "apply",
+        "example",
+        "evidence",
+        "boundaries",
+        "entry-h",
+        "entry-table",
+        "phone"
+      ]
+    },
+    "intro": {
+      "id": "intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Parley connects what you say to what you show. You explain the problem. The agent uses the recording to investigate it."
+        }
+      ],
+      "children": []
+    },
+    "loop-outline": {
+      "id": "loop-outline",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Who",
+          "Example"
+        ],
+        "rows": [
+          [
+            "You",
+            [
+              {
+                "insert": "Click "
+              },
+              {
+                "insert": "Show details",
+                "attributes": {
+                  "bold": true
+                }
+              },
+              {
+                "insert": ". Circle the header and explain that it moved."
+              }
+            ]
+          ],
+          [
+            "Parley",
+            "Keep the click, mark and words together with the screen recording."
+          ],
+          [
+            "Agent",
+            "Open the marked frame and check the video before changing the app."
+          ]
+        ]
+      },
+      "children": []
+    },
+    "pr-h": {
+      "id": "pr-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Five Principles for Changes"
+        }
+      ],
+      "children": []
+    },
+    "pr-p": {
+      "id": "pr-p",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use these five principles to judge a change to Parley."
+        }
+      ],
+      "children": []
+    },
+    "p1": {
+      "id": "p1",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "The human's time is the scarce resource.",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": []
+    },
+    "p2": {
+      "id": "p2",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Do not make the agent guess what Parley can capture.",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": []
+    },
+    "p3": {
+      "id": "p3",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Images stay visual and text carries meaning.",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": []
+    },
+    "p4": {
+      "id": "p4",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Spend the agent's context where the signal is.",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": []
+    },
+    "p5": {
+      "id": "p5",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Inspect real bundles after every change.",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": []
+    },
+    "apply": {
+      "id": "apply",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Check a Change"
+        }
+      ],
+      "children": []
+    },
+    "example": {
+      "id": "example",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Try the same action in Parley Dev before and after the change. In the "
+        },
+        {
+          "insert": "Bundle and paste",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/20-capture-bundle"
+            }
+          }
+        },
+        {
+          "insert": " example, compare the click, the circled header and the words."
+        }
+      ],
+      "children": []
+    },
+    "evidence": {
+      "id": "evidence",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Check both the contact sheet and the full frames. Look for a missing click, duplicate frames, shifted ink or a delay before you can paste."
+        }
+      ],
+      "children": []
+    },
+    "boundaries": {
+      "id": "boundaries",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "When the app can identify a control, keep its ID with the mark. Check "
+        },
+        {
+          "insert": "Place IDs",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/45-place-ids"
+            }
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "App state and privacy",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-app-state-and-privacy"
+            }
+          }
+        },
+        {
+          "insert": " before you record more data."
+        }
+      ],
+      "children": []
+    },
+    "entry-h": {
+      "id": "entry-h",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Ways to Record"
+        }
+      ],
+      "children": []
+    },
+    "entry-table": {
+      "id": "entry-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Entry point",
+          "Trigger",
+          "What Parley records"
+        ],
+        "rows": [
+          [
+            "Mac screen",
+            [
+              {
+                "insert": "Press "
+              },
+              {
+                "insert": "⌥⇧S",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " to start. Press it again to stop."
+              }
+            ],
+            "The Mac screen, voice, cursor, clicks, and ink"
+          ],
+          [
+            "Cabled iPhone",
+            [
+              {
+                "insert": "Plug in the iPhone and pick "
+              },
+              {
+                "attributes": {
+                  "bold": true
+                },
+                "insert": "iPhone"
+              },
+              {
+                "insert": " in the picker"
+              }
+            ],
+            "The iPhone mirror window plus the native video"
+          ],
+          [
+            "ParleyKit",
+            "A three-finger long press inside an iOS app",
+            [
+              {
+                "insert": "A recording that the Mac imports, also with "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "parley import"
+              }
+            ]
+          ]
+        ],
+        "title": "Annotate capture entry points"
+      },
+      "children": []
+    },
+    "phone": {
+      "id": "phone",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "For phone recordings, use "
+        },
+        {
+          "insert": "iPhone and ParleyKit",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-routing-and-delivery/10-iphone-and-parleykit"
+            }
+          }
+        },
+        {
+          "insert": ". The "
+        },
+        {
+          "insert": "Feature map",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "30-implementation"
+            }
+          }
+        },
+        {
+          "insert": " lists the Mac files for each mode."
+        }
+      ],
+      "children": []
+    }
+  }
+}

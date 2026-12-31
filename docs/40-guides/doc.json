@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "doc-3ee138c25a5d15c4fe3b5768f194a3c1",
-  "title": "Guides",
+  "title": "Maintenance",
   "root": "root",
   "blocks": {
     "root": {
@@ -9,86 +9,110 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "g-open",
-        "g-l10",
-        "g-l20",
-        "g-l30",
-        "g-l40"
+        "intro",
+        "maintenance-tasks",
+        "recover",
+        "inspect",
+        "agents"
       ]
     },
-    "g-open": {
-      "id": "g-open",
+    "intro": {
+      "id": "intro",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Guides holds procedures, not contracts. Each page gives the steps for one job on the Parley repo or app. Where a step depends on a rule, the page links to the System Design or Implementation page that owns it."
+          "insert": "If Parley closed before you saw "
+        },
+        {
+          "insert": "Copied",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", check what it saved before you try again. Use these guides to match the symptom to the next safe action."
         }
       ],
       "children": []
     },
-    "g-l10": {
-      "id": "g-l10",
-      "type": "list-item",
+    "maintenance-tasks": {
+      "id": "maintenance-tasks",
+      "type": "structured-table",
       "props": {
-        "ordered": false
+        "columns": [
+          "What you find",
+          "What it means",
+          "Next action"
+        ],
+        "rows": [
+          [
+            "Only unfinished Dictate",
+            "Audio was in memory",
+            "Dictate again"
+          ],
+          [
+            [
+              {
+                "insert": "unfinished.json",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "A recording still needs a bundle",
+            "Check the saved media"
+          ],
+          [
+            [
+              {
+                "insert": "parley.json",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Parley built the bundle",
+            "Inspect its summary"
+          ],
+          [
+            [
+              {
+                "insert": ".deliver.json",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Delivery may retry",
+            "Stop before another send"
+          ]
+        ]
       },
+      "children": []
+    },
+    "recover": {
+      "id": "recover",
+      "type": "paragraph",
+      "props": {},
       "text": [
         {
-          "insert": "Build, Test, and Install",
+          "insert": "Use "
+        },
+        {
+          "insert": "Crash recovery",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "40-guides/10-build-test-and-install"
+              "path": "40-guides/30-safety-and-recovery/10-crash-recovery"
             }
           }
         },
         {
-          "insert": ": the cargo commands, the live and Dev installs, signing, and the UI mockups."
-        }
-      ],
-      "children": []
-    },
-    "g-l20": {
-      "id": "g-l20",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Command-Line Tool",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "40-guides/20-command-line"
-            }
-          }
+          "insert": " for a missing recording. For a missing message, check the recipient and pending retries in "
         },
         {
-          "insert": ": every "
-        },
-        {
-          "insert": "parley",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " subcommand and its main flags."
-        }
-      ],
-      "children": []
-    },
-    "g-l30": {
-      "id": "g-l30",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Safety and Recovery",
+          "insert": "Safety and recovery",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -97,18 +121,66 @@
           }
         },
         {
-          "insert": ": what never to do on the owner's Macs, and how to re-send a capture."
+          "insert": "."
         }
       ],
       "children": []
     },
-    "g-l40": {
-      "id": "g-l40",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
+    "inspect": {
+      "id": "inspect",
+      "type": "paragraph",
+      "props": {},
       "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "Command line",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/20-command-line"
+            }
+          }
+        },
+        {
+          "insert": " to find the frame with a mark. To replay a change to the bottom bar, use "
+        },
+        {
+          "insert": "Bar motion tools",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/20-command-line/10-bar-motion"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "agents": {
+      "id": "agents",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Agents test in Parley Dev.app, never in the live Parley.app. Follow "
+        },
+        {
+          "insert": "Build and test",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/10-build-test-and-install"
+            }
+          }
+        },
+        {
+          "insert": " to test a change. Use "
+        },
         {
           "insert": "Release",
           "attributes": {
@@ -119,7 +191,7 @@
           }
         },
         {
-          "insert": ": why Parley ships as local builds instead of upstream releases, and where Hub deployment lives."
+          "insert": " to check which app and command you installed."
         }
       ],
       "children": []

@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "id": "sequence",
+  "title": "iPhone upload when OpenCode accepts before the deadline",
+  "participants": [
+    {
+      "id": "p1",
+      "name": "iPhone",
+      "kind": "participant"
+    },
+    {
+      "id": "p2",
+      "name": "Mac",
+      "kind": "participant"
+    },
+    {
+      "id": "p3",
+      "name": "Bundle builder",
+      "kind": "participant"
+    },
+    {
+      "id": "p4",
+      "name": "OpenCode",
+      "kind": "participant"
+    }
+  ],
+  "items": [
+    {
+      "kind": "message",
+      "id": "m1",
+      "from": "p1",
+      "to": "p2",
+      "line": "sync",
+      "text": "POST /ingest (timeline, movie)"
+    },
+    {
+      "kind": "message",
+      "id": "m2",
+      "from": "p2",
+      "to": "p2",
+      "line": "sync",
+      "text": "check bearer token"
+    },
+    {
+      "kind": "message",
+      "id": "m3",
+      "from": "p2",
+      "to": "p3",
+      "line": "async",
+      "text": "build once per recordedAt"
+    },
+    {
+      "kind": "message",
+      "id": "m4",
+      "from": "p3",
+      "to": "p4",
+      "line": "sync",
+      "text": "POST /api/session/{id}/prompt"
+    },
+    {
+      "kind": "message",
+      "id": "m5",
+      "from": "p4",
+      "to": "p3",
+      "line": "return",
+      "text": "accepted"
+    },
+    {
+      "kind": "message",
+      "id": "m6",
+      "from": "p3",
+      "to": "p2",
+      "line": "async",
+      "text": "sent"
+    },
+    {
+      "kind": "message",
+      "id": "m7",
+      "from": "p2",
+      "to": "p1",
+      "line": "return",
+      "text": "200 (delivered true, state sent)"
+    }
+  ],
+  "style": {}
+}

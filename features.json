@@ -141,7 +141,7 @@
       "says": "Annotate starts on Screen with recording controls. Click another display to move the recording, ink overlay and controls there. Moving the pointer alone keeps the current display.",
       "status": "branch:feat/annotate-follow-click",
       "platforms": ["mac"],
-      "docs": ["docs/10-system-design/10-capture", "docs/10-system-design/90-windows"]
+      "docs": ["docs/10-system-design/10-capture", "docs/40-guides/30-safety-and-recovery/10-crash-recovery"]
     },
     {
       "id": "recent-area",
@@ -268,7 +268,7 @@
         { "key": "pillStyle", "value": "\"black\" | \"glass\"", "does": "The Metal capsule's look" },
         { "key": "barPosition", "value": "\"bottom\" | \"top\"", "does": "Where the Metal capsule sits: above the Dock (default) or below the menu bar (Mac)" }
       ],
-      "docs": ["docs/10-system-design/10-capture", "docs/10-system-design/70-onboarding-and-settings", "docs/10-system-design/85-capsule-motion"]
+      "docs": ["docs/10-system-design/10-capture", "docs/10-system-design/70-onboarding-and-settings", "docs/40-guides/20-command-line/10-bar-motion"]
     },
     {
       "id": "hidden-windows",
@@ -399,7 +399,7 @@
       "says": "A capture whose bundle never got built (the app died first) is built at the next launch.",
       "status": "stable@0.3.12",
       "platforms": ["mac", "linux"],
-      "docs": ["docs/10-system-design/90-windows"]
+      "docs": ["docs/40-guides/30-safety-and-recovery/10-crash-recovery"]
     },
     {
       "id": "capture-stack",
@@ -503,7 +503,7 @@
       "config": [
         { "key": "appState", "value": "true | false", "does": "Save app state with captures (off by default)" }
       ],
-      "docs": ["docs/10-system-design/40-app-state-and-privacy", "docs/10-system-design/90-windows"]
+      "docs": ["docs/10-system-design/40-app-state-and-privacy", "docs/40-guides/30-safety-and-recovery/10-crash-recovery"]
     },
     {
       "id": "place",
@@ -547,7 +547,7 @@
       "says": "Transcribes with Hex's Parakeet model, or downloads Parley's own copy (730 MB) at first launch.",
       "status": "stable@0.3.6",
       "platforms": ["linux"],
-      "docs": ["docs/10-system-design/90-windows"]
+      "docs": ["docs/40-guides/30-safety-and-recovery/10-crash-recovery"]
     },
     {
       "id": "vocabulary",
@@ -613,7 +613,7 @@
       "says": "A send OpenCode didn't take is retried every 15 s, backing off to 30 min, for a day.",
       "status": "stable@0.3.4",
       "platforms": ["mac", "linux"],
-      "docs": ["docs/10-system-design/60-iphone-and-scrawlkit"]
+      "docs": ["docs/10-system-design/50-routing-and-delivery/10-iphone-and-parleykit"]
     },
     {
       "id": "agent-host",
@@ -658,7 +658,7 @@
       "platforms": ["mac"],
       "note": "Needs AVFoundation's screen capture devices.",
       "shortcuts": [{ "keys": "M", "does": "Flag a moment (iPhone mirror focused)" }],
-      "docs": ["README.md#iphone", "docs/10-system-design/60-iphone-and-scrawlkit"]
+      "docs": ["README.md#iphone", "docs/10-system-design/50-routing-and-delivery/10-iphone-and-parleykit"]
     },
     {
       "id": "parleykit",

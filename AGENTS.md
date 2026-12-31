@@ -81,7 +81,7 @@ Routing rules:
 
 ## Subsystem map
 
-The docs are a Docs System corpus in `docs/` (`codecaine.docs.json`): Foundation, System Design, Implementation and Guides. Read and edit them only through the docs-system MCP tools, never by writing `doc.json`. Read the matching page before changing a subsystem, and update it in the same change. Each page holds that area's invariants, CLI tools and test commands.
+The docs are a Docs System corpus in `docs/` (`codecaine.docs.json`): Start here, How it works, Agent tools, Feature map and Maintenance. Read and edit them only through the docs-system MCP tools, never by writing `doc.json`. Read the matching page before changing a subsystem, and update it in the same change. Each page holds that area's invariants, CLI tools and test commands.
 
 | Subsystem | Code | Read first |
 |---|---|---|
@@ -94,7 +94,7 @@ The docs are a Docs System corpus in `docs/` (`codecaine.docs.json`): Foundation
 | Dictate (a list of keys in `dictateKeys`: Right Option by default, Right Control in Dev, or fn and F13 to F20; tap, or hold with `dictateMode`): speech into the focused field, a local queue of dictations. Builds only on `src/shared/` and the bar's pause rule (`src/pause.rs`) | `src/features/dictate/`, `src/shared/speech/`, `src/shared/hotkeys/trigger.rs`, `src/shared/hotkeys/modifier.rs` | `docs/10-system-design/10-capture/30-dictate-mode` |
 | Onboarding, permissions, Settings, command-line tool and agent skill | `src/onboarding.rs`, `src/settings.rs`, `src/command_line.rs`, `helper/Onboarding.swift`, `helper/PermissionPanel.swift`, `helper/Settings.swift` | `docs/10-system-design/70-onboarding-and-settings` |
 | Dev-site routing, delivery and `sdk.js` | `src/routing.rs`, `src/delivery.rs`, `src/web.rs`, `src/sdk.js` | `docs/10-system-design/50-routing-and-delivery` |
-| iPhone capture, ParleyKit ingest and `parley serve` | `src/phone.rs`, `src/ingest_http.rs`, `Sources/ParleyKit/`, `helper/` | `docs/10-system-design/60-iphone-and-scrawlkit` |
-| Capsule motion, the pill lab, tuning | `src/ui/lab.rs`, `src/ui/motion.rs`, `perf/pill/` | `docs/10-system-design/85-capsule-motion` |
+| iPhone capture, ParleyKit ingest and `parley serve` | `src/phone.rs`, `src/ingest_http.rs`, `Sources/ParleyKit/`, `helper/` | `docs/10-system-design/50-routing-and-delivery/10-iphone-and-parleykit` |
+| Capsule motion, the pill lab, tuning | `src/ui/lab.rs`, `src/ui/motion.rs`, `perf/pill/` | `docs/40-guides/20-command-line/10-bar-motion` |
 | Video export, retention and shrinking | `src/export/`, `src/retention.rs`, `helper/Export.swift`, `helper/Media.swift` | `docs/10-system-design/80-export-and-retention` |
 | Hub server and work trail (dictations, app shots, finished annotations) | `src/shared/hub.rs`, `server/`, `server/viewer/` | `docs/30-implementation/30-hub-and-work-trail` |

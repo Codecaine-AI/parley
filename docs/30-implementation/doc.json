@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "doc-496fdebfc61ec3cfb6f03b10263bf2fc",
-  "title": "Implementation",
+  "title": "Feature map",
   "root": "root",
   "blocks": {
     "root": {
@@ -9,202 +9,30 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "im-open",
-        "im-l10",
-        "im-l20",
-        "im-l30",
-        "im-map-h",
-        "im-map-p",
-        "im-map"
+        "intro",
+        "im-map",
+        "example",
+        "a",
+        "b",
+        "c",
+        "mixed-files",
+        "shared",
+        "layer",
+        "layers-stack",
+        "role",
+        "checks",
+        "map",
+        "st-table",
+        "test"
       ]
     },
-    "im-open": {
-      "id": "im-open",
+    "intro": {
+      "id": "intro",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Implementation maps each System Design page to the code that runs it. Parley has a Rust and GPUI macOS app in "
-        },
-        {
-          "insert": "src/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and a Swift helper in "
-        },
-        {
-          "insert": "helper/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". It also holds the ParleyKit iOS package in "
-        },
-        {
-          "insert": "Sources/ParleyKit/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and the Hub server in "
-        },
-        {
-          "insert": "server/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "im-l10": {
-      "id": "im-l10",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Mac App and Helper",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "30-implementation/10-mac-app-and-helper"
-            }
-          }
-        },
-        {
-          "insert": ": roles of the "
-        },
-        {
-          "insert": "parley",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " binary, "
-        },
-        {
-          "insert": "parley-helper",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " subcommands, and app identity."
-        }
-      ],
-      "children": []
-    },
-    "im-l20": {
-      "id": "im-l20",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Feature Map",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "30-implementation/20-experiments-and-feature-map"
-            }
-          }
-        },
-        {
-          "insert": ": "
-        },
-        {
-          "insert": "features.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", status values, and the "
-        },
-        {
-          "insert": "feature_map",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " check."
-        }
-      ],
-      "children": []
-    },
-    "im-l30": {
-      "id": "im-l30",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Hub Server and Work Trail",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "30-implementation/30-hub-and-work-trail"
-            }
-          }
-        },
-        {
-          "insert": ": the Bun and Effect 4 Hub in "
-        },
-        {
-          "insert": "server/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", the Work bench viewer, and "
-        },
-        {
-          "insert": "src/shared/hub.rs",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "im-map-h": {
-      "id": "im-map-h",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Subsystem Map"
-        }
-      ],
-      "children": []
-    },
-    "im-map-p": {
-      "id": "im-map-p",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Each row names a System Design page and the source files that do what it describes. The rows follow the order of the System Design pages."
+          "insert": "Start with a missing mark, word or thread. Follow one action from the shortcut to the result."
         }
       ],
       "children": []
@@ -214,617 +42,501 @@
       "type": "structured-table",
       "props": {
         "columns": [
-          "Design page",
-          "Code"
+          "Action",
+          "Start in the repository",
+          "Check the result"
         ],
         "rows": [
           [
-            "Capture and Recording",
+            "Annotate",
             [
               {
+                "insert": "src/ui.rs",
                 "attributes": {
                   "code": true
-                },
-                "insert": "src/shortcut.rs"
+                }
               },
               {
-                "insert": ", "
+                "insert": " and "
               },
               {
+                "insert": "src/capture.rs",
                 "attributes": {
                   "code": true
-                },
-                "insert": "src/pause.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/capture.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/capture/macos.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/screens.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/ui.rs"
+                }
               }
-            ]
+            ],
+            "Match a mark to its saved frame."
           ],
           [
-            "Capture Mode",
+            "Change displays",
             [
               {
+                "insert": "src/capture/displays.rs",
                 "attributes": {
                   "code": true
-                },
-                "insert": "src/features/capture/"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/ui/capture_dictation.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/shared/t3code.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/shared/ax/front.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/shared/screen.rs"
+                }
               }
-            ]
+            ],
+            "Check the first click on each display."
           ],
           [
-            "Dictate Mode",
+            "Dictate",
             [
               {
+                "insert": "src/features/dictate/",
                 "attributes": {
                   "code": true
-                },
-                "insert": "src/features/dictate/"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/shared/hotkeys/trigger.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/shared/hotkeys/modifier.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/shared/speech/"
+                }
               }
-            ]
+            ],
+            "Check the text and the caret."
           ],
           [
-            "Capture Bundle and Paste",
+            "Switch modes",
             [
               {
+                "insert": "src/ui/speech.rs",
                 "attributes": {
                   "code": true
-                },
-                "insert": "src/model.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/sketch.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/paste_xml.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/agent_context.rs"
+                }
               }
-            ]
+            ],
+            "Cancel the addition and check for paused Dictate."
           ],
           [
-            "Keyframes and Images",
+            "Capture",
             [
               {
+                "insert": "src/features/capture/",
                 "attributes": {
                   "code": true
-                },
-                "insert": "src/keyframes.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/render.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/autocrop.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/measure.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/zoom.rs"
+                }
               }
-            ]
-          ],
-          [
-            "Transcription",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/shared/speech/"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/transcribe.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/hex.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/command_transcriber.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/speech_model.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/live_transcribe.rs"
-              }
-            ]
-          ],
-          [
-            "App State and Privacy",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/ax.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/appshot.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/shared/ax/"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/shared/privacy.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/page.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/windows.rs"
-              }
-            ]
-          ],
-          [
-            "Routing and Delivery",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/routing.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/delivery.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/web.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/sdk.js"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/handoff.rs"
-              }
-            ]
-          ],
-          [
-            "iPhone and ParleyKit",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/phone.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/ingest_http.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "Sources/ParleyKit/"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "helper/"
-              }
-            ]
-          ],
-          [
-            "Onboarding and Settings",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/onboarding.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/settings.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/command_line.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "helper/Onboarding.swift"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "helper/PermissionPanel.swift"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "helper/Settings.swift"
-              }
-            ]
-          ],
-          [
-            "Export and Retention",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/export/"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/retention.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/history.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "helper/Export.swift"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "helper/Media.swift"
-              }
-            ]
-          ],
-          [
-            "Capsule Motion",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/ui/lab.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/ui/motion.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/native/pill/"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "perf/pill/"
-              }
-            ]
-          ],
-          [
-            "Hub Server and Work Trail",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/shared/hub.rs"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "server/src/"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "server/viewer/"
-              }
-            ]
-          ],
-          [
-            "Crash Recovery (90-windows)",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "src/recover.rs"
-              }
-            ]
+            ],
+            "Match the cached window to the new thread."
           ]
-        ],
-        "title": "Subsystem map"
+        ]
       },
+      "children": []
+    },
+    "example": {
+      "id": "example",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Trace a Missing Mark"
+        }
+      ],
+      "children": []
+    },
+    "a": {
+      "id": "a",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Check the stroke and click times in "
+        },
+        {
+          "insert": "parley.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Compare them with the screenshot in "
+        },
+        {
+          "insert": "Keyframes",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/30-keyframes-and-images"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "b": {
+      "id": "b",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "If the stroke is absent, follow the input in "
+        },
+        {
+          "insert": "src/capture/macos.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Check the target and pause state."
+        }
+      ],
+      "children": []
+    },
+    "c": {
+      "id": "c",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "If the stroke exists, compare "
+        },
+        {
+          "insert": "src/keyframes.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with "
+        },
+        {
+          "insert": "src/render.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Check the full frame before the crop."
+        }
+      ],
+      "children": []
+    },
+    "mixed-files": {
+      "id": "mixed-files",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "For words at a switch, compare "
+        },
+        {
+          "insert": "src/shared/speech/mic.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with "
+        },
+        {
+          "insert": "Transcription",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/35-transcription"
+            }
+          }
+        },
+        {
+          "insert": ". For a missing display interval, check "
+        },
+        {
+          "insert": "helper/DisplayMovie.swift",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "Capture and recording",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture/00-overview"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "shared": {
+      "id": "shared",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "For a failed insert, see "
+        },
+        {
+          "insert": "Dictate mode",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture/30-dictate-mode"
+            }
+          }
+        },
+        {
+          "insert": ". For a missing thread, see "
+        },
+        {
+          "insert": "Capture mode",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture/20-capture-mode"
+            }
+          }
+        },
+        {
+          "insert": ". For an item missing from the work history, check "
+        },
+        {
+          "insert": "Optional Hub sync",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "30-implementation/30-hub-and-work-trail"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "layer": {
+      "id": "layer",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Mac App and Helper"
+        }
+      ],
+      "children": []
+    },
+    "layers-stack": {
+      "id": "layers-stack",
+      "type": "stack",
+      "props": {
+        "boundaries": [
+          {
+            "after": "parley",
+            "rule": "`parley` starts the helper only through `helper::path`. Arguments go in, JSON comes out on stdout, and long jobs take commands on stdin."
+          },
+          {
+            "after": "parley-helper",
+            "rule": "`src/onboarding.rs` and `src/settings.rs` decide what the helper's windows show, and send it to the helper as JSON lines on stdin."
+          }
+        ],
+        "nodes": [
+          {
+            "badge": "rust",
+            "detail": "src/main.rs · `ui::run_app` · `helper::path`",
+            "name": "parley",
+            "uses": "child process"
+          },
+          {
+            "badge": "swift",
+            "detail": "helper/main.swift · one subcommand per job",
+            "name": "parley-helper",
+            "uses": "Swift API"
+          },
+          {
+            "detail": "SpeechAnalyzer · CoreMediaIO and AVFoundation · SwiftUI · CoreAudio",
+            "name": "Swift-only Apple frameworks"
+          }
+        ]
+      },
+      "children": []
+    },
+    "role": {
+      "id": "role",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The menu app and command line share a Rust binary. In a terminal, "
+        },
+        {
+          "insert": "parley",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " without a command prints help. Use "
+        },
+        {
+          "insert": "Command line",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/20-command-line"
+            }
+          }
+        },
+        {
+          "insert": " to inspect a recording."
+        }
+      ],
+      "children": []
+    },
+    "checks": {
+      "id": "checks",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Check the Change"
+        }
+      ],
+      "children": []
+    },
+    "map": {
+      "id": "map",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Update "
+        },
+        {
+          "insert": "features.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in the same pull request when you add, remove or rename a feature or change its status. Include the affected shortcuts, configuration keys and guide paths."
+        }
+      ],
+      "children": []
+    },
+    "st-table": {
+      "id": "st-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Status",
+          "Means",
+          "On main"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "stable@<version>"
+              }
+            ],
+            "Shipped in that release",
+            "Yes"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "main"
+              }
+            ],
+            "Merged, not yet in a release",
+            "Yes"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "branch:<name>"
+              }
+            ],
+            "Only on that branch",
+            "No"
+          ],
+          [
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "review:#<pr>"
+              }
+            ],
+            "In that open pull request",
+            "No"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "test": {
+      "id": "test",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Run "
+        },
+        {
+          "insert": "cargo test feature_map",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to check configuration keys and links. Use "
+        },
+        {
+          "insert": "Build and test",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/10-build-test-and-install"
+            }
+          }
+        },
+        {
+          "insert": " for the full test. Follow "
+        },
+        {
+          "insert": "Release",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/40-release"
+            }
+          }
+        },
+        {
+          "insert": " to identify the build on your Mac."
+        }
+      ],
       "children": []
     }
   }

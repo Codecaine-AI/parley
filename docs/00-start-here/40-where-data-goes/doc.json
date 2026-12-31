@@ -1,0 +1,310 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-d72573702ee2d9e81b0b2d4bfe17d1ea",
+  "title": "Where data goes",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "speech-path",
+        "intro",
+        "routes",
+        "devices",
+        "where",
+        "mixed-privacy",
+        "private-copy",
+        "extra",
+        "send",
+        "details",
+        "agent",
+        "care"
+      ]
+    },
+    "speech-path": {
+      "id": "speech-path",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "By default, "
+        },
+        {
+          "insert": "Dictate",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "Annotate",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " send audio to Deepgram when a key is available, even with Hub sync off. Select "
+        },
+        {
+          "insert": "Apple Speech",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " for local recognition. See "
+        },
+        {
+          "insert": "Transcription",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/35-transcription"
+            }
+          }
+        },
+        {
+          "insert": " for instructions. The diagram shows sharing only."
+        }
+      ],
+      "children": []
+    },
+    "intro": {
+      "id": "intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Capture",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " sends window details to Knowledge when you press the shortcut. Parley can sync recordings and dictation text to the Hub before you send a message."
+        }
+      ],
+      "children": []
+    },
+    "routes": {
+      "id": "routes",
+      "type": "canvas",
+      "props": {
+        "src": "./assets/canvases/data-destinations.canvas.json",
+        "title": "Where Parley Sends Data"
+      },
+      "children": []
+    },
+    "devices": {
+      "id": "devices",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "What Stays on Your Mac"
+        }
+      ],
+      "children": []
+    },
+    "where": {
+      "id": "where",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Source",
+          "Local copy",
+          "With Hub sync"
+        ],
+        "rows": [
+          [
+            "Dictate",
+            "Queue of dictation text",
+            "Text and delivery details. The queue clears after receipt."
+          ],
+          [
+            "Annotate",
+            "Recording folder with video, audio, frames and summary",
+            "Recording and files, subject to size limits."
+          ],
+          [
+            "Capture",
+            "Window details and an image when available",
+            "Window details and any available image."
+          ],
+          [
+            "Private Speech",
+            "Separate local WAV files",
+            "No upload from this folder"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "mixed-privacy": {
+      "id": "mixed-privacy",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Finish",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " in Dictate sends all unpaused speech for transcription, including words from canceled screen additions. "
+        },
+        {
+          "insert": "Finish",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " in Annotate sends only narration from the screen intervals you keep for transcription."
+        }
+      ],
+      "children": []
+    },
+    "private-copy": {
+      "id": "private-copy",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Show Private Speech in Finder",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " opens local audio outside the recording and dictation queues. It can include words left out of Annotate or a take that used both modes and has no transcript. Parley skips the copy if it detects a protected field or cannot verify the active field throughout that speech. See "
+        },
+        {
+          "insert": "Export and storage",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/80-export-and-retention"
+            }
+          }
+        },
+        {
+          "insert": " for removal."
+        }
+      ],
+      "children": []
+    },
+    "extra": {
+      "id": "extra",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The Hub stores a work history. Turning off "
+        },
+        {
+          "insert": "Optional Hub sync",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "30-implementation/30-hub-and-work-trail"
+            }
+          }
+        },
+        {
+          "insert": " does not turn off Knowledge Intake, chat delivery or online transcription."
+        }
+      ],
+      "children": []
+    },
+    "send": {
+      "id": "send",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "What Leaves the Mac"
+        }
+      ],
+      "children": []
+    },
+    "details": {
+      "id": "details",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Capture",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " posts the app name, window title and a local file path to Intake. The request can include selected text and a web address. It does not attach the window image."
+        }
+      ],
+      "children": []
+    },
+    "agent": {
+      "id": "agent",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Annotate",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " copies a summary. In the usual chat flow, you review it and send it yourself. A file path in the summary gives a remote agent no access to your Mac."
+        }
+      ],
+      "children": []
+    },
+    "care": {
+      "id": "care",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Check "
+        },
+        {
+          "insert": "Delivery",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-routing-and-delivery"
+            }
+          }
+        },
+        {
+          "insert": " for configured destinations. See "
+        },
+        {
+          "insert": "App state and privacy",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-app-state-and-privacy"
+            }
+          }
+        },
+        {
+          "insert": " before you show a private window."
+        }
+      ],
+      "children": []
+    }
+  }
+}

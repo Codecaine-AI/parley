@@ -1,0 +1,556 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-d69cb01cd14d1ce69b1d8594944ceb07",
+  "title": "Bottom bar",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "intro",
+        "bar-demo",
+        "keep",
+        "esc",
+        "controls",
+        "levels",
+        "timers",
+        "shortcuts",
+        "default-scope",
+        "keys",
+        "timing",
+        "switch",
+        "bar-guard",
+        "repeat-key",
+        "delivery-switch",
+        "outcomes",
+        "speech-result",
+        "screen-result",
+        "demo-link"
+      ]
+    },
+    "intro": {
+      "id": "intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Check the icon before you select "
+        },
+        {
+          "insert": "Finish",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ". The head means "
+        },
+        {
+          "insert": "Dictate",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " inserts words. The brush means "
+        },
+        {
+          "insert": "Annotate",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " saves a screen recording. Switching keeps the same microphone without inserting text or sending a chat message."
+        }
+      ],
+      "children": []
+    },
+    "bar-demo": {
+      "id": "bar-demo",
+      "type": "video",
+      "props": {
+        "caption": "65 seconds, silent. This animation uses the default keys. The scene with two displays starts at 0:36. Watch a click move the recording to another display. Then see what happens when you cancel or finish.",
+        "src": "./assets/videos/bar-switching.mp4",
+        "title": "Switch between Dictate and Annotate"
+      },
+      "children": []
+    },
+    "keep": {
+      "id": "keep",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Keep or Discard a Recording"
+        }
+      ],
+      "children": []
+    },
+    "esc": {
+      "id": "esc",
+      "type": "callout",
+      "props": {
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "× ("
+        },
+        {
+          "insert": "Discard",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ") deletes a standalone Annotate recording. You cannot undo this. Canceling an added annotation removes only that addition and returns you to paused Dictate with all unpaused speech. Canceling Dictate discards the whole take."
+        }
+      ],
+      "children": []
+    },
+    "controls": {
+      "id": "controls",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Control",
+          "While recording",
+          "While paused"
+        ],
+        "rows": [
+          [
+            "Waveform and timer",
+            "Microphone activity and recorded time",
+            "Dim waveform and stopped timer"
+          ],
+          [
+            "Middle button",
+            "Pause",
+            "Resume"
+          ],
+          [
+            [
+              {
+                "insert": "× ("
+              },
+              {
+                "insert": "Discard",
+                "attributes": {
+                  "bold": true
+                }
+              },
+              {
+                "insert": ")"
+              }
+            ],
+            "Cancel immediately",
+            "Cancel immediately"
+          ],
+          [
+            "Blue checkmark",
+            "Finish in the current mode",
+            "Finish without resuming"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "levels": {
+      "id": "levels",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "When you start a recording, the bar shows "
+        },
+        {
+          "insert": "Mic…",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " until Parley receives the first audio samples. Wait for the recording timer before you speak. If the waveform is hidden, check "
+        },
+        {
+          "insert": "Show live audio",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "Settings",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " under "
+        },
+        {
+          "insert": "Recording",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ". Hover over a button to see its shortcut."
+        }
+      ],
+      "children": []
+    },
+    "timers": {
+      "id": "timers",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Dictate counts unpaused time in both modes. Annotate counts only the screen time you keep. For example, dictate for 10 seconds and annotate for 5 seconds. Cancel that addition and Dictate returns paused at 15 seconds, with both parts of your speech."
+        }
+      ],
+      "children": []
+    },
+    "shortcuts": {
+      "id": "shortcuts",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Use the Default Keys"
+        }
+      ],
+      "children": []
+    },
+    "default-scope": {
+      "id": "default-scope",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "These Mac shortcuts use the default tap setting. Before you add the screen, hide private content on all displays."
+        }
+      ],
+      "children": []
+    },
+    "keys": {
+      "id": "keys",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Key",
+          "While recording",
+          "While paused"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "Esc",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " in either mode"
+              }
+            ],
+            "Pause",
+            [
+              {
+                "insert": "Same as × ("
+              },
+              {
+                "insert": "Discard",
+                "attributes": {
+                  "bold": true
+                }
+              },
+              {
+                "insert": ")"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "Right "
+              },
+              {
+                "insert": "Option",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " in Dictate"
+              }
+            ],
+            "Finish Dictate",
+            "Resume Dictate"
+          ],
+          [
+            [
+              {
+                "insert": "⌥⇧S",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " in Dictate"
+              }
+            ],
+            "Start or continue Annotate",
+            "Start or continue Annotate"
+          ],
+          [
+            [
+              {
+                "insert": "⌥⇧S",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " in Annotate"
+              }
+            ],
+            "Finish Annotate",
+            "Resume Annotate"
+          ],
+          [
+            [
+              {
+                "insert": "Right "
+              },
+              {
+                "insert": "Option",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " alone in Annotate"
+              }
+            ],
+            "Continue in Dictate",
+            "Return to paused Dictate"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "timing": {
+      "id": "timing",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Press and release "
+        },
+        {
+          "insert": "⌥⇧S",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to start "
+        },
+        {
+          "insert": "Annotate",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " on the whole display. Recording controls appear immediately. Click or "
+        },
+        {
+          "insert": "Shift",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "-click on another display to move the recording there. Moving the pointer alone does not switch displays."
+        }
+      ],
+      "children": []
+    },
+    "switch": {
+      "id": "switch",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Tap the "
+        },
+        {
+          "insert": "Dictate",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "00-start-here/10-dictate"
+            }
+          }
+        },
+        {
+          "insert": " key by itself to stop screen capture and keep earlier marks for your return. In hold mode, release the key alone to return paused. A key combination does not switch you to Dictate. See "
+        },
+        {
+          "insert": "Dictate mode",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture/30-dictate-mode"
+            }
+          }
+        },
+        {
+          "insert": " for key order."
+        }
+      ],
+      "children": []
+    },
+    "bar-guard": {
+      "id": "bar-guard",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "If a Key Does Nothing"
+        }
+      ],
+      "children": []
+    },
+    "repeat-key": {
+      "id": "repeat-key",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Annotate ignores a finish shortcut within 0.4 seconds of starting or resuming by shortcut. Parley treats two "
+        },
+        {
+          "insert": "Esc",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " signals less than 40 milliseconds apart as one press. To keep a paused take, select the blue checkmark."
+        }
+      ],
+      "children": []
+    },
+    "delivery-switch": {
+      "id": "delivery-switch",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "If the Dictate key does nothing during a new annotation, check for an earlier dictation. When the words appear in the field or on the clipboard, press and release the key again."
+        }
+      ],
+      "children": []
+    },
+    "outcomes": {
+      "id": "outcomes",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "What Each Mode Keeps"
+        }
+      ],
+      "children": []
+    },
+    "speech-result": {
+      "id": "speech-result",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Check the active field first. "
+        },
+        {
+          "insert": "Finish",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " in Dictate drops the unfinished screen recording and inserts one transcript of all unpaused speech. That includes words from a canceled addition. Review the text before sending it."
+        }
+      ],
+      "children": []
+    },
+    "screen-result": {
+      "id": "screen-result",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Finish",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " in Annotate saves one recording and copies its summary. Only narration from the screen intervals you keep goes into the recording and transcript. Other speech can stay on your Mac as a WAV file. See "
+        },
+        {
+          "insert": "Where data goes",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "00-start-here/40-where-data-goes"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "demo-link": {
+      "id": "demo-link",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Try the pause controls in "
+        },
+        {
+          "insert": "Capture and recording",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture/00-overview"
+            }
+          }
+        },
+        {
+          "insert": " without recording anything."
+        }
+      ],
+      "children": []
+    }
+  }
+}

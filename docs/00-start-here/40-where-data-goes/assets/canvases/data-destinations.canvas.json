@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 1,
+  "id": "data-destinations",
+  "title": "Where Parley Sends Data",
+  "family": "system-map",
+  "mode": "diagram",
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "size": {
+    "width": 900,
+    "height": 425
+  },
+  "objects": [
+    {
+      "id": "local",
+      "type": "rectangle",
+      "text": "Parley on Mac",
+      "color": "blue",
+      "parentId": null,
+      "geometry": {
+        "x": 20,
+        "y": 174,
+        "width": 223,
+        "height": 74
+      }
+    },
+    {
+      "id": "saved",
+      "type": "rectangle",
+      "text": "Local files",
+      "color": "gray",
+      "parentId": null,
+      "geometry": {
+        "x": 328,
+        "y": 20,
+        "width": 223,
+        "height": 74
+      }
+    },
+    {
+      "id": "sync",
+      "type": "rectangle",
+      "text": "Hub if set up",
+      "color": "green",
+      "parentId": null,
+      "geometry": {
+        "x": 652,
+        "y": 20,
+        "width": 223,
+        "height": 74
+      }
+    },
+    {
+      "id": "press",
+      "type": "rectangle",
+      "text": "Capture shortcut",
+      "color": "gray",
+      "parentId": null,
+      "geometry": {
+        "x": 328,
+        "y": 174,
+        "width": 223,
+        "height": 74
+      }
+    },
+    {
+      "id": "intake",
+      "type": "rectangle",
+      "text": "Knowledge Intake",
+      "color": "green",
+      "parentId": null,
+      "geometry": {
+        "x": 652,
+        "y": 174,
+        "width": 223,
+        "height": 74
+      }
+    },
+    {
+      "id": "paste",
+      "type": "rectangle",
+      "text": "You paste and send",
+      "color": "gray",
+      "parentId": null,
+      "geometry": {
+        "x": 328,
+        "y": 328,
+        "width": 223,
+        "height": 74
+      }
+    },
+    {
+      "id": "chat",
+      "type": "rectangle",
+      "text": "Agent chat",
+      "color": "green",
+      "parentId": null,
+      "geometry": {
+        "x": 652,
+        "y": 328,
+        "width": 223,
+        "height": 74
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "edge0",
+      "from": {
+        "objectId": "local",
+        "anchor": "top"
+      },
+      "to": {
+        "objectId": "saved",
+        "anchor": "left"
+      },
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "edge1",
+      "from": {
+        "objectId": "saved",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "sync",
+        "anchor": "left"
+      },
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "edge2",
+      "from": {
+        "objectId": "local",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "press",
+        "anchor": "left"
+      },
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "edge3",
+      "from": {
+        "objectId": "press",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "intake",
+        "anchor": "left"
+      },
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "edge4",
+      "from": {
+        "objectId": "local",
+        "anchor": "bottom"
+      },
+      "to": {
+        "objectId": "paste",
+        "anchor": "left"
+      },
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "edge5",
+      "from": {
+        "objectId": "paste",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "chat",
+        "anchor": "left"
+      },
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    }
+  ],
+  "annotations": []
+}

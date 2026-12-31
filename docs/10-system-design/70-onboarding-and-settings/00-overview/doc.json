@@ -1,0 +1,488 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-260f435a9ddf6d3bf4a2b3542db467ff",
+  "title": "Settings",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "intro",
+        "panes-table",
+        "permission",
+        "progress-warn",
+        "grants",
+        "relaunch",
+        "verify",
+        "optional",
+        "keys",
+        "record",
+        "cancel-current",
+        "img-short",
+        "tap",
+        "defaults",
+        "privacy",
+        "img-rec",
+        "storage",
+        "dev",
+        "panel-warn"
+      ]
+    },
+    "intro": {
+      "id": "intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Open "
+        },
+        {
+          "insert": "Settings…",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " from the Parley menu. If recording does not start, check "
+        },
+        {
+          "insert": "Permissions",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " before you change a shortcut."
+        }
+      ],
+      "children": []
+    },
+    "panes-table": {
+      "id": "panes-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Pane",
+          "Rows"
+        ],
+        "rows": [
+          [
+            "General",
+            "Open at sign-in, lower other audio, set the bar position"
+          ],
+          [
+            "Recording",
+            "Microphone, Input level, Show live audio, Show live words, Transcription, Save app state, Video export"
+          ],
+          [
+            "Shortcuts",
+            "Dictate keys and press mode, Annotate (Record, Draw, Undo stroke, Cancel recording), Capture (chord, dictate after capture, server URL)"
+          ],
+          [
+            "Storage",
+            "Keep recordings, Location, Size, Show in Finder"
+          ],
+          [
+            "Permissions",
+            "Screen Recording, Microphone, Accessibility, Camera and Speech Recognition"
+          ],
+          [
+            "Agents",
+            "Command-line tool, Agent skill"
+          ],
+          [
+            "About",
+            "App name, version, Source and Docs links, Welcome tour"
+          ]
+        ],
+        "title": "Settings panes"
+      },
+      "children": []
+    },
+    "permission": {
+      "id": "permission",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Get Ready to Record"
+        }
+      ],
+      "children": []
+    },
+    "progress-warn": {
+      "id": "progress-warn",
+      "type": "callout",
+      "props": {
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "Never run "
+        },
+        {
+          "insert": "tccutil reset",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " against the live app, "
+        },
+        {
+          "insert": "ai.codecaine.parley",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Ford uses its grants every day."
+        }
+      ],
+      "children": []
+    },
+    "grants": {
+      "id": "grants",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Give your copy of Parley access to Screen Recording, Microphone and Accessibility."
+        }
+      ],
+      "children": []
+    },
+    "relaunch": {
+      "id": "relaunch",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "If macOS requests a relaunch, let Parley reopen. Check the three rows in "
+        },
+        {
+          "insert": "Permissions",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " again."
+        }
+      ],
+      "children": []
+    },
+    "verify": {
+      "id": "verify",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Open "
+        },
+        {
+          "insert": "Recording",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " and speak. If the input level stays flat, select the microphone you want and check its permission."
+        }
+      ],
+      "children": []
+    },
+    "optional": {
+      "id": "optional",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Camera access is for the cabled iPhone mirror. Older macOS versions can request Speech Recognition. Leave Input Monitoring off for Parley."
+        }
+      ],
+      "children": []
+    },
+    "keys": {
+      "id": "keys",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Change a Shortcut"
+        }
+      ],
+      "children": []
+    },
+    "record": {
+      "id": "record",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Select "
+        },
+        {
+          "insert": "Shortcuts",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", then select the shortcut to change. If Parley reports a conflict, select a different key combination. Check the new label before you leave."
+        }
+      ],
+      "children": []
+    },
+    "cancel-current": {
+      "id": "cancel-current",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The "
+        },
+        {
+          "insert": "Cancel recording",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " instructions in the caption below are outdated. Press "
+        },
+        {
+          "insert": "Esc",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to pause and select "
+        },
+        {
+          "insert": "Resume",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " to continue. A second "
+        },
+        {
+          "insert": "Esc",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " while paused cancels the recording. For an added annotation, this restores paused Dictate with your speech."
+        }
+      ],
+      "children": []
+    },
+    "img-short": {
+      "id": "img-short",
+      "type": "image",
+      "props": {
+        "alt": "Settings window on the Shortcuts pane. Start and finish lists Record (⌥⇧S) and the removed Paste last capture row (⌥⇧V). While recording lists Draw (⇧ Shift), Undo stroke (⌘Z) and Cancel recording (Esc).",
+        "caption": "Settings › Shortcuts, the approved design mockup. The app has no Paste last capture row now, and its Cancel recording caption reads \"Press once to pause or resume. Press twice to cancel.\"",
+        "src": "./assets/images/settings-shortcuts.jpg"
+      },
+      "children": []
+    },
+    "tap": {
+      "id": "tap",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "For the tap and hold rules, see "
+        },
+        {
+          "insert": "Dictate mode",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture/30-dictate-mode"
+            }
+          }
+        },
+        {
+          "insert": ". For the option to dictate after you capture a window, see "
+        },
+        {
+          "insert": "Capture mode",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture/20-capture-mode"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "defaults": {
+      "id": "defaults",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Check What Parley Saves"
+        }
+      ],
+      "children": []
+    },
+    "privacy": {
+      "id": "privacy",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Save app state",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " starts off. Review "
+        },
+        {
+          "insert": "App state and privacy",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/40-app-state-and-privacy"
+            }
+          }
+        },
+        {
+          "insert": " before you enable it. "
+        },
+        {
+          "insert": "Show live audio",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " controls the waveform. "
+        },
+        {
+          "insert": "Show live words",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " controls the preview."
+        }
+      ],
+      "children": []
+    },
+    "img-rec": {
+      "id": "img-rec",
+      "type": "image",
+      "props": {
+        "alt": "Recording settings show the input level, speech options, Save app state and Video export.",
+        "caption": "Settings › Recording, the approved design mockup. Save app state is shown on, but it is off by default.",
+        "src": "./assets/images/settings-recording.jpg"
+      },
+      "children": []
+    },
+    "storage": {
+      "id": "storage",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "Storage",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " to check local files. See "
+        },
+        {
+          "insert": "Export and storage",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/80-export-and-retention"
+            }
+          }
+        },
+        {
+          "insert": " before changing how long Parley keeps them."
+        }
+      ],
+      "children": []
+    },
+    "dev": {
+      "id": "dev",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Test the Permission Panel"
+        }
+      ],
+      "children": []
+    },
+    "panel-warn": {
+      "id": "panel-warn",
+      "type": "callout",
+      "props": {
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "Preview the panel with "
+        },
+        {
+          "insert": "parley-helper permission-panel --permission screen-recording --preview",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Never run "
+        },
+        {
+          "insert": "tccutil reset",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on real grants to test it."
+        }
+      ],
+      "children": []
+    }
+  }
+}

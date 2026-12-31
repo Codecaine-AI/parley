@@ -1,0 +1,606 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-7291be39ca779ec039d20c9e6d421e66",
+  "title": "Start here",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "the-moment",
+        "give-feedback",
+        "start",
+        "feedback-demo",
+        "prepare",
+        "access",
+        "finish-dictate-first",
+        "record",
+        "select",
+        "mic-ready",
+        "point",
+        "pause",
+        "finish",
+        "paste",
+        "paste-step",
+        "recovery",
+        "send",
+        "view",
+        "inspect",
+        "feedback-contact-sheet",
+        "read-moment",
+        "handoff",
+        "marked-frame",
+        "choose",
+        "mode-choices",
+        "next-steps",
+        "sync"
+      ]
+    },
+    "the-moment": {
+      "id": "the-moment",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Parley lets you show a coding agent what you mean. Circle the part that moved and say what you expected. Parley lines up your words, marks and clicks with the screen recording."
+        }
+      ],
+      "children": []
+    },
+    "give-feedback": {
+      "id": "give-feedback",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Give Feedback"
+        }
+      ],
+      "children": []
+    },
+    "start": {
+      "id": "start",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "Annotate",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " to show an agent a problem on your Mac. In the demo, you click "
+        },
+        {
+          "insert": "Show details",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " and circle the header that moves."
+        }
+      ],
+      "children": []
+    },
+    "feedback-demo": {
+      "id": "feedback-demo",
+      "type": "video",
+      "props": {
+        "caption": "45 seconds, silent. This animation uses a sample app, scripted speech and a shorter version of the pasted summary.",
+        "src": "./assets/videos/parley-walkthrough.mp4",
+        "title": "From the bottom bar to the marked frame"
+      },
+      "children": []
+    },
+    "prepare": {
+      "id": "prepare",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Before You Record"
+        }
+      ],
+      "children": []
+    },
+    "access": {
+      "id": "access",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "In macOS Privacy & Security, give Parley access to the screen, microphone and Accessibility controls. Hide private content across every display you might click or mark. If you enabled Hub sync, Parley can upload the recording before you paste anything."
+        },
+        {
+          "insert": " Before you speak, check "
+        },
+        {
+          "insert": "Where data goes",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "00-start-here/40-where-data-goes"
+            }
+          }
+        },
+        {
+          "insert": ". Transcription can send audio to Deepgram even with Hub sync off."
+        }
+      ],
+      "children": []
+    },
+    "finish-dictate-first": {
+      "id": "finish-dictate-first",
+      "type": "callout",
+      "props": {
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "Some older builds discard unfinished dictation when you switch. If you use one of those builds or are unsure, finish Dictate first. For one take with both speech and screen, see "
+        },
+        {
+          "insert": "Bottom bar",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "00-start-here/30-bottom-bar"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "record": {
+      "id": "record",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Record and Mark the Problem"
+        }
+      ],
+      "children": []
+    },
+    "select": {
+      "id": "select",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Move the pointer to the display you want to record. Press and release "
+        },
+        {
+          "insert": "⌥⇧S",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to record the whole display. Look for the brush and timer on the bottom bar."
+        }
+      ],
+      "children": []
+    },
+    "mic-ready": {
+      "id": "mic-ready",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "The brush means "
+        },
+        {
+          "insert": "Annotate",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ". If the bar shows "
+        },
+        {
+          "insert": "Mic…",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", wait for the recording timer before you speak."
+        }
+      ],
+      "children": []
+    },
+    "point": {
+      "id": "point",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Repeat the action that caused the problem. Hold "
+        },
+        {
+          "insert": "Shift",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and move the pointer to circle the area. Say what you expected to see."
+        }
+      ],
+      "children": []
+    },
+    "pause": {
+      "id": "pause",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Select "
+        },
+        {
+          "insert": "Pause",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " to stop the timer. The amber "
+        },
+        {
+          "insert": "Resume",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " button continues the recording without the pause. For this screen-only take, "
+        },
+        {
+          "insert": "Esc",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " while paused discards the recording."
+        }
+      ],
+      "children": []
+    },
+    "finish": {
+      "id": "finish",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "The × discards the recording. Select "
+        },
+        {
+          "insert": "Finish",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " (the blue checkmark) to keep it. Wait for "
+        },
+        {
+          "insert": "Copied",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " before you paste."
+        }
+      ],
+      "children": []
+    },
+    "paste": {
+      "id": "paste",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Check the Summary and Send It"
+        }
+      ],
+      "children": []
+    },
+    "paste-step": {
+      "id": "paste-step",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Press "
+        },
+        {
+          "insert": "⌘V",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in the agent’s chat. Look for the recording ID, the file paths and your words beside each action."
+        }
+      ],
+      "children": []
+    },
+    "recovery": {
+      "id": "recovery",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "If the summary is missing, open "
+        },
+        {
+          "insert": "History",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " from the Parley menu. Select the recording, click "
+        },
+        {
+          "insert": "Copy",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " and paste again."
+        }
+      ],
+      "children": []
+    },
+    "send": {
+      "id": "send",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Review the pasted text and file paths. If the agent cannot open files on this Mac, attach the image from "
+        },
+        {
+          "insert": "Copy image",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ". Send the message when you are ready."
+        }
+      ],
+      "children": []
+    },
+    "view": {
+      "id": "view",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "How the Agent Finds Your Mark"
+        }
+      ],
+      "children": []
+    },
+    "inspect": {
+      "id": "inspect",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The Parley skill tells the agent to open the "
+        },
+        {
+          "insert": "contact sheet",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " first. It shows key frames in time order. Each white number matches a moment in the summary."
+        }
+      ],
+      "children": []
+    },
+    "feedback-contact-sheet": {
+      "id": "feedback-contact-sheet",
+      "type": "image",
+      "props": {
+        "alt": "Frame 1 shows the click that opened the details. Frame 2 shows the red circle around Team update.",
+        "caption": "Frame 1 shows the click at 0:02. Frame 2 shows the circled header at 0:04.",
+        "src": "./assets/images/team-update-frames.png"
+      },
+      "children": []
+    },
+    "read-moment": {
+      "id": "read-moment",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The agent opens frame 2 and reads “It should stay still.” With the recording ID and access to the video, the agent can check what moved after the click."
+        }
+      ],
+      "children": []
+    },
+    "handoff": {
+      "id": "handoff",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "See how the agent checks the click and the circle in "
+        },
+        {
+          "insert": "Agent tools",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "20-agent-tools"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "marked-frame": {
+      "id": "marked-frame",
+      "type": "image",
+      "props": {
+        "alt": "The speaker clicks Show details and circles the Team update header. The header moved down instead of staying still.",
+        "caption": "The click at 0:02 and the circle at 0:03 tell the agent where to look.",
+        "src": "./assets/images/team-update-final.png"
+      },
+      "children": []
+    },
+    "choose": {
+      "id": "choose",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Three Ways to Share"
+        }
+      ],
+      "children": []
+    },
+    "mode-choices": {
+      "id": "mode-choices",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Your task",
+          "Mode",
+          "Result"
+        ],
+        "rows": [
+          [
+            "Show a sequence of actions",
+            "Annotate",
+            "You paste the summary into chat and decide when to send it."
+          ],
+          [
+            "Speak into a text field",
+            "Dictate",
+            "Parley inserts the words in the active field."
+          ],
+          [
+            "Share one window",
+            "Capture",
+            "Parley sends window details to Knowledge Intake and opens the new thread."
+          ]
+        ]
+      },
+      "children": []
+    },
+    "next-steps": {
+      "id": "next-steps",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Try "
+        },
+        {
+          "insert": "Dictate",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "00-start-here/10-dictate"
+            }
+          }
+        },
+        {
+          "insert": " to write a message or "
+        },
+        {
+          "insert": "Capture",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "00-start-here/20-capture"
+            }
+          }
+        },
+        {
+          "insert": " to start a thread from a window."
+        }
+      ],
+      "children": []
+    },
+    "sync": {
+      "id": "sync",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "If you enable Hub sync, Parley can upload recordings, dictation text and window captures before you send a message."
+        },
+        {
+          "insert": " See "
+        },
+        {
+          "insert": "Where data goes",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "00-start-here/40-where-data-goes"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    }
+  }
+}
