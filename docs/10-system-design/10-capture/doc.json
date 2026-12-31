@@ -2456,7 +2456,7 @@
           }
         },
         {
-          "insert": " waits 8 ms between polls. Checking the keyboard listener there every 500 ms once stopped pen sampling for over half a second. The pen missed points along the curve."
+          "insert": " waits 8 ms between polls. Previously, this thread also checked the key tap every 500 ms. Waiting for macOS sometimes stopped sampling for over half a second and left gaps in curves."
         }
       ],
       "children": []
@@ -2493,20 +2493,20 @@
       "props": {
         "columns": [
           "Work",
-          "When to do it"
+          "Rule"
         ],
         "rows": [
           [
-            "Check the keyboard listener (key tap)",
+            "Check the key tap",
             "Run `check_key_tap` on its own thread every 500 ms. Leave a working tap alone."
           ],
           [
             "Move the recording to another display",
-            "In Screen mode, follow an accepted press. Move the overlay and bar on the resulting frame request. Keep this check off the 8 ms UI timer."
+            "In Screen mode, switch on the click. Move the overlay and bar on the resulting frame request. Keep the display check off the separate UI timer."
           ],
           [
             "Read window positions",
-            "During a stroke, check every 2 s instead of every 500 ms for pointer movement. Stroke starts, clicks, app switches and display changes still trigger checks."
+            "The window log checks every 500 ms during movement and every 2 s while drawing. Stroke starts, clicks, app switches and display changes still trigger checks."
           ]
         ],
         "title": "Work during live drawing"
@@ -2519,7 +2519,7 @@
       "props": {},
       "text": [
         {
-          "insert": "In Parley Dev, hold ⇧ and draw a continuous loop during a screen recording. Watch the pointer and ink together. The recording excludes the overlay, so a smooth movie cannot confirm that the ink kept up."
+          "insert": "If ink trails the pointer, record a screen in Parley Dev. Hold the draw modifier and draw a loop. The ink should follow the pointer without pausing or jumping ahead. The saved movie excludes the overlay, so check this live."
         }
       ],
       "children": []
@@ -2530,7 +2530,16 @@
       "props": {},
       "text": [
         {
-          "insert": "The Parley Dev log reports "
+          "insert": "Check "
+        },
+        {
+          "insert": "~/Library/Logs/Parley Dev/parley.log",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". "
         },
         {
           "insert": "ink: no pointer",
@@ -2539,7 +2548,7 @@
           }
         },
         {
-          "insert": " for poll gaps of 60 ms or more. "
+          "insert": " means pen sampling paused for at least 60 ms. "
         },
         {
           "insert": "UI stalled",
@@ -2548,7 +2557,7 @@
           }
         },
         {
-          "insert": " marks gaps of at least 250 ms between UI updates. If the line appears late despite regular polls, measure when the overlay frames reach the display."
+          "insert": " means at least 250 ms elapsed between UI updates, which can happen while the pen keeps sampling. If the ink lags despite regular polls, measure when the overlay frames reach the display."
         }
       ],
       "children": []
@@ -2660,8 +2669,8 @@
             "The target bounds and the display list saved at recording start"
           ],
           [
-            "The press lands on what is recorded",
-            "The window list, read last (`press_misses_target`)"
+            "The press is outside Parley windows and macOS prompts. In Window or iPhone mode, it must reach the selected window or mirror.",
+            "The fresh window list at the click location (`press_misses_target`)"
           ]
         ],
         "title": "Conditions for a kept press"
@@ -5322,7 +5331,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Screen mode records one display at a time. The first accepted press on another display switches the recording and counts there, including a pin or box. "
+          "insert": "Screen mode records one display at a time. A plain click on another display switches the recording and counts there, as does a pin or box. Clicks during a pause or on Parley controls or macOS prompts do not switch displays. "
         },
         {
           "insert": "TargetFrame.scale",
@@ -5347,7 +5356,7 @@
         "rows": [
           [
             "Screen",
-            "Starts on the display under the pointer and follows clicks to other displays"
+            "Starts on the display under the pointer. A click can switch the recording to another display."
           ],
           [
             "Window",
