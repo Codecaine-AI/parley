@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "doc-5774c02b2d1d80a8c0de693fafd484a2",
-  "title": "Routing and Delivery",
+  "title": "Delivery",
   "root": "root",
   "blocks": {
     "root": {
@@ -10,66 +10,43 @@
       "props": {},
       "children": [
         "rd-intro",
-        "rd-h-glossary",
-        "rd-glossary-lead",
         "rd-glossary",
-        "rd-h-path",
-        "rd-path-lead",
-        "rd-path",
-        "rd-path-after",
-        "rd-path-off",
-        "rd-h-tab",
-        "rd-tab-lead",
-        "rd-tab-1",
-        "rd-tab-2",
-        "rd-tab-3",
-        "rd-tab-4",
-        "rd-h-ladder",
-        "rd-ladder-lead",
-        "rd-ladder-1",
-        "rd-ladder-2",
-        "rd-ladder-3",
-        "rd-ladder-rules",
-        "rd-ladder-r1",
-        "rd-ladder-r2",
-        "rd-ladder-r3",
-        "rd-ladder-r4",
-        "rd-h-sdk",
-        "rd-sdk-lead",
-        "rd-sdk-code",
-        "rd-sdk-1",
-        "rd-sdk-2",
-        "rd-sdk-3",
-        "rd-sdk-4",
-        "rd-sdk-5",
-        "rd-sdk-vite",
-        "rd-sdk-vite-code",
-        "rd-sdk-context",
-        "rd-h-recorded",
-        "rd-recorded-lead",
-        "rd-recorded-1",
-        "rd-recorded-2",
-        "rd-recorded-mid",
-        "rd-dest-shape",
-        "rd-recorded-r1",
-        "rd-recorded-r2",
-        "rd-recorded-r3",
-        "rd-recorded-r4",
-        "rd-h-deliver",
-        "rd-deliver-lead",
-        "rd-deliver-1",
-        "rd-deliver-2",
-        "rd-deliver-3",
-        "rd-deliver-4",
-        "rd-deliver-5",
+        "rd-independent",
         "rd-h-paste",
-        "rd-paste-lead",
-        "rd-paste-1",
-        "rd-paste-2",
-        "rd-paste-3",
-        "rd-h-inspect",
-        "rd-inspect-lead",
-        "rd-inspect"
+        "rd-path",
+        "rd-text",
+        "rd-png",
+        "rd-confirm",
+        "rd-inbox",
+        "rd-h-recorded",
+        "rd-risk",
+        "rd-check",
+        "rd-host",
+        "rd-post",
+        "rd-resume",
+        "rd-fallback",
+        "rd-queue",
+        "rd-h-deliver",
+        "rd-pending",
+        "rd-failed",
+        "rd-h-tab",
+        "rd-lookup",
+        "rd-inspect",
+        "rd-browser",
+        "rd-result",
+        "rd-dest-shape",
+        "rd-match",
+        "rd-project",
+        "rd-h-sdk",
+        "rd-tag",
+        "rd-sdk-code",
+        "rd-vite",
+        "rd-sdk-vite-code",
+        "rd-expire",
+        "rd-token",
+        "rd-h-ladder",
+        "rd-timeout",
+        "rd-service"
       ]
     },
     "rd-intro": {
@@ -78,16 +55,77 @@
       "props": {},
       "text": [
         {
-          "insert": "Parley copies the summary of each local Annotate recording to the clipboard. Recording a dev site never triggers an OpenCode post. To post a bundle, use "
+          "insert": "You circle a moving header and see "
         },
         {
-          "insert": "parley send",
+          "insert": "Copied",
           "attributes": {
-            "code": true
+            "bold": true
           }
         },
         {
-          "insert": ". See "
+          "insert": ". You decide when to send the draft. Recording a development site never posts to OpenCode."
+        }
+      ],
+      "children": []
+    },
+    "rd-glossary": {
+      "id": "rd-glossary",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "How you share",
+          "What goes where",
+          "What confirms it"
+        ],
+        "rows": [
+          [
+            "Paste after Annotate",
+            "Summary text and paths in your draft",
+            "You see the draft before sending"
+          ],
+          [
+            [
+              {
+                "insert": "parley send",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Summary and contact sheet in an OpenCode session",
+            "The command prints the session ID"
+          ],
+          [
+            "Paired ParleyKit app",
+            "Movie and timeline to the receiver, then a possible OpenCode post",
+            "The phone shows the delivery state"
+          ],
+          [
+            "Optional Hub sync",
+            "Eligible records to separate storage",
+            "The Hub returns a record ID"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "rd-independent": {
+      "id": "rd-independent",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Optional Hub sync",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "30-implementation/30-hub-and-work-trail"
+            }
+          }
+        },
+        {
+          "insert": " can run before you paste. See "
         },
         {
           "insert": "iPhone and ParleyKit",
@@ -99,133 +137,20 @@
           }
         },
         {
-          "insert": " for uploads from paired apps."
+          "insert": " for automatic posts. A cabled mirror uses the Mac clipboard."
         }
       ],
       "children": []
     },
-    "rd-h-glossary": {
-      "id": "rd-h-glossary",
+    "rd-h-paste": {
+      "id": "rd-h-paste",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "Delivery Terms"
-        }
-      ],
-      "children": []
-    },
-    "rd-glossary-lead": {
-      "id": "rd-glossary-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "A capture can record an app on screen and name a different session for delivery."
-        }
-      ],
-      "children": []
-    },
-    "rd-glossary": {
-      "id": "rd-glossary",
-      "type": "structured-table",
-      "props": {
-        "columns": [
-          "Term",
-          "Meaning"
-        ],
-        "rows": [
-          [
-            "Capture",
-            [
-              {
-                "insert": "One recording, built into a "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": ".parley"
-              },
-              {
-                "insert": " bundle."
-              }
-            ]
-          ],
-          [
-            "Destination",
-            "The OpenCode session that receives a bundle on this Mac or the agent host."
-          ],
-          [
-            "Recorded destination",
-            [
-              {
-                "insert": "The top-level "
-              },
-              {
-                "insert": "session",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " in a ParleyKit timeline or "
-              },
-              {
-                "insert": "destination.session",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " in an older Mac manifest."
-              }
-            ]
-          ],
-          [
-            "Route lookup",
-            "A manual check for an OpenCode session that matches a URL. It sends nothing."
-          ]
-        ],
-        "title": "Delivery terms"
-      },
-      "children": []
-    },
-    "rd-h-path": {
-      "id": "rd-h-path",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Where a Capture Goes"
-        }
-      ],
-      "children": []
-    },
-    "rd-path-lead": {
-      "id": "rd-path-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The Mac app handles Area, Window, Screen, and cabled iPhone recordings in "
-        },
-        {
-          "insert": "src/ui.rs",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "src/ui.rs"
-            }
-          }
-        },
-        {
-          "insert": ". ParleyKit uploads use a separate delivery path."
+          "insert": "Check the Draft"
         }
       ],
       "children": []
@@ -236,32 +161,24 @@
       "props": {
         "steps": [
           {
-            "text": "Complete a Local Recording",
+            "text": "From Finish to the Agent",
             "steps": [
               {
-                "text": "Build the Bundle",
+                "text": "Parley Builds the Recording Bundle",
                 "steps": [
                   {
-                    "text": "Write the keyframes, contact sheet, manifest, and summary"
+                    "text": "Save keyframes, contact sheet, manifest and summary"
                   },
                   {
                     "text": "Copy the summary to the clipboard"
-                  },
-                  {
-                    "text": "Show Copied on the completed capsule"
                   }
                 ]
               },
               {
-                "text": "Share the Capture",
-                "steps": [
-                  {
-                    "text": "For a chat or terminal, paste the summary with `⌘V`"
-                  },
-                  {
-                    "text": "For a direct OpenCode post, run `parley send <bundle> --session <id>`"
-                  }
-                ]
+                "text": "You paste and check the draft"
+              },
+              {
+                "text": "You send it from the chat"
               }
             ]
           }
@@ -269,29 +186,56 @@
       },
       "children": []
     },
-    "rd-path-after": {
-      "id": "rd-path-after",
+    "rd-text": {
+      "id": "rd-text",
       "type": "list-item",
       "props": {
-        "ordered": false
+        "ordered": true
       },
       "text": [
         {
-          "insert": "A "
+          "insert": "After "
         },
         {
-          "insert": "parley route",
+          "insert": "Finish",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", press "
+        },
+        {
+          "insert": "⌘V",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " lookup never changes the bundle or selects a session for "
+          "insert": " in chat. Check the recording ID and "
         },
         {
-          "insert": "parley send",
+          "insert": "contact-sheet.png",
           "attributes": {
             "code": true
+          }
+        },
+        {
+          "insert": " path. For missing text, select "
+        },
+        {
+          "insert": "History",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", the recording and "
+        },
+        {
+          "insert": "Copy",
+          "attributes": {
+            "bold": true
           }
         },
         {
@@ -300,15 +244,426 @@
       ],
       "children": []
     },
-    "rd-path-off": {
-      "id": "rd-path-off",
+    "rd-png": {
+      "id": "rd-png",
       "type": "list-item",
       "props": {
-        "ordered": false
+        "ordered": true
       },
       "text": [
         {
-          "insert": "If you configured the Hub, it still receives completed recordings for the work trail."
+          "insert": "For agents without Mac access, click "
+        },
+        {
+          "insert": "Copy image",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " on the bar or in Review. Paste the PNG beside your text. "
+        },
+        {
+          "insert": "Copy",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " restores the summary."
+        }
+      ],
+      "children": []
+    },
+    "rd-confirm": {
+      "id": "rd-confirm",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Check the words, paths and image before sending. See "
+        },
+        {
+          "insert": "Bundle and paste",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/20-capture-bundle"
+            }
+          }
+        },
+        {
+          "insert": " for file access."
+        }
+      ],
+      "children": []
+    },
+    "rd-inbox": {
+      "id": "rd-inbox",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Manual paste works without Accessibility. "
+        },
+        {
+          "insert": "Copy image",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " leaves a phone capture in the inbox. "
+        },
+        {
+          "insert": "×",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " marks it handled and preserves the clipboard."
+        }
+      ],
+      "children": []
+    },
+    "rd-h-recorded": {
+      "id": "rd-h-recorded",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Send Directly to OpenCode"
+        }
+      ],
+      "children": []
+    },
+    "rd-risk": {
+      "id": "rd-risk",
+      "type": "callout",
+      "props": {
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "Check the recipient and look for an existing post first. If ownership is unclear, stop for confirmation. Keep private-project endpoints and recipients unchanged."
+        }
+      ],
+      "children": []
+    },
+    "rd-check": {
+      "id": "rd-check",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Select the exact "
+        },
+        {
+          "insert": ".parley",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " folder. Check the top-level "
+        },
+        {
+          "insert": "session",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "timeline.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", then "
+        },
+        {
+          "insert": "destination.session",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in older "
+        },
+        {
+          "insert": "parley.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " files. The field "
+        },
+        {
+          "insert": "context.session",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " describes only the screen."
+        }
+      ],
+      "children": []
+    },
+    "rd-host": {
+      "id": "rd-host",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Check the OpenCode V2 session and host. With "
+        },
+        {
+          "insert": "agentHost",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", Parley copies files to the same remote path. Large media follows."
+        }
+      ],
+      "children": []
+    },
+    "rd-post": {
+      "id": "rd-post",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Replace both placeholders and run "
+        },
+        {
+          "insert": "parley send <bundle> --session <id>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Check the printed ID and session image. A conflicting recorded ID blocks delivery."
+        }
+      ],
+      "children": []
+    },
+    "rd-resume": {
+      "id": "rd-resume",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Manual posts have no retry queue. Follow "
+        },
+        {
+          "insert": "Safety and recovery",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/30-safety-and-recovery"
+            }
+          }
+        },
+        {
+          "insert": " before retrying. Use "
+        },
+        {
+          "insert": "--reroute",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " only for a confirmed change."
+        }
+      ],
+      "children": []
+    },
+    "rd-fallback": {
+      "id": "rd-fallback",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The bundle defaults to "
+        },
+        {
+          "insert": "latest",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Without "
+        },
+        {
+          "insert": "--session",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", Parley tries the recorded destination, app title, open root at "
+        },
+        {
+          "insert": "$OPENCODE_SESSION_ID",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", then newest open root."
+        }
+      ],
+      "children": []
+    },
+    "rd-queue": {
+      "id": "rd-queue",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "In "
+        },
+        {
+          "insert": "src/handoff.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "send_bundle_to_session",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " queues the summary, "
+        },
+        {
+          "insert": "parley zoom",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " hint and image at "
+        },
+        {
+          "insert": "/api/session/{id}/prompt",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Acceptance does not prove the agent read it."
+        }
+      ],
+      "children": []
+    },
+    "rd-h-deliver": {
+      "id": "rd-h-deliver",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Recover a Paired Upload"
+        }
+      ],
+      "children": []
+    },
+    "rd-pending": {
+      "id": "rd-pending",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "For a queued phone post, keep the bundle. With routing enabled, the upload server checks "
+        },
+        {
+          "insert": ".deliver.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " every 15 seconds. Delays double to 30 minutes."
+        }
+      ],
+      "children": []
+    },
+    "rd-failed": {
+      "id": "rd-failed",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "After a day of failures, "
+        },
+        {
+          "insert": "retry_due",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "src/delivery.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " leaves "
+        },
+        {
+          "insert": ".deliver-failed.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". It retires old markers missing both the upload key and timeline. "
+        },
+        {
+          "insert": "Export and storage",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/80-export-and-retention"
+            }
+          }
+        },
+        {
+          "insert": " covers pending deliveries."
         }
       ],
       "children": []
@@ -321,27 +676,76 @@
       },
       "text": [
         {
-          "insert": "Look Up a Browser Tab"
+          "insert": "Find a Session Without Sending"
         }
       ],
       "children": []
     },
-    "rd-tab-lead": {
-      "id": "rd-tab-lead",
+    "rd-lookup": {
+      "id": "rd-lookup",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Run "
+          "insert": "A lookup never edits a bundle or selects a recipient. Use a public test address. Failure can print the full URL. See "
         },
         {
-          "insert": "parley route",
+          "insert": "Command line",
           "attributes": {
-            "code": true
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/20-command-line"
+            }
           }
         },
         {
-          "insert": " with "
+          "insert": " for installation."
+        }
+      ],
+      "children": []
+    },
+    "rd-inspect": {
+      "id": "rd-inspect",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Lookup",
+          "Input"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "parley route --url http://localhost:5173/",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "A known address"
+          ],
+          [
+            [
+              {
+                "insert": "parley route --browser com.apple.Safari",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "The front tab with Automation access"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "rd-browser": {
+      "id": "rd-browser",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "If Automation fails or times out in six seconds, try "
         },
         {
           "insert": "--url",
@@ -350,67 +754,30 @@
           }
         },
         {
-          "insert": " or "
+          "insert": ". Supported browsers include Safari, Safari Technology Preview, Chrome, Brave, Arc, Edge, Vivaldi and Chromium variants."
+        }
+      ],
+      "children": []
+    },
+    "rd-result": {
+      "id": "rd-result",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Expect JSON or "
         },
         {
-          "insert": "--browser",
+          "insert": "clipboard only",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ". Both forms check for a matching OpenCode session."
-        }
-      ],
-      "children": []
-    },
-    "rd-tab-1": {
-      "id": "rd-tab-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Use "
+          "insert": " with a reason. In "
         },
         {
-          "insert": "--url",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " to check a specific address without reading the browser’s front tab."
-        }
-      ],
-      "children": []
-    },
-    "rd-tab-2": {
-      "id": "rd-tab-2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Chrome, Brave, Arc, Edge, Vivaldi and Chromium work, with their beta, dev, nightly and canary channels. Safari and Safari Technology Preview work too."
-        }
-      ],
-      "children": []
-    },
-    "rd-tab-3": {
-      "id": "rd-tab-3",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "With "
-        },
-        {
-          "insert": "--browser",
+          "insert": "src/routing.rs",
           "attributes": {
             "code": true
           }
@@ -419,253 +786,92 @@
           "insert": ", "
         },
         {
-          "insert": "shared::ax::browser::browser_tab_url",
+          "insert": "route_tab",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " waits up to 6 seconds for "
+          "insert": " checks registrations first. See "
         },
         {
-          "insert": "osascript",
+          "insert": "Destination",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ". If you deny Automation access, the command cannot read the tab."
+          "insert": " in "
+        },
+        {
+          "insert": "src/model.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
     },
-    "rd-tab-4": {
-      "id": "rd-tab-4",
-      "type": "list-item",
+    "rd-dest-shape": {
+      "id": "rd-dest-shape",
+      "type": "state-shape",
       "props": {
-        "ordered": false
+        "example": "{\"session\":\"ses_example01\",\"title\":\"PARLEY\",\"via\":\"localhost\",\"url\":\"http://localhost:5173/\",\"directory\":\"/Users/you/code/parley\"}",
+        "fields": [
+          {
+            "description": "OpenCode ID starting with `ses`.",
+            "name": "session",
+            "type": "String"
+          },
+          {
+            "description": "Session label. An empty label falls back to the ID.",
+            "name": "title",
+            "type": "String"
+          },
+          {
+            "description": "Lookup by `sdk` or `localhost`.",
+            "name": "via",
+            "type": "String"
+          },
+          {
+            "description": "Excludes credentials, query and fragment.",
+            "name": "url",
+            "required": false,
+            "type": "Option<CleanUrl>"
+          },
+          {
+            "description": "Present for project lookups.",
+            "name": "directory",
+            "required": false,
+            "type": "Option<String>"
+          }
+        ],
+        "name": "Destination"
       },
-      "text": [
-        {
-          "insert": "routing::route",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " uses "
-        },
-        {
-          "insert": "privacy::WholeUrl",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " to look up the "
-        },
-        {
-          "insert": "/sdk.js",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " registration in memory."
-        }
-      ],
-      "children": [
-        "rd-tab-4a",
-        "rd-tab-4b"
-      ]
-    },
-    "rd-tab-4a": {
-      "id": "rd-tab-4a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "The "
-        },
-        {
-          "insert": "privacy::CleanUrl",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in a destination or registration omits the query, fragment, and login."
-        }
-      ],
       "children": []
     },
-    "rd-tab-4b": {
-      "id": "rd-tab-4b",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Old files are cleaned when they are read."
-        }
-      ],
-      "children": []
-    },
-    "rd-h-ladder": {
-      "id": "rd-h-ladder",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "How the Lookup Works"
-        }
-      ],
-      "children": []
-    },
-    "rd-ladder-lead": {
-      "id": "rd-ladder-lead",
+    "rd-match": {
+      "id": "rd-match",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "routing::route_tab",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in "
-        },
-        {
-          "insert": " in "
-        },
-        {
-          "insert": " checks the registration before it checks the local server. The "
-        },
-        {
-          "insert": "via",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " field identifies the match."
+          "insert": "The registry prefers the full URL, then the latest tab at that origin. It keeps a keyed fingerprint and strips credentials, query and fragment. Check the ID."
         }
       ],
       "children": []
     },
-    "rd-ladder-1": {
-      "id": "rd-ladder-1",
-      "type": "list-item",
-      "props": {
-        "ordered": true
-      },
+    "rd-project": {
+      "id": "rd-project",
+      "type": "paragraph",
+      "props": {},
       "text": [
         {
-          "insert": "The page registered itself through "
+          "insert": "Otherwise "
         },
-        {
-          "insert": "/sdk.js",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " for the tab's whole URL ("
-        },
-        {
-          "insert": "via: \"sdk\"",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ")."
-        }
-      ],
-      "children": [
-        "rd-ladder-1a",
-        "rd-ladder-1b"
-      ]
-    },
-    "rd-ladder-1a": {
-      "id": "rd-ladder-1a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "data-session",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " names the session directly."
-        }
-      ],
-      "children": []
-    },
-    "rd-ladder-1b": {
-      "id": "rd-ladder-1b",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "For "
-        },
-        {
-          "insert": "data-directory",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", the command looks up the newest open root session in that project."
-        }
-      ],
-      "children": []
-    },
-    "rd-ladder-2": {
-      "id": "rd-ladder-2",
-      "type": "list-item",
-      "props": {
-        "ordered": true
-      },
-      "text": [
-        {
-          "insert": "The tab is on a loopback host ("
-        },
-        {
-          "insert": "via: \"localhost\"",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ")."
-        }
-      ],
-      "children": [
-        "rd-ladder-2a",
-        "rd-ladder-2b"
-      ]
-    },
-    "rd-ladder-2a": {
-      "id": "rd-ladder-2a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
         {
           "insert": "lsof",
           "attributes": {
@@ -673,86 +879,7 @@
           }
         },
         {
-          "insert": " finds the process that listens on the port, then its working directory and that directory's git root."
-        }
-      ],
-      "children": []
-    },
-    "rd-ladder-2b": {
-      "id": "rd-ladder-2b",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "The command looks up the newest open root session in that project."
-        }
-      ],
-      "children": []
-    },
-    "rd-ladder-3": {
-      "id": "rd-ladder-3",
-      "type": "list-item",
-      "props": {
-        "ordered": true
-      },
-      "text": [
-        {
-          "insert": "If no session matches, the command prints the reason."
-        }
-      ],
-      "children": []
-    },
-    "rd-ladder-rules": {
-      "id": "rd-ladder-rules",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Both lookups use the same rules for projects and session reads."
-        }
-      ],
-      "children": []
-    },
-    "rd-ladder-r1": {
-      "id": "rd-ladder-r1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Inside a git repository, a session in any folder of it counts."
-        }
-      ],
-      "children": [
-        "rd-ladder-r1a",
-        "rd-ladder-r1b"
-      ]
-    },
-    "rd-ladder-r1a": {
-      "id": "rd-ladder-r1a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Outside a repository, only a session in that exact folder counts."
-        }
-      ],
-      "children": []
-    },
-    "rd-ladder-r1b": {
-      "id": "rd-ladder-r1b",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "The home folder and "
+          "insert": " finds the local server folder. Parley checks its Git root and newer sessions below it. Outside Git, only exact folders count. Home and "
         },
         {
           "insert": "/",
@@ -761,184 +888,7 @@
           }
         },
         {
-          "insert": " are never a project."
-        }
-      ],
-      "children": []
-    },
-    "rd-ladder-r2": {
-      "id": "rd-ladder-r2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "session_for_directory",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " asks the API for the exact "
-        },
-        {
-          "insert": "directory",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " first. A newest-first "
-        },
-        {
-          "insert": "handoff::find_root_session",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " scan then looks for a newer session in a subfolder, and stops at the exact match's age or after "
-        },
-        {
-          "insert": "ROOT_SEARCH_PAGES",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " (5) pages."
-        }
-      ],
-      "children": []
-    },
-    "rd-ladder-r3": {
-      "id": "rd-ladder-r3",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "A session ID that is already known costs one "
-        },
-        {
-          "insert": "GET /api/session/{id}",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " ("
-        },
-        {
-          "insert": "handoff::get_session",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ") for its title."
-        }
-      ],
-      "children": []
-    },
-    "rd-ladder-r4": {
-      "id": "rd-ladder-r4",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "All session reads for one lookup share "
-        },
-        {
-          "insert": "SESSIONS_BUDGET",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " (3 seconds) from the first request. "
-        },
-        {
-          "insert": "handoff::api_get_within",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " allows 400 ms to connect to the local OpenCode V2 server."
-        }
-      ],
-      "children": [
-        "rd-ladder-r4a"
-      ]
-    },
-    "rd-ladder-r4a": {
-      "id": "rd-ladder-r4a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "The server address comes from "
-        },
-        {
-          "insert": "service.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in "
-        },
-        {
-          "insert": "$XDG_STATE_HOME/opencode",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " or "
-        },
-        {
-          "insert": "~/.local/state/opencode",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", else in "
-        },
-        {
-          "insert": "$OPENCODE_CONFIG_DIR",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "$XDG_CONFIG_HOME/opencode",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " or "
-        },
-        {
-          "insert": "~/.config/opencode",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
+          "insert": " never qualify."
         }
       ],
       "children": []
@@ -951,46 +901,27 @@
       },
       "text": [
         {
-          "insert": "Registering a Dev Page With "
-        },
-        {
-          "insert": "sdk.js",
-          "attributes": {
-            "code": true
-          }
+          "insert": "Register a Development Tab"
         }
       ],
       "children": []
     },
-    "rd-sdk-lead": {
-      "id": "rd-sdk-lead",
+    "rd-tag": {
+      "id": "rd-tag",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "A dev page can register a session for "
+          "insert": "Use a local development page. In this "
         },
         {
-          "insert": "parley route",
+          "insert": "src/sdk.js",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ". Parley serves "
-        },
-        {
-          "insert": "src/sdk.js",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "src/sdk.js"
-            }
-          }
-        },
-        {
-          "insert": " on port "
+          "insert": " example, replace the sample ID. Use port "
         },
         {
           "insert": "47777",
@@ -999,7 +930,7 @@
           }
         },
         {
-          "insert": " for Parley and "
+          "insert": " for Parley or "
         },
         {
           "insert": "47778",
@@ -1026,304 +957,31 @@
       ],
       "children": []
     },
-    "rd-sdk-1": {
-      "id": "rd-sdk-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "data-session",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " names a session. Use "
-        },
-        {
-          "insert": "data-directory=\"/abs/path/to/project\"",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " to look up the most recently active open root session in a project."
-        }
-      ],
-      "children": []
-    },
-    "rd-sdk-2": {
-      "id": "rd-sdk-2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "The script registers the tab and sends a heartbeat every 30 s while the tab is visible."
-        }
-      ],
-      "children": [
-        "rd-sdk-2a",
-        "rd-sdk-2b"
-      ]
-    },
-    "rd-sdk-2a": {
-      "id": "rd-sdk-2a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "It unregisters the tab when the tab closes."
-        }
-      ],
-      "children": []
-    },
-    "rd-sdk-2b": {
-      "id": "rd-sdk-2b",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "A registration lasts "
-        },
-        {
-          "insert": "TTL_MS",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " (2 minutes) after its last heartbeat."
-        }
-      ],
-      "children": []
-    },
-    "rd-sdk-3": {
-      "id": "rd-sdk-3",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "The script does nothing unless the page is on "
-        },
-        {
-          "insert": "localhost",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "*.localhost",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "127.x",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " or "
-        },
-        {
-          "insert": "[::1]",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", or the tag sets "
-        },
-        {
-          "insert": "data-token",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "rd-sdk-4": {
-      "id": "rd-sdk-4",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "web::may_register",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " accepts a registration without the ingest token only from a loopback "
-        },
-        {
-          "insert": "Origin",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " that calls from this Mac, and only for that origin."
-        }
-      ],
-      "children": [
-        "rd-sdk-4a",
-        "rd-sdk-4b"
-      ]
-    },
-    "rd-sdk-4a": {
-      "id": "rd-sdk-4a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "A page anywhere else, such as a "
-        },
-        {
-          "insert": "*.ts.net",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " dev host, must set "
-        },
-        {
-          "insert": "data-token",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " to "
-        },
-        {
-          "insert": "ingestToken",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " from "
-        },
-        {
-          "insert": "config.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "rd-sdk-4b": {
-      "id": "rd-sdk-4b",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "GET /web/registrations",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " lists the live registrations and needs the token. "
-        },
-        {
-          "insert": "GET /sdk.js",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " needs nothing."
-        }
-      ],
-      "children": []
-    },
-    "rd-sdk-5": {
-      "id": "rd-sdk-5",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "web::registration_from",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " keeps the clean URL and a "
-        },
-        {
-          "insert": "privacy::UrlKey",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", a SipHash of the whole address behind the ingest token. The key tells two tabs on one page apart, such as "
-        },
-        {
-          "insert": "/?thread=A",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and "
-        },
-        {
-          "insert": "/?thread=B",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and shows nothing of the address."
-        }
-      ],
-      "children": []
-    },
-    "rd-sdk-vite": {
-      "id": "rd-sdk-vite",
+    "rd-vite": {
+      "id": "rd-vite",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "With Vite, inject the tag only in dev:"
+          "insert": "For Vite, this development example selects the project’s newest open root session. Repeat the lookup while visible. Expect "
+        },
+        {
+          "insert": "via",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to show "
+        },
+        {
+          "insert": "sdk",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -1341,25 +999,54 @@
       ],
       "children": []
     },
-    "rd-sdk-context": {
-      "id": "rd-sdk-context",
+    "rd-expire": {
+      "id": "rd-expire",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "With app state on, a loopback page also posts what is under clicks and marks to "
+          "insert": "Visible tabs register every 30 seconds and unregister on close. Entries expire after two minutes. Only local pages on this Mac can register their own origin without authentication."
+        }
+      ],
+      "children": []
+    },
+    "rd-token": {
+      "id": "rd-token",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Other hosts must supply "
         },
         {
-          "insert": "/web/context",
+          "insert": "data-token",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ". "
+          "insert": " from "
         },
         {
-          "insert": "App State and Privacy",
+          "insert": "ingestToken",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Keep it private. Authenticate to read "
+        },
+        {
+          "insert": "/web/registrations",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". See "
+        },
+        {
+          "insert": "App state and privacy",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -1368,87 +1055,10 @@
           }
         },
         {
-          "insert": " owns that flow."
-        }
-      ],
-      "children": []
-    },
-    "rd-h-recorded": {
-      "id": "rd-h-recorded",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "The Recorded Destination"
-        }
-      ],
-      "children": []
-    },
-    "rd-recorded-lead": {
-      "id": "rd-recorded-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "A recorded destination tells "
+          "insert": " for "
         },
         {
-          "insert": "parley send",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " where a capture belongs. "
-        },
-        {
-          "insert": "handoff::recorded_destination",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in "
-        },
-        {
-          "insert": "src/handoff.rs",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "src/handoff.rs"
-            }
-          }
-        },
-        {
-          "insert": " reads it from a bundle in this order."
-        }
-      ],
-      "children": []
-    },
-    "rd-recorded-1": {
-      "id": "rd-recorded-1",
-      "type": "list-item",
-      "props": {
-        "ordered": true
-      },
-      "text": [
-        {
-          "insert": "The top-level "
-        },
-        {
-          "insert": "session",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " of the bundle's ParleyKit "
-        },
-        {
-          "insert": "timeline.json",
+          "insert": "/web/context",
           "attributes": {
             "code": true
           }
@@ -1459,15 +1069,40 @@
       ],
       "children": []
     },
-    "rd-recorded-2": {
-      "id": "rd-recorded-2",
-      "type": "list-item",
+    "rd-h-ladder": {
+      "id": "rd-h-ladder",
+      "type": "heading",
       "props": {
-        "ordered": true
+        "level": 2
       },
       "text": [
         {
-          "insert": "destination.session",
+          "insert": "Diagnose a Missing Match"
+        }
+      ],
+      "children": []
+    },
+    "rd-timeout": {
+      "id": "rd-timeout",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Session reads share three seconds, with 400 ms for local connection. Known IDs use one lookup. Scans stop at five pages or the exact match’s age."
+        }
+      ],
+      "children": []
+    },
+    "rd-service": {
+      "id": "rd-service",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Check "
+        },
+        {
+          "insert": "service.json",
           "attributes": {
             "code": true
           }
@@ -1476,719 +1111,51 @@
           "insert": " in "
         },
         {
-          "insert": "parley.json",
+          "insert": "$XDG_STATE_HOME/opencode",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " from an older Mac capture."
+          "insert": ", "
+        },
+        {
+          "insert": "~/.local/state/opencode",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "$OPENCODE_CONFIG_DIR",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "$XDG_CONFIG_HOME/opencode",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "~/.config/opencode",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", in that order."
         }
       ],
-      "children": []
-    },
-    "rd-recorded-mid": {
-      "id": "rd-recorded-mid",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "parley import",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " preserves a supplied "
-        },
-        {
-          "insert": "timeline.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in the bundle. Older Mac captures can also show "
-        },
-        {
-          "insert": "<destination>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " after "
-        },
-        {
-          "insert": "<bundle>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in "
-        },
-        {
-          "insert": "summary.md",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". New Mac recordings omit that tag."
-        }
-      ],
-      "children": []
-    },
-    "rd-dest-shape": {
-      "id": "rd-dest-shape",
-      "type": "state-shape",
-      "props": {
-        "example": "{\"session\":\"ses_example01\",\"title\":\"PARLEY\",\"via\":\"localhost\",\"url\":\"http://localhost:5173/\",\"directory\":\"/Users/you/code/parley\"}",
-        "fields": [
-          {
-            "description": "OpenCode session ID, starting with `ses`.",
-            "name": "session",
-            "type": "String"
-          },
-          {
-            "description": "The session's label when it was chosen. `summary.md` shows the session ID when it is empty.",
-            "name": "title",
-            "type": "String"
-          },
-          {
-            "description": "How the session was found: `sdk` or `localhost`.",
-            "name": "via",
-            "type": "String"
-          },
-          {
-            "description": "The captured tab without its query, fragment and login. Omitted when there was no tab.",
-            "name": "url",
-            "required": false,
-            "type": "Option<CleanUrl>"
-          },
-          {
-            "description": "The project folder the session was chosen by. Omitted when no folder chose it.",
-            "name": "directory",
-            "required": false,
-            "type": "Option<String>"
-          }
-        ],
-        "name": "Destination",
-        "source": {
-          "path": "src/model.rs",
-          "symbol": "Destination"
-        }
-      },
-      "children": []
-    },
-    "rd-recorded-r1": {
-      "id": "rd-recorded-r1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "context.session",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " only says what was visible in the recorded app. It never chooses a destination."
-        }
-      ],
-      "children": []
-    },
-    "rd-recorded-r2": {
-      "id": "rd-recorded-r2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "parley send",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " without "
-        },
-        {
-          "insert": "--session",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " sends to the recorded destination. Without one, "
-        },
-        {
-          "insert": "handoff::resolve_opencode_session",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " matches a root session title, else "
-        },
-        {
-          "insert": "$OPENCODE_SESSION_ID",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", else the newest root session."
-        }
-      ],
-      "children": []
-    },
-    "rd-recorded-r3": {
-      "id": "rd-recorded-r3",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "parley send --session <id>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " refuses an ID that differs from the recorded destination, and the error names the recorded session. Pass "
-        },
-        {
-          "insert": "--reroute",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " to send it to the new ID."
-        }
-      ],
-      "children": []
-    },
-    "rd-recorded-r4": {
-      "id": "rd-recorded-r4",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Safety and Recovery",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "40-guides/30-safety-and-recovery"
-            }
-          }
-        },
-        {
-          "insert": " gives the steps to recover a failed delivery without sending it to the wrong session."
-        }
-      ],
-      "children": []
-    },
-    "rd-h-deliver": {
-      "id": "rd-h-deliver",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "ParleyKit Delivery and Retries"
-        }
-      ],
-      "children": []
-    },
-    "rd-deliver-lead": {
-      "id": "rd-deliver-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "For a ParleyKit upload with a session, "
-        },
-        {
-          "insert": "delivery::deliver",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in "
-        },
-        {
-          "insert": "src/delivery.rs",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "src/delivery.rs"
-            }
-          }
-        },
-        {
-          "insert": " queues a bundle into its session with "
-        },
-        {
-          "insert": "handoff::send_bundle_to_session",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". That call posts the summary to "
-        },
-        {
-          "insert": "/api/session/{id}/prompt",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " with "
-        },
-        {
-          "insert": "contact-sheet.png",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " attached and a "
-        },
-        {
-          "insert": "parley zoom",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " hint."
-        }
-      ],
-      "children": []
-    },
-    "rd-deliver-1": {
-      "id": "rd-deliver-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "With "
-        },
-        {
-          "insert": "agentHost",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " set, the bundle is copied to the agent host first, at the same path."
-        }
-      ],
-      "children": []
-    },
-    "rd-deliver-2": {
-      "id": "rd-deliver-2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "If the post fails, "
-        },
-        {
-          "insert": "delivery::deliver",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " writes "
-        },
-        {
-          "insert": ".deliver.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and reports the upload as queued. Manual "
-        },
-        {
-          "insert": "parley send",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " calls do not queue retries."
-        }
-      ],
-      "children": []
-    },
-    "rd-deliver-3": {
-      "id": "rd-deliver-3",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "The process that owns the ingest port checks every 15 s and retries each pending bundle that is due. The wait starts at 15 s and doubles up to 30 min ("
-        },
-        {
-          "insert": "delivery::backoff_ms",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ")."
-        }
-      ],
-      "children": []
-    },
-    "rd-deliver-4": {
-      "id": "rd-deliver-4",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "After a day of failed tries, Parley renames the marker to "
-        },
-        {
-          "insert": ".deliver-failed.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". It also retires old Mac markers without posting when both the ingest key and "
-        },
-        {
-          "insert": "timeline.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " are absent."
-        }
-      ],
-      "children": []
-    },
-    "rd-deliver-5": {
-      "id": "rd-deliver-5",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Retention leaves a bundle with a pending delivery alone."
-        }
-      ],
-      "children": []
-    },
-    "rd-h-paste": {
-      "id": "rd-h-paste",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Paste and Copy Image"
-        }
-      ],
-      "children": []
-    },
-    "rd-paste-lead": {
-      "id": "rd-paste-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "A capture has one paste path. The text goes on the clipboard at finish, and you press ⌘V in the agent. Parley posts no key press."
-        }
-      ],
-      "children": []
-    },
-    "rd-paste-1": {
-      "id": "rd-paste-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Paste",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "rd-paste-1a",
-        "rd-paste-1b",
-        "rd-paste-1c"
-      ]
-    },
-    "rd-paste-1a": {
-      "id": "rd-paste-1a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "The island shows Copied when the text is on the clipboard. Press ⌘V in the agent's composer or terminal."
-        }
-      ],
-      "children": []
-    },
-    "rd-paste-1b": {
-      "id": "rd-paste-1b",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "The text opens with "
-        },
-        {
-          "insert": "First, open <bundle>/contact-sheet.png.",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " The agent reads the image before the words."
-        }
-      ],
-      "children": []
-    },
-    "rd-paste-1c": {
-      "id": "rd-paste-1c",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Pasting needs no Accessibility, because you press ⌘V yourself."
-        }
-      ],
-      "children": []
-    },
-    "rd-paste-2": {
-      "id": "rd-paste-2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Copy image",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "rd-paste-2a",
-        "rd-paste-2b"
-      ]
-    },
-    "rd-paste-2a": {
-      "id": "rd-paste-2a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Copy image",
-          "attributes": {
-            "bold": true
-          }
-        },
-        {
-          "insert": " on the Completed island and in the Review window puts "
-        },
-        {
-          "insert": "contact-sheet.png",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " on the clipboard as a PNG. "
-        },
-        {
-          "insert": "handoff::copy_contact_sheet_to_clipboard",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " does the copy."
-        }
-      ],
-      "children": []
-    },
-    "rd-paste-2b": {
-      "id": "rd-paste-2b",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "The PNG replaces the text. Click Copy in the Review window to put the text back."
-        }
-      ],
-      "children": []
-    },
-    "rd-paste-3": {
-      "id": "rd-paste-3",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "iPhone inbox",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "rd-paste-3a",
-        "rd-paste-4"
-      ]
-    },
-    "rd-paste-3a": {
-      "id": "rd-paste-3a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Copy image leaves the iPhone capture in the inbox."
-        }
-      ],
-      "children": []
-    },
-    "rd-paste-4": {
-      "id": "rd-paste-4",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Closing the completed capsule with ✕ marks its capture as handled. The clipboard keeps its contents."
-        }
-      ],
-      "children": []
-    },
-    "rd-h-inspect": {
-      "id": "rd-h-inspect",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Inspect a Route"
-        }
-      ],
-      "children": []
-    },
-    "rd-inspect-lead": {
-      "id": "rd-inspect-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "parley route",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " prints a match or the reason it found none. "
-        },
-        {
-          "insert": "Command-Line Tool",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "40-guides/20-command-line"
-            }
-          }
-        },
-        {
-          "insert": " lists the other commands."
-        }
-      ],
-      "children": []
-    },
-    "rd-inspect": {
-      "id": "rd-inspect",
-      "type": "structured-table",
-      "props": {
-        "columns": [
-          "Command",
-          "Prints"
-        ],
-        "rows": [
-          [
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "parley route --url <url>"
-              }
-            ],
-            "The matching session as JSON, or the reason no session matched"
-          ],
-          [
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "parley route --browser <bundle-id>"
-              }
-            ],
-            "The same for the front tab of that browser"
-          ]
-        ],
-        "title": "parley route forms"
-      },
       "children": []
     }
   }

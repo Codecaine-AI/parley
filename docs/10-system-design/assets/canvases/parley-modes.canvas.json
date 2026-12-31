@@ -1,0 +1,222 @@
+{
+  "schemaVersion": 1,
+  "id": "parley-modes",
+  "title": "From Input to Result",
+  "family": "flow",
+  "mode": "diagram",
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "size": {
+    "width": 900,
+    "height": 425
+  },
+  "objects": [
+    {
+      "id": "dict",
+      "type": "rectangle",
+      "text": "Dictate",
+      "color": "blue",
+      "parentId": null,
+      "geometry": {
+        "x": 20,
+        "y": 20,
+        "width": 223,
+        "height": 74
+      }
+    },
+    {
+      "id": "say",
+      "type": "rectangle",
+      "text": "Speech to text",
+      "color": "gray",
+      "parentId": null,
+      "geometry": {
+        "x": 322,
+        "y": 20,
+        "width": 223,
+        "height": 74
+      }
+    },
+    {
+      "id": "field",
+      "type": "rectangle",
+      "text": "Focused field",
+      "color": "green",
+      "parentId": null,
+      "geometry": {
+        "x": 646,
+        "y": 20,
+        "width": 223,
+        "height": 74
+      }
+    },
+    {
+      "id": "ann",
+      "type": "rectangle",
+      "text": "Annotate",
+      "color": "blue",
+      "parentId": null,
+      "geometry": {
+        "x": 20,
+        "y": 174,
+        "width": 223,
+        "height": 74
+      }
+    },
+    {
+      "id": "act",
+      "type": "rectangle",
+      "text": "Screen and voice",
+      "color": "gray",
+      "parentId": null,
+      "geometry": {
+        "x": 322,
+        "y": 174,
+        "width": 223,
+        "height": 74
+      }
+    },
+    {
+      "id": "files",
+      "type": "rectangle",
+      "text": "Recording bundle",
+      "color": "green",
+      "parentId": null,
+      "geometry": {
+        "x": 646,
+        "y": 174,
+        "width": 223,
+        "height": 74
+      }
+    },
+    {
+      "id": "cap",
+      "type": "rectangle",
+      "text": "Capture",
+      "color": "blue",
+      "parentId": null,
+      "geometry": {
+        "x": 20,
+        "y": 328,
+        "width": 223,
+        "height": 74
+      }
+    },
+    {
+      "id": "front",
+      "type": "rectangle",
+      "text": "Window details",
+      "color": "gray",
+      "parentId": null,
+      "geometry": {
+        "x": 322,
+        "y": 328,
+        "width": 223,
+        "height": 74
+      }
+    },
+    {
+      "id": "thread",
+      "type": "rectangle",
+      "text": "Intake thread",
+      "color": "green",
+      "parentId": null,
+      "geometry": {
+        "x": 646,
+        "y": 328,
+        "width": 223,
+        "height": 74
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "edge0",
+      "from": {
+        "objectId": "dict",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "say",
+        "anchor": "left"
+      },
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "edge1",
+      "from": {
+        "objectId": "say",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "field",
+        "anchor": "left"
+      },
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "edge2",
+      "from": {
+        "objectId": "ann",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "act",
+        "anchor": "left"
+      },
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "edge3",
+      "from": {
+        "objectId": "act",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "files",
+        "anchor": "left"
+      },
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "edge4",
+      "from": {
+        "objectId": "cap",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "front",
+        "anchor": "left"
+      },
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "edge5",
+      "from": {
+        "objectId": "front",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "thread",
+        "anchor": "left"
+      },
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    }
+  ],
+  "annotations": []
+}

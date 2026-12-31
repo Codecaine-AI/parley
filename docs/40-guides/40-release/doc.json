@@ -9,33 +9,118 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "rel-open",
-        "rel-note",
-        "rel-h-ship",
-        "rel-p-ship",
+        "intro",
         "rel-t-ship",
-        "rel-h-hist",
-        "rel-p-hist"
+        "rel-note",
+        "check-h",
+        "which",
+        "chk-code",
+        "signature",
+        "identity",
+        "link",
+        "version",
+        "live-h",
+        "stop",
+        "prereq",
+        "overrides",
+        "live-p",
+        "live-outline",
+        "check-live",
+        "cleanup",
+        "other",
+        "ship",
+        "skill"
       ]
     },
-    "rel-open": {
-      "id": "rel-open",
+    "intro": {
+      "id": "intro",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Build the macOS app locally from "
+          "insert": "Check the installed app and its command link before you use a new build. A merge in "
         },
         {
           "insert": "Codecaine-AI/parley",
           "attributes": {
-            "link": "https://github.com/Codecaine-AI/parley"
+            "code": true
           }
         },
         {
-          "insert": ". This repository has left the upstream fork network. It publishes no GitHub releases, DMGs, Sparkle appcasts, Homebrew casks, or Windows archives."
+          "insert": " does not update either Mac app. These are the default signing identifiers."
         }
       ],
+      "children": []
+    },
+    "rel-t-ship": {
+      "id": "rel-t-ship",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Component",
+          "Live",
+          "Dev"
+        ],
+        "rows": [
+          [
+            "App",
+            [
+              {
+                "insert": "ai.codecaine.parley",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "ai.codecaine.parley.dev",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Helper",
+            [
+              {
+                "insert": "ai.codecaine.parley.helper",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "ai.codecaine.parley.dev.helper",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Command",
+            [
+              {
+                "insert": "parley",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "parley-dev",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ]
+        ]
+      },
       "children": []
     },
     "rel-note": {
@@ -69,53 +154,135 @@
       ],
       "children": []
     },
-    "rel-h-ship": {
-      "id": "rel-h-ship",
+    "check-h": {
+      "id": "check-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "How Parley Ships"
+          "insert": "Check the Installed Copy"
         }
       ],
       "children": []
     },
-    "rel-p-ship": {
-      "id": "rel-p-ship",
+    "which": {
+      "id": "which",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "Each component of Parley ships through its own local or server procedure. See "
+          "insert": "From the repo root, check only the installed variant you need. Run its line again after a signing or installer change. The first line checks live and the second checks Dev."
+        }
+      ],
+      "children": []
+    },
+    "chk-code": {
+      "id": "chk-code",
+      "type": "code",
+      "props": {
+        "language": "sh"
+      },
+      "text": [
+        {
+          "insert": "scripts/check-signing.sh /Applications/Parley.app\nscripts/check-signing.sh \"$HOME/Applications/Parley Dev.app\""
+        }
+      ],
+      "children": []
+    },
+    "signature": {
+      "id": "signature",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Match each identifier to the table. Look for "
         },
         {
-          "insert": "Build, Test, and Install",
+          "insert": "ok",
           "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "40-guides/10-build-test-and-install"
-            }
+            "code": true
           }
         },
         {
-          "insert": ", "
+          "insert": " for the app and helper. The script also checks the cleanup helper and runtime when present."
+        }
+      ],
+      "children": []
+    },
+    "identity": {
+      "id": "identity",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Check that the signing rule names only the identifier and pinned certificate. A "
         },
         {
-          "insert": "Hub Server and Work Trail",
+          "insert": "cdhash",
           "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "30-implementation/30-hub-and-work-trail"
-            }
+            "code": true
           }
         },
         {
-          "insert": ", and "
+          "insert": " changes between builds. Stop on a mismatch or exit code "
         },
         {
-          "insert": "Command-Line Tool",
+          "insert": "1",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "link": {
+      "id": "link",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Check "
+        },
+        {
+          "insert": "ls -l ~/bin/parley-dev",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "ls -l ~/bin/parley /usr/local/bin/parley",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Each link must point to "
+        },
+        {
+          "insert": "Contents/MacOS/parley",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in the expected app. See "
+        },
+        {
+          "insert": "Command line",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -124,145 +291,385 @@
           }
         },
         {
-          "insert": " for steps."
+          "insert": " for alternate locations."
         }
       ],
       "children": []
     },
-    "rel-t-ship": {
-      "id": "rel-t-ship",
-      "type": "structured-table",
-      "props": {
-        "columns": [
-          "Component",
-          "How it ships",
-          "Guide"
-        ],
-        "rows": [
-          [
-            "Live Mac app",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "./scripts/install-app.sh"
-              },
-              {
-                "insert": " builds, signs with the pinned local identity, and installs "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "/Applications/Parley.app"
-              }
-            ],
-            "Build, Test, and Install"
-          ],
-          [
-            "Dev Mac app",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "./scripts/install-dev-app.sh"
-              },
-              {
-                "insert": " installs "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "~/Applications/Parley Dev.app"
-              },
-              {
-                "insert": " beside the live app and leaves Parley Dev stopped"
-              }
-            ],
-            "Build, Test, and Install"
-          ],
-          [
-            "Hub server and viewer",
-            [
-              {
-                "insert": "Deployed on services-01 from "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "server/"
-              },
-              {
-                "insert": " using "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "server/DEPLOY.md"
-              }
-            ],
-            "Hub Server and Work Trail"
-          ],
-          [
-            "Agent skill",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "bunx skills add Codecaine-AI/parley"
-              },
-              {
-                "insert": " installs "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "skills/parley/SKILL.md"
-              }
-            ],
-            "Command-Line Tool"
-          ]
-        ],
-        "title": "Parley shipping paths"
-      },
+    "version": {
+      "id": "version",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A passing signature identifies the signer. It cannot identify the Git revision. If the source is uncertain, confirm the checkout with "
+        },
+        {
+          "insert": "git rev-parse HEAD",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " before an approved rebuild."
+        }
+      ],
       "children": []
     },
-    "rel-h-hist": {
-      "id": "rel-h-hist",
+    "live-h": {
+      "id": "live-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "Removed Upstream Release Artifacts"
+          "insert": "Update the Live App"
         }
       ],
       "children": []
     },
-    "rel-p-hist": {
-      "id": "rel-p-hist",
-      "type": "paragraph",
-      "props": {},
+    "stop": {
+      "id": "stop",
+      "type": "callout",
+      "props": {
+        "tone": "warning"
+      },
       "text": [
         {
-          "insert": "Upstream Scrawl shipped signed DMGs, Sparkle updates, a website under "
+          "insert": "Get approval before installing. The default live install closes Scrawl.app, Annotator.app, Parley.app and debug copies. It removes the old Annotator.app and links to it. Never delete the upstream "
         },
         {
-          "insert": "site/",
+          "insert": "/Applications/Scrawl.app",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ", and Windows zips. Those scripts, workflows, and the website are no longer in this repository."
+          "insert": " or its data."
+        }
+      ],
+      "children": []
+    },
+    "prereq": {
+      "id": "prereq",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Complete the build, tests and signing setup in "
+        },
+        {
+          "insert": "Build and test",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/10-build-test-and-install"
+            }
+          }
+        },
+        {
+          "insert": ". For Dev, follow that page through the Dev check and stop there."
+        }
+      ],
+      "children": []
+    },
+    "overrides": {
+      "id": "overrides",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Check the environment first. "
+        },
+        {
+          "insert": "PARLEY_APP_DIR",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " changes the destination. "
+        },
+        {
+          "insert": "PARLEY_NO_LAUNCH=1",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " still installs the app but skips links and restart. The older "
+        },
+        {
+          "insert": "SCRAWL_APP_DIR",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "SCRAWL_NO_LAUNCH",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " settings also apply."
+        }
+      ],
+      "children": []
+    },
+    "live-p": {
+      "id": "live-p",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Install and start the live app only with "
+        },
+        {
+          "insert": "./scripts/install-app.sh",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Never run "
+        },
+        {
+          "insert": "target/debug/parley",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " as the background app, because "
+        },
+        {
+          "insert": "hivemind clean",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " purges "
+        },
+        {
+          "insert": "target/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and causes "
+        },
+        {
+          "insert": "tccd",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to revoke permissions."
+        }
+      ],
+      "children": []
+    },
+    "live-outline": {
+      "id": "live-outline",
+      "type": "process-outline",
+      "props": {
+        "steps": [
+          {
+            "text": "Live Install",
+            "steps": [
+              {
+                "text": "Check the Identity",
+                "steps": [
+                  {
+                    "text": "Stop if the pinned SHA-1 is missing, malformed or absent from the keychain"
+                  },
+                  {
+                    "text": "Never sign ad hoc"
+                  }
+                ]
+              },
+              {
+                "text": "Build and Sign",
+                "steps": [
+                  {
+                    "text": "Stage optional Dictate cleanup and build offline"
+                  },
+                  {
+                    "text": "Copy the binary and helper into the app"
+                  },
+                  {
+                    "text": "Sign both and run `codesign --verify --strict`"
+                  }
+                ]
+              },
+              {
+                "text": "Replace the Running Copy",
+                "steps": [
+                  {
+                    "text": "Link both commands and quit conflicting apps"
+                  },
+                  {
+                    "text": "Stop if an old app still runs after two seconds"
+                  },
+                  {
+                    "text": "Remove the old Annotator app and its links on the default installation"
+                  },
+                  {
+                    "text": "Open Parley.app"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "children": []
+    },
+    "check-live": {
+      "id": "check-live",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Repeat the signature and link checks above. After the installer shell exits, run "
+        },
+        {
+          "insert": "pgrep -fl Parley.app",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". If there is no live app process, run "
+        },
+        {
+          "insert": "open -a /Applications/Parley.app",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and check again."
+        }
+      ],
+      "children": []
+    },
+    "cleanup": {
+      "id": "cleanup",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "If you see "
+        },
+        {
+          "insert": "Dictate cleanup unavailable",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", the installer can still succeed. Dictate uses the original words. Check the local assets for "
+        },
+        {
+          "insert": "scripts/stage-cleanup.py",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " before rebuilding."
+        }
+      ],
+      "children": []
+    },
+    "other": {
+      "id": "other",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Other Components"
+        }
+      ],
+      "children": []
+    },
+    "ship": {
+      "id": "ship",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Parley ships locally without GitHub releases, disk images, Sparkle updates, Homebrew casks or Windows archives. Hub on services-01 has a separate procedure in "
+        },
+        {
+          "insert": "server/DEPLOY.md",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". See "
+        },
+        {
+          "insert": "Optional Hub sync",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "30-implementation/30-hub-and-work-trail"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "skill": {
+      "id": "skill",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The agent skill also updates separately. With approval, "
+        },
+        {
+          "insert": "bunx skills add Codecaine-AI/parley",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " installs "
+        },
+        {
+          "insert": "skills/parley/SKILL.md",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". The "
+        },
+        {
+          "insert": "scrawl",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " skill is a compatibility alias."
         }
       ],
       "children": []

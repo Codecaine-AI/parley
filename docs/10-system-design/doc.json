@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "doc-75060c46da71b02bbf7fe56083935323",
-  "title": "System Design",
+  "title": "How it works",
   "root": "root",
   "blocks": {
     "root": {
@@ -9,230 +9,85 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "sd-open",
-        "sd-path-h",
-        "sd-path-p",
-        "sd-path",
-        "sd-pages-h",
-        "sd-pages-p",
-        "sd-h-rec",
-        "sd-l10",
-        "sd-l12",
-        "sd-l14",
-        "sd-l60",
-        "sd-l85",
-        "sd-h-build",
-        "sd-l20",
-        "sd-l30",
-        "sd-l35",
-        "sd-l40",
-        "sd-l45",
-        "sd-h-del",
-        "sd-l50",
-        "sd-l80",
-        "sd-h-app",
-        "sd-l70",
-        "sd-l90"
+        "why",
+        "routes",
+        "input",
+        "record",
+        "look",
+        "screen",
+        "files",
+        "exit",
+        "send",
+        "edit"
       ]
     },
-    "sd-open": {
-      "id": "sd-open",
+    "why": {
+      "id": "why",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "System Design describes what Parley does across its three modes: Annotate, Capture, and Dictate. The outline below traces an Annotate capture from hotkey press to agent paste. The page list groups every design page by phase."
+          "insert": "Find the result you expected. Dictate puts words in a field. Annotate saves a recording. Capture sends window details to Knowledge Intake."
         }
       ],
       "children": []
     },
-    "sd-path-h": {
-      "id": "sd-path-h",
+    "routes": {
+      "id": "routes",
+      "type": "canvas",
+      "props": {
+        "src": "./assets/canvases/parley-modes.canvas.json",
+        "title": "From Input to Result"
+      },
+      "children": []
+    },
+    "input": {
+      "id": "input",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "The Capture Path"
+          "insert": "Trace the Input"
         }
       ],
       "children": []
     },
-    "sd-path-p": {
-      "id": "sd-path-p",
+    "record": {
+      "id": "record",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "One Annotate capture runs through four phases. A cabled iPhone and ParleyKit enter at the Build phase with their own recording."
-        }
-      ],
-      "children": []
-    },
-    "sd-path": {
-      "id": "sd-path",
-      "type": "process-outline",
-      "props": {
-        "steps": [
-          {
-            "steps": [
-              {
-                "steps": [
-                  {
-                    "text": "Press the Record shortcut, or pick a target in the picker"
-                  },
-                  {
-                    "text": "Record the screen video, the microphone, clicks, scrolls and ink"
-                  },
-                  {
-                    "text": "Log the windows on screen"
-                  },
-                  {
-                    "text": "Press the Record shortcut again to finish"
-                  }
-                ],
-                "text": "Record"
-              },
-              {
-                "steps": [
-                  {
-                    "text": "Transcribe `audio.wav`"
-                  },
-                  {
-                    "text": "Cut keyframes on actions, marks and visual changes"
-                  },
-                  {
-                    "text": "Draw `contact-sheet.png` and `frames/`"
-                  },
-                  {
-                    "text": "Write `parley.json` and `summary.md`"
-                  }
-                ],
-                "text": "Build"
-              },
-              {
-                "steps": [
-                  {
-                    "text": "Copy `summary.md` to the clipboard"
-                  },
-                  {
-                    "text": "Paste with `⌘V` or use `parley send` to post the bundle to OpenCode"
-                  },
-                  {
-                    "text": "Send the finished bundle to the Hub work trail when configured"
-                  }
-                ],
-                "text": "Deliver"
-              },
-              {
-                "steps": [
-                  {
-                    "text": "Show the capture in History and Recent Captures"
-                  },
-                  {
-                    "text": "Shrink or remove heavy media under the retention limits"
-                  }
-                ],
-                "text": "Keep"
-              }
-            ],
-            "text": "One Annotate Capture"
-          }
-        ]
-      },
-      "children": []
-    },
-    "sd-pages-h": {
-      "id": "sd-pages-h",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
+          "insert": "For a missing mark, start with "
+        },
         {
-          "insert": "Pages"
-        }
-      ],
-      "children": []
-    },
-    "sd-pages-p": {
-      "id": "sd-pages-p",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The groups follow the phases of the outline. Capture mode, Dictate mode, and app-wide pages sit in their matching sections."
-        }
-      ],
-      "children": []
-    },
-    "sd-h-rec": {
-      "id": "sd-h-rec",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Record"
-        }
-      ],
-      "children": []
-    },
-    "sd-l10": {
-      "id": "sd-l10",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Capture and Recording",
+          "insert": "Capture and recording",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/10-capture"
+              "path": "10-system-design/10-capture/00-overview"
             }
           }
         },
         {
-          "insert": ": Annotate shortcuts, picker, ink, boxes, pause and resume, and displays."
-        }
-      ],
-      "children": []
-    },
-    "sd-l12": {
-      "id": "sd-l12",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
+          "insert": ". Check "
+        },
         {
-          "insert": "Capture Mode",
+          "insert": "Drawing a box",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/10-capture/20-capture-mode"
+              "path": "10-system-design/10-capture/10-drawing-a-box"
             }
           }
         },
         {
-          "insert": ": one-hotkey app shot to Knowledge Intake, T3 Code follow-up dictation, and cache cleanup."
-        }
-      ],
-      "children": []
-    },
-    "sd-l14": {
-      "id": "sd-l14",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
+          "insert": " if a drag became a pin. For a missing word or thread, follow "
+        },
         {
-          "insert": "Dictate Mode",
+          "insert": "Dictate mode",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -241,34 +96,15 @@
           }
         },
         {
-          "insert": ": Dictate key list, tap or hold control, caret-verified insertion, and local queue."
-        }
-      ],
-      "children": []
-    },
-    "sd-l60": {
-      "id": "sd-l60",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
+          "insert": " or "
+        },
         {
-          "insert": "iPhone and ParleyKit",
+          "insert": "Capture mode",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/50-routing-and-delivery/10-iphone-and-parleykit"
+              "path": "10-system-design/10-capture/20-capture-mode"
             }
-          }
-        },
-        {
-          "insert": ": cabled iPhone capture, the iOS SDK, ingest, and "
-        },
-        {
-          "insert": "parley serve",
-          "attributes": {
-            "code": true
           }
         },
         {
@@ -277,90 +113,38 @@
       ],
       "children": []
     },
-    "sd-l85": {
-      "id": "sd-l85",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Capsule Motion",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "40-guides/20-command-line/10-bar-motion"
-            }
-          }
-        },
-        {
-          "insert": ": the capsule's animation, the pill lab, and tuning."
-        }
-      ],
-      "children": []
-    },
-    "sd-h-build": {
-      "id": "sd-h-build",
+    "look": {
+      "id": "look",
       "type": "heading",
       "props": {
-        "level": 3
+        "level": 2
       },
       "text": [
         {
-          "insert": "Build"
+          "insert": "Follow a Mark"
         }
       ],
       "children": []
     },
-    "sd-l20": {
-      "id": "sd-l20",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
+    "screen": {
+      "id": "screen",
+      "type": "paragraph",
+      "props": {},
       "text": [
         {
-          "insert": "Capture Bundle and Paste",
+          "insert": "In the demo, you click "
+        },
+        {
+          "insert": "Show details",
           "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/20-capture-bundle"
-            }
+            "bold": true
           }
         },
         {
-          "insert": ": the files of a "
+          "insert": " and circle the header. "
         },
         {
-          "insert": ".parley",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " folder, the XML paste template, and the "
-        },
-        {
-          "insert": "parley.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " shape."
-        }
-      ],
-      "children": []
-    },
-    "sd-l30": {
-      "id": "sd-l30",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Keyframes and Images",
+          "insert": "Keyframes",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -369,18 +153,8 @@
           }
         },
         {
-          "insert": ": when a keyframe is cut, the contact sheet, auto-crop, and measuring."
-        }
-      ],
-      "children": []
-    },
-    "sd-l35": {
-      "id": "sd-l35",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
+          "insert": " explains why Parley keeps those two moments. "
+        },
         {
           "insert": "Transcription",
           "attributes": {
@@ -391,20 +165,45 @@
           }
         },
         {
-          "insert": ": the speech engines, their config, and live words."
+          "insert": " shows how it pairs the words with them."
         }
       ],
       "children": []
     },
-    "sd-l40": {
-      "id": "sd-l40",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
+    "files": {
+      "id": "files",
+      "type": "paragraph",
+      "props": {},
       "text": [
         {
-          "insert": "App State and Privacy",
+          "insert": "Open "
+        },
+        {
+          "insert": "Bundle and paste",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/20-capture-bundle"
+            }
+          }
+        },
+        {
+          "insert": " to trace the recording ID to the images. Use "
+        },
+        {
+          "insert": "Agent tools",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "20-agent-tools"
+            }
+          }
+        },
+        {
+          "insert": " to check what moved between frames. For a control in your own app, check "
+        },
+        {
+          "insert": "App state and privacy",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -413,18 +212,8 @@
           }
         },
         {
-          "insert": ": what clicks and marks land on, app shots, and the privacy policy."
-        }
-      ],
-      "children": []
-    },
-    "sd-l45": {
-      "id": "sd-l45",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
+          "insert": " and "
+        },
         {
           "insert": "Place IDs",
           "attributes": {
@@ -435,33 +224,34 @@
           }
         },
         {
-          "insert": ": how clicks, pins, and marks resolve app-defined element identifiers."
+          "insert": "."
         }
       ],
       "children": []
     },
-    "sd-h-del": {
-      "id": "sd-h-del",
+    "exit": {
+      "id": "exit",
       "type": "heading",
       "props": {
-        "level": 3
+        "level": 2
       },
       "text": [
         {
-          "insert": "Deliver and Keep"
+          "insert": "Check the Destination"
         }
       ],
       "children": []
     },
-    "sd-l50": {
-      "id": "sd-l50",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
+    "send": {
+      "id": "send",
+      "type": "paragraph",
+      "props": {},
       "text": [
         {
-          "insert": "Routing and Delivery",
+          "insert": "Use "
+        },
+        {
+          "insert": "Delivery",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -470,20 +260,34 @@
           }
         },
         {
-          "insert": " covers the clipboard, manual OpenCode commands, and retries for iPhone uploads."
-        }
-      ],
-      "children": []
-    },
-    "sd-l80": {
-      "id": "sd-l80",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
+          "insert": " to check the recipient. For a phone recording, follow "
+        },
         {
-          "insert": "Export and Retention",
+          "insert": "iPhone and ParleyKit",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-routing-and-delivery/10-iphone-and-parleykit"
+            }
+          }
+        },
+        {
+          "insert": ". Use "
+        },
+        {
+          "insert": "Settings",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/70-onboarding-and-settings/00-overview"
+            }
+          }
+        },
+        {
+          "insert": " to check permissions and "
+        },
+        {
+          "insert": "Export and storage",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -492,64 +296,30 @@
           }
         },
         {
-          "insert": ": video export, History, and the cleanup of old captures."
+          "insert": " to check which files Parley keeps."
         }
       ],
       "children": []
     },
-    "sd-h-app": {
-      "id": "sd-h-app",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
+    "edit": {
+      "id": "edit",
+      "type": "paragraph",
+      "props": {},
       "text": [
         {
-          "insert": "The Whole App"
-        }
-      ],
-      "children": []
-    },
-    "sd-l70": {
-      "id": "sd-l70",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
+          "insert": "The "
+        },
         {
-          "insert": "Onboarding and Settings",
+          "insert": "Feature map",
           "attributes": {
             "reference": {
               "kind": "doc",
-              "path": "10-system-design/70-onboarding-and-settings"
+              "path": "30-implementation"
             }
           }
         },
         {
-          "insert": ": the welcome tour, permissions, Settings panes, and every config key."
-        }
-      ],
-      "children": []
-    },
-    "sd-l90": {
-      "id": "sd-l90",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Windows (Removed) and Crash Recovery",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "40-guides/30-safety-and-recovery/10-crash-recovery"
-            }
-          }
-        },
-        {
-          "insert": ": why Windows support was removed and how crash recovery works on macOS."
+          "insert": " shows where to change each flow and how to test it."
         }
       ],
       "children": []

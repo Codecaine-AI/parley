@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "doc-503d81eb7b64d33b0a3c62828dc1da96",
-  "title": "Hub Server and Work Trail",
+  "title": "Optional Hub sync",
   "root": "root",
   "blocks": {
     "root": {
@@ -9,111 +9,51 @@
       "type": "paragraph",
       "props": {},
       "children": [
-        "hub-open",
-        "hub-trail-h",
-        "hub-trail-p",
+        "hub-intro",
         "hub-trail-t",
-        "hub-cfg-l1",
-        "hub-cfg-l2",
-        "hub-srv-h",
-        "hub-srv-p",
+        "hub-backlog",
+        "hub-separate",
+        "hub-mixed",
+        "hub-start",
+        "hub-prereq",
+        "hub-install",
+        "hub-health",
+        "hub-config",
+        "hub-log",
+        "hub-dev-files",
+        "hub-receipt",
+        "hub-verify-intro",
+        "hub-screen-warning",
+        "hub-try",
+        "hub-wait",
+        "hub-confirm",
+        "hub-check",
+        "hub-store",
+        "hub-size",
+        "hub-live",
+        "hub-pre-live",
+        "hub-certs",
+        "hub-url",
+        "hub-check-live",
+        "hub-disable",
+        "hub-retry",
+        "hub-errors",
+        "hub-keep",
+        "hub-boundaries",
+        "hub-retain",
+        "hub-debug",
+        "hub-impl",
         "hub-routes-t",
-        "hub-dev-h",
-        "hub-dev-p",
-        "hub-dev-code",
         "hub-files-ft"
       ]
     },
-    "hub-open": {
-      "id": "hub-open",
+    "hub-intro": {
+      "id": "hub-intro",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The Hub server in "
-        },
-        {
-          "insert": "server/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " stores Parley's work trail across all three modes: transcripts, annotations, and app shots. It runs on Bun and Effect 4 and serves the read-only Work bench viewer from "
-        },
-        {
-          "insert": "server/viewer/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". "
-        },
-        {
-          "insert": "src/shared/hub.rs",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "src/shared/hub.rs"
-            }
-          }
-        },
-        {
-          "insert": " uploads each record from the Mac app."
-        }
-      ],
-      "children": []
-    },
-    "hub-trail-h": {
-      "id": "hub-trail-h",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Work Trail Sender on the Mac"
-        }
-      ],
-      "children": []
-    },
-    "hub-trail-p": {
-      "id": "hub-trail-p",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "src/shared/hub.rs",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "src/shared/hub.rs"
-            }
-          }
-        },
-        {
-          "insert": " posts records to "
-        },
-        {
-          "insert": "POST /v1/records",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " using "
-        },
-        {
-          "insert": "curl",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " with the bearer token on stdin so secrets stay off the command line. The Hub derives a UUIDv5 id per kind, device, and client id so retries never duplicate records."
+          "insert": "Hub sync can upload your recording before you paste anything. The Hub keeps a separate copy. The Mac checks these records in order."
         }
       ],
       "children": []
@@ -123,111 +63,346 @@
       "type": "structured-table",
       "props": {
         "columns": [
-          "Kind",
-          "Local queue",
-          "Sent when",
-          "After 200 OK"
+          "Mode and record",
+          "What can reach the Hub",
+          "When it qualifies"
         ],
         "rows": [
           [
             [
               {
+                "insert": "Dictate · "
+              },
+              {
+                "insert": "transcript",
                 "attributes": {
                   "code": true
-                },
-                "insert": "transcript"
+                }
               }
             ],
-            "Dictation queue in Application Support/parley/dictations/",
-            "Queued by Dictate",
-            "Removed from the queue"
+            "Text, timing, app, engine, fallback and insertion result. No audio.",
+            "Waiting in the dictation queue"
           ],
           [
             [
               {
+                "insert": "Capture · "
+              },
+              {
+                "insert": "appshot",
                 "attributes": {
                   "code": true
-                },
-                "insert": "appshot"
+                }
               }
             ],
-            "Capture cache in Library/Caches/<bundle id>/capture/",
-            "Saved by Capture (kept past 7 days while unsent for a set Hub)",
-            "Marked as sent"
+            "Window title, app ID, URL, selection, document, outline, privacy flags and available image",
+            "Saved in the window cache"
           ],
           [
             [
               {
+                "insert": "Annotate · "
+              },
+              {
+                "insert": "annotation",
                 "attributes": {
                   "code": true
-                },
-                "insert": "annotation"
+                }
               }
             ],
-            "Captures folder",
-            "Created after the sender first ran and finished settling (30 s)",
-            "Marked as sent"
+            "App and window details, words, marks, summary, manifest, contact sheet, frames, audio and video",
+            "Created since the first sync pass. Manifest unchanged for 30 seconds."
           ]
-        ],
-        "title": "Work trail record kinds"
+        ]
       },
       "children": []
     },
-    "hub-cfg-l1": {
-      "id": "hub-cfg-l1",
-      "type": "list-item",
+    "hub-backlog": {
+      "id": "hub-backlog",
+      "type": "callout",
       "props": {
-        "ordered": false
+        "tone": "warning"
       },
       "text": [
         {
-          "insert": "Address and token",
+          "insert": "Enabling sync can send earlier dictations and cached windows. Check the destination and waiting data first. Leave sync off if those records must stay on this Mac."
+        }
+      ],
+      "children": []
+    },
+    "hub-separate": {
+      "id": "hub-separate",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Sync sends no chat message. See "
+        },
+        {
+          "insert": "Delivery",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/50-routing-and-delivery"
+            }
+          }
+        },
+        {
+          "insert": " for OpenCode posts. Capture can send to Knowledge Intake with sync off. Check "
+        },
+        {
+          "insert": "Where data goes",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "00-start-here/40-where-data-goes"
+            }
+          }
+        },
+        {
+          "insert": " first."
+        }
+      ],
+      "children": []
+    },
+    "hub-mixed": {
+      "id": "hub-mixed",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "After a switch, "
+        },
+        {
+          "insert": "Finish",
           "attributes": {
             "bold": true
           }
+        },
+        {
+          "insert": " in Dictate can sync text from all unpaused speech. "
+        },
+        {
+          "insert": "Finish",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " in Annotate can sync narration from the screen intervals you keep. The Hub sender skips the separate Private Speech folder."
         }
       ],
-      "children": [
-        "hub-cfg-l1a",
-        "hub-cfg-l1b"
-      ]
+      "children": []
     },
-    "hub-cfg-l1a": {
-      "id": "hub-cfg-l1a",
-      "type": "list-item",
+    "hub-start": {
+      "id": "hub-start",
+      "type": "heading",
       "props": {
-        "ordered": false
+        "level": 2
       },
       "text": [
         {
+          "insert": "Try Sync on This Mac"
+        }
+      ],
+      "children": []
+    },
+    "hub-prereq": {
+      "id": "hub-prereq",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use Bun, a Parley checkout and Parley Dev with test data only. Reuse an existing development Hub."
+        }
+      ],
+      "children": []
+    },
+    "hub-install": {
+      "id": "hub-install",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "For a new Hub, run these commands from the repository root. Keep the terminal open for the token path."
+        }
+      ],
+      "children": [
+        "hub-dev-code"
+      ]
+    },
+    "hub-dev-code": {
+      "id": "hub-dev-code",
+      "type": "code",
+      "props": {
+        "language": "sh"
+      },
+      "text": [
+        {
+          "insert": "cd server\nbun install\nbun dev"
+        }
+      ],
+      "children": []
+    },
+    "hub-health": {
+      "id": "hub-health",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Open "
+        },
+        {
+          "insert": "http://127.0.0.1:18797/healthz",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Look for "
+        },
+        {
+          "insert": "ok",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". If it fails, check the terminal for a port conflict."
+        }
+      ],
+      "children": []
+    },
+    "hub-config": {
+      "id": "hub-config",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "In "
+        },
+        {
+          "insert": "~/.config/parley-dev/config.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", set "
+        },
+        {
+          "insert": "hubTokenFile",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to the printed absolute path. Set "
+        },
+        {
           "insert": "hubUrl",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " sets Hub URLs (or "
+          "insert": " to "
         },
         {
-          "insert": "\"off\"",
+          "insert": "http://127.0.0.1:18797",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " to disable), falling back in live Parley to "
+          "insert": ". Keep other settings intact."
+        }
+      ],
+      "children": []
+    },
+    "hub-log": {
+      "id": "hub-log",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Open Parley Dev. Check "
         },
         {
-          "insert": "~/.config/parley/hub/config.json",
+          "insert": "~/Library/Logs/Parley Dev/parley.log",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ". Parley Dev sends only to its own "
+          "insert": " for "
         },
         {
-          "insert": "hubUrl",
+          "insert": "Hub: sending to",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and the local address. An inactive sender checks again within five minutes."
+        }
+      ],
+      "children": []
+    },
+    "hub-dev-files": {
+      "id": "hub-dev-files",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Development uses "
+        },
+        {
+          "insert": "server/.data/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "config/dev-token",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " inside it. No "
+        },
+        {
+          "insert": ".env",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is necessary. Test in "
+        },
+        {
+          "insert": "server/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with "
+        },
+        {
+          "insert": "bun run typecheck && bun test",
           "attributes": {
             "code": true
           }
@@ -238,30 +413,248 @@
       ],
       "children": []
     },
-    "hub-cfg-l1b": {
-      "id": "hub-cfg-l1b",
-      "type": "list-item",
+    "hub-receipt": {
+      "id": "hub-receipt",
+      "type": "heading",
       "props": {
-        "ordered": false
+        "level": 2
       },
       "text": [
         {
-          "insert": "hubTokenFile",
+          "insert": "Check One Recording"
+        }
+      ],
+      "children": []
+    },
+    "hub-verify-intro": {
+      "id": "hub-verify-intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Health confirms connectivity only. Check the sender in Parley Dev before this test."
+        }
+      ],
+      "children": []
+    },
+    "hub-screen-warning": {
+      "id": "hub-screen-warning",
+      "type": "callout",
+      "props": {
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "Hide private content on all displays. The Dev shortcut records the whole display, even with a blank test window in front. A click or mark can move recording to another display. The Hub can receive the recording without a paste."
+        }
+      ],
+      "children": []
+    },
+    "hub-try": {
+      "id": "hub-try",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Point at a blank test window and press and release Parley Dev’s "
+        },
+        {
+          "insert": "⌃⌥S",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " defaults to "
+          "insert": " (Control Option S). Say “blue square” and select "
         },
         {
-          "insert": "~/.config/parley/hub/token",
+          "insert": "Finish",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ". Note the recording ID and skip the paste."
+        }
+      ],
+      "children": []
+    },
+    "hub-wait": {
+      "id": "hub-wait",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Wait for transcription and recovery. The manifest must stay unchanged for 30 seconds. The sender normally checks every 60 seconds."
+        }
+      ],
+      "children": []
+    },
+    "hub-confirm": {
+      "id": "hub-confirm",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Look in "
+        },
+        {
+          "insert": "~/Library/Application Support/parley-dev/hub/sent/annotation/",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " (mode 0600). HTTPS requires "
+          "insert": " for the recording ID. The file holds the Hub ID."
+        }
+      ],
+      "children": []
+    },
+    "hub-check": {
+      "id": "hub-check",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Open the viewer at "
+        },
+        {
+          "insert": "http://127.0.0.1:18798",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Match the time and words. Check the file list for the movie."
+        }
+      ],
+      "children": []
+    },
+    "hub-store": {
+      "id": "hub-store",
+      "type": "process-outline",
+      "props": {
+        "steps": [
+          {
+            "text": "One Recording Reaches the Hub",
+            "steps": [
+              {
+                "text": "Mac posts the record to POST /v1/records"
+              },
+              {
+                "text": "Hub Matches Kind, Device and Client ID",
+                "steps": [
+                  {
+                    "text": "Store new files by content hash before the SQLite rows"
+                  },
+                  {
+                    "text": "Reuse the same record on a retry"
+                  }
+                ]
+              },
+              {
+                "text": "Hub returns HTTP 200 with its ID and file list"
+              },
+              {
+                "text": "Mac records the ID under sent"
+              }
+            ]
+          }
+        ]
+      },
+      "children": []
+    },
+    "hub-size": {
+      "id": "hub-size",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Above 300 MB before encoding, Parley drops video, then audio, then keyframes until the attachments fit. See "
+        },
+        {
+          "insert": "Export and storage",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/80-export-and-retention"
+            }
+          }
+        },
+        {
+          "insert": " for local files."
+        }
+      ],
+      "children": []
+    },
+    "hub-live": {
+      "id": "hub-live",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Connect the Live App"
+        }
+      ],
+      "children": []
+    },
+    "hub-pre-live": {
+      "id": "hub-pre-live",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Check queued data first. Use the operator’s certificate, pin, addresses and device token. Keep the token private."
+        }
+      ],
+      "children": []
+    },
+    "hub-certs": {
+      "id": "hub-certs",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "In "
+        },
+        {
+          "insert": "~/.config/parley/hub/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", install "
+        },
+        {
+          "insert": "token",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with mode "
+        },
+        {
+          "insert": "0600",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
         },
         {
           "insert": "hub-cert.pem",
@@ -270,112 +663,425 @@
           }
         },
         {
-          "insert": " and its SHA-256 pin, while plain HTTP works only on loopback hosts."
-        }
-      ],
-      "children": []
-    },
-    "hub-cfg-l2": {
-      "id": "hub-cfg-l2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Retries and size cap",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "hub-cfg-l2a",
-        "hub-cfg-l2b"
-      ]
-    },
-    "hub-cfg-l2a": {
-      "id": "hub-cfg-l2a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "The sender polls every 60 s ("
+          "insert": ". Set "
         },
         {
-          "insert": "EVERY",
+          "insert": "addresses",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ") and backs off up to 30 minutes ("
+          "insert": " and "
         },
         {
-          "insert": "MOST_WAIT",
+          "insert": "pin",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ") while unreachable. Permanent 4xx refusals are set aside."
+          "insert": " in that folder’s "
+        },
+        {
+          "insert": "config.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Use the supplied "
+        },
+        {
+          "insert": "sha256/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " pin."
         }
       ],
       "children": []
     },
-    "hub-cfg-l2b": {
-      "id": "hub-cfg-l2b",
+    "hub-url": {
+      "id": "hub-url",
       "type": "list-item",
       "props": {
-        "ordered": false
+        "ordered": true
       },
       "text": [
         {
-          "insert": "Annotation uploads cap attached files at 300 MB before base64 ("
+          "insert": "Check "
         },
         {
-          "insert": "MOST_FILE_BYTES",
+          "insert": "~/.config/parley/config.json",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": "). Larger bundles drop video, then audio, then frames."
+          "insert": ". A nonempty "
+        },
+        {
+          "insert": "hubUrl",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " overrides the address list. Separate multiple addresses with commas."
         }
       ],
       "children": []
     },
-    "hub-srv-h": {
-      "id": "hub-srv-h",
+    "hub-check-live": {
+      "id": "hub-check-live",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Check "
+        },
+        {
+          "insert": "~/Library/Logs/Parley/parley.log",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for the address. Match an authorized entry under "
+        },
+        {
+          "insert": "~/Library/Application Support/parley/hub/sent/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to the viewer."
+        }
+      ],
+      "children": []
+    },
+    "hub-disable": {
+      "id": "hub-disable",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Only live Parley falls back to the address list. Parley Dev must have its own "
+        },
+        {
+          "insert": "hubUrl",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Both accept plain HTTP only on this Mac. Set "
+        },
+        {
+          "insert": "hubUrl",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to "
+        },
+        {
+          "insert": "\"off\"",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to stop future passes. Confirm "
+        },
+        {
+          "insert": "Hub: off",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in the log."
+        }
+      ],
+      "children": []
+    },
+    "hub-retry": {
+      "id": "hub-retry",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "Hub Server and Work Bench Viewer"
+          "insert": "Find a Missing Record"
         }
       ],
       "children": []
     },
-    "hub-srv-p": {
-      "id": "hub-srv-p",
+    "hub-errors": {
+      "id": "hub-errors",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Log or symptom",
+          "What to check"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "Hub: off",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Address, token permissions and HTTPS certificate and pin"
+          ],
+          [
+            [
+              {
+                "insert": "Hub: stopped",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "Network or token for "
+              },
+              {
+                "insert": "401",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ". Retries double from 60 seconds to 30 minutes."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "set aside",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "Read "
+              },
+              {
+                "insert": "rejected/<kind>/<client ID>",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " for the refusal. No automatic retry for "
+              },
+              {
+                "insert": "400",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "insert": "403",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "insert": "404",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "insert": "409",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "insert": "413",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " or "
+              },
+              {
+                "insert": "422",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": "."
+              }
+            ]
+          ],
+          [
+            "Older recording missing",
+            [
+              {
+                "insert": "The first configured pass writes "
+              },
+              {
+                "insert": "hub/since",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ". Earlier bundles stay local."
+              }
+            ]
+          ],
+          [
+            "Viewer unavailable",
+            "Check the viewer listener separately. The Hub can still accept records."
+          ]
+        ]
+      },
+      "children": []
+    },
+    "hub-keep": {
+      "id": "hub-keep",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "What Stays After Sync"
+        }
+      ],
+      "children": []
+    },
+    "hub-boundaries": {
+      "id": "hub-boundaries",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The server in "
+          "insert": "Stopping sync or deleting local files leaves Hub copies intact. Local limits set no Hub expiry."
+        }
+      ],
+      "children": []
+    },
+    "hub-retain": {
+      "id": "hub-retain",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Local copy",
+          "Retention rule"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "dictations/",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " in Application Support"
+              }
+            ],
+            "Waits until receipt. Parley removes accepted entries and moves refused ones beside their rejection marks."
+          ],
+          [
+            [
+              {
+                "insert": "~/Library/Caches/<bundle id>/capture/",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Seven days from capture. A configured Hub protects pending readable shots until acceptance or refusal, even with a missing token."
+          ],
+          [
+            "Recording bundle",
+            "Kept indefinitely by default. A custom cleanup limit still applies during Hub outages. Only a pending OpenCode delivery gets the delivery exemption."
+          ],
+          [
+            [
+              {
+                "insert": "private-speech/",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " in Application Support"
+              }
+            ],
+            "Outside Hub sync and recording cleanup. Remove unwanted WAV files in Finder."
+          ]
+        ]
+      },
+      "children": []
+    },
+    "hub-debug": {
+      "id": "hub-debug",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Trace a Request"
+        }
+      ],
+      "children": []
+    },
+    "hub-impl": {
+      "id": "hub-impl",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The Bun server uses Effect 4 and UUIDv5 record IDs. The Mac supplies the token to "
         },
         {
-          "insert": "server/",
+          "insert": "curl",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " runs on Bun and Effect 4 with SQLite and content-addressed files. It serves the Hub API on port 8797 and the read-only Work bench viewer on 127.0.0.1:8798."
+          "insert": " through standard input."
         }
       ],
       "children": []
@@ -385,165 +1091,192 @@
       "type": "structured-table",
       "props": {
         "columns": [
-          "Surface",
+          "Service and default port",
           "Routes",
-          "Notes"
+          "Access"
         ],
         "rows": [
           [
-            "Hub API",
             [
               {
+                "insert": "Hub · "
+              },
+              {
+                "insert": "8797",
                 "attributes": {
                   "code": true
-                },
-                "insert": "GET /healthz"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "POST /v1/records"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "POST /v1/records/{id}/reconfirm"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "GET /v1/search"
+                }
               }
             ],
-            "Requires Bearer device token except /healthz. Serves TLS unless HUB_TLS=off on loopback."
+            [
+              {
+                "insert": "GET /healthz",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "No token"
           ],
           [
-            "Work bench viewer API",
             [
               {
+                "insert": "Records · "
+              },
+              {
+                "insert": "8797",
                 "attributes": {
                   "code": true
-                },
-                "insert": "GET /api/items"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "GET /api/facets"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "GET /api/annotations/{id}"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "GET /api/appshots/{id}"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "GET /files/{sha256}"
+                }
               }
             ],
-            "Read-only on 127.0.0.1. Also preserves legacy /api/records, /audio/{sha}.flac, /api/insights, and /api/nas routes."
+            [
+              {
+                "insert": "POST /v1/records",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "insert": "GET /v1/search",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "insert": "POST /v1/records/{id}/reconfirm",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Device token. Reconfirmation checks archive audio."
+          ],
+          [
+            [
+              {
+                "insert": "Viewer · "
+              },
+              {
+                "insert": "8798",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "/api/items",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "insert": "/api/facets",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "insert": "/api/annotations/{id}",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "insert": "/api/appshots/{id}",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "insert": "/files/{sha256}",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "Read-only on "
+              },
+              {
+                "insert": "127.0.0.1",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "Archive · "
+              },
+              {
+                "insert": "8798",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "/api/records",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "insert": "/audio/{sha}.flac",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "insert": "/api/insights",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "insert": "/api/nas",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Same viewer"
           ]
-        ],
-        "title": "Hub and viewer HTTP routes"
+        ]
       },
-      "children": []
-    },
-    "hub-dev-h": {
-      "id": "hub-dev-h",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Local Run and Files"
-        }
-      ],
-      "children": []
-    },
-    "hub-dev-p": {
-      "id": "hub-dev-p",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Run the Hub locally with no "
-        },
-        {
-          "insert": ".env",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and no TLS. "
-        },
-        {
-          "insert": "bun dev",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " creates "
-        },
-        {
-          "insert": "server/.data/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " with a mode-0600 dev token and listens on 127.0.0.1:18797 (Hub) and 127.0.0.1:18798 (viewer)."
-        }
-      ],
-      "children": []
-    },
-    "hub-dev-code": {
-      "id": "hub-dev-code",
-      "type": "code",
-      "props": {
-        "language": "sh"
-      },
-      "text": [
-        {
-          "insert": "cd server\nbun install\nbun dev\nbun run typecheck && bun test"
-        }
-      ],
       "children": []
     },
     "hub-files-ft": {

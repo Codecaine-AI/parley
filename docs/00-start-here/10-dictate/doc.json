@@ -8,6 +8,557 @@
       "id": "root",
       "type": "paragraph",
       "props": {},
+      "children": [
+        "intro",
+        "dictate-demo",
+        "prepare",
+        "settings",
+        "steps",
+        "focus",
+        "start",
+        "pause",
+        "finish",
+        "check",
+        "add-screen",
+        "switch",
+        "screen-example",
+        "screen-start",
+        "screen-mark",
+        "screen-return",
+        "choose-result",
+        "lost",
+        "recover",
+        "failed-mixed",
+        "more"
+      ]
+    },
+    "intro": {
+      "id": "intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "Dictate",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " to put speech into a text field. In the demo, you pause between two sentences and check the draft before sending it."
+        }
+      ],
+      "children": []
+    },
+    "dictate-demo": {
+      "id": "dictate-demo",
+      "type": "video",
+      "props": {
+        "caption": "29 seconds, silent. The animation shows the default tap setting on a Mac.",
+        "src": "./assets/videos/dictate.mp4",
+        "title": "From speech to a draft"
+      },
+      "children": []
+    },
+    "prepare": {
+      "id": "prepare",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Before You Speak"
+        }
+      ],
+      "children": []
+    },
+    "settings": {
+      "id": "settings",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Check Microphone and Accessibility in "
+        },
+        {
+          "insert": "Settings",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/70-onboarding-and-settings/00-overview"
+            }
+          }
+        },
+        {
+          "insert": ". Use a regular text field. Parley refuses password fields. Review "
+        },
+        {
+          "insert": "Where data goes",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "00-start-here/40-where-data-goes"
+            }
+          }
+        },
+        {
+          "insert": " before dictating private text."
+        }
+      ],
+      "children": []
+    },
+    "steps": {
+      "id": "steps",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Dictate a Message"
+        }
+      ],
+      "children": []
+    },
+    "focus": {
+      "id": "focus",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Click in the message box. Check that the caret is in the right place."
+        }
+      ],
+      "children": []
+    },
+    "start": {
+      "id": "start",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Tap the right "
+        },
+        {
+          "insert": "Option",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " key by itself. The head icon means "
+        },
+        {
+          "insert": "Dictate",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ". If the bar shows "
+        },
+        {
+          "insert": "Mic…",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", wait for the recording timer before you speak."
+        }
+      ],
+      "children": []
+    },
+    "pause": {
+      "id": "pause",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Select "
+        },
+        {
+          "insert": "Pause",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " to stop the timer. Select the amber "
+        },
+        {
+          "insert": "Resume",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " button to continue."
+        }
+      ],
+      "children": []
+    },
+    "finish": {
+      "id": "finish",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Keep the same field active. While the timer runs, tap right "
+        },
+        {
+          "insert": "Option",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " again. You can also select the blue checkmark."
+        }
+      ],
+      "children": []
+    },
+    "check": {
+      "id": "check",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Read the text in the field. Correct it before you press "
+        },
+        {
+          "insert": "Send",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "add-screen": {
+      "id": "add-screen",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Add the Screen While You Speak"
+        }
+      ],
+      "children": []
+    },
+    "switch": {
+      "id": "switch",
+      "type": "callout",
+      "props": {
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "Before you add the screen, hide private content on all displays. Some older builds discard unfinished dictation when you switch. If you use one of those builds or are unsure, complete your dictation first."
+        }
+      ],
+      "children": []
+    },
+    "screen-example": {
+      "id": "screen-example",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Parley must have Screen Recording access."
+        }
+      ],
+      "children": []
+    },
+    "screen-start": {
+      "id": "screen-start",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "While you dictate, press and release "
+        },
+        {
+          "insert": "⌥⇧S",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Wait for the brush to appear."
+        }
+      ],
+      "children": []
+    },
+    "screen-mark": {
+      "id": "screen-mark",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Hold "
+        },
+        {
+          "insert": "Shift",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and circle the header. Say “Move this up.”"
+        }
+      ],
+      "children": []
+    },
+    "screen-return": {
+      "id": "screen-return",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Release "
+        },
+        {
+          "insert": "Shift",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", then tap right "
+        },
+        {
+          "insert": "Option",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " alone to stop screen capture and keep speaking."
+        }
+      ],
+      "children": []
+    },
+    "choose-result": {
+      "id": "choose-result",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Check the active field. "
+        },
+        {
+          "insert": "Finish",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " in Dictate discards the unfinished screen recording and inserts one transcript of all unpaused speech. To keep the marks, press "
+        },
+        {
+          "insert": "⌥⇧S",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to return to Annotate before you select "
+        },
+        {
+          "insert": "Finish",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ". See "
+        },
+        {
+          "insert": "Bottom bar",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "00-start-here/30-bottom-bar"
+            }
+          }
+        },
+        {
+          "insert": " for both results."
+        }
+      ],
+      "children": []
+    },
+    "lost": {
+      "id": "lost",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "If You See No Text"
+        }
+      ],
+      "children": []
+    },
+    "recover": {
+      "id": "recover",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Check the field first to avoid a duplicate. If the bar says "
+        },
+        {
+          "insert": "Copied",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", click the field and press "
+        },
+        {
+          "insert": "⌘V",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " once. If the field is empty and "
+        },
+        {
+          "insert": "Copied",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " never appeared, check "
+        },
+        {
+          "insert": "Find a Queued Take",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "Dictate mode",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture/30-dictate-mode"
+            }
+          }
+        },
+        {
+          "insert": " before dictating again. The queue can still contain your words."
+        }
+      ],
+      "children": []
+    },
+    "failed-mixed": {
+      "id": "failed-mixed",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "If you used both modes and got no transcript, check "
+        },
+        {
+          "insert": "Show Private Speech in Finder",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " in the Parley menu. See "
+        },
+        {
+          "insert": "Crash recovery",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/30-safety-and-recovery/10-crash-recovery"
+            }
+          }
+        },
+        {
+          "insert": " for the limits."
+        }
+      ],
+      "children": []
+    },
+    "more": {
+      "id": "more",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "If releasing the key inserts your words, check the hold setting in "
+        },
+        {
+          "insert": "Dictate mode",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture/30-dictate-mode"
+            }
+          }
+        },
+        {
+          "insert": ". For the effect of "
+        },
+        {
+          "insert": "Esc",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", see "
+        },
+        {
+          "insert": "Bottom bar",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "00-start-here/30-bottom-bar"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
       "children": []
     }
   }

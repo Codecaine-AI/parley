@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "doc-5920701503eea6576c50e171f12ccd8d",
-  "title": "Capture Bundle and Paste",
+  "title": "Bundle and paste",
   "root": "root",
   "blocks": {
     "root": {
@@ -10,66 +10,30 @@
       "props": {},
       "children": [
         "open",
-        "h-where",
-        "where-lead",
-        "g-where-folder",
-        "g-where-name",
-        "h-files",
-        "files-lead",
         "files-tree",
         "h-paste",
         "paste-lead",
-        "paste-template",
-        "paste-table-lead",
-        "paste-table",
-        "paste-bl-lead",
-        "g-paste-header",
-        "g-paste-optional",
-        "h-kf-lines",
-        "kf-lead",
+        "open-sheet",
+        "open-frame",
+        "check-motion",
+        "example-lead",
         "kf-template",
-        "kf-bl-lead",
-        "g-kf-markers",
-        "g-kf-words",
-        "kf-rules",
-        "h-appstate",
-        "as-lead",
-        "as-example",
-        "as-link",
-        "h-example",
-        "ex-lead",
-        "ex-code",
-        "h-clip",
-        "clip-lead",
-        "clip-table",
-        "clip-bl-lead",
-        "g-clip-text",
-        "g-clip-image",
-        "clip-session",
+        "clip-image",
         "h-dig",
         "dig-lead",
         "dig-table",
-        "dig-b1",
-        "h-box",
-        "box-lead",
-        "box-table",
-        "box-json",
-        "box-paste-lead",
-        "box-xml",
-        "box-probe",
+        "lookup",
+        "default-paths",
+        "roots",
+        "custom",
+        "media",
         "h-manifest",
-        "man-lead",
-        "ss-bundle",
-        "ss-target",
-        "ss-transcript",
-        "ss-stroke",
-        "ss-mark",
-        "ss-event",
+        "manifest-lead",
         "ss-keyframe",
-        "ss-autocrop",
-        "ss-windows",
-        "ss-device",
-        "ss-dest"
+        "mark",
+        "paste-sections",
+        "paste-table",
+        "app-state"
       ]
     },
     "open": {
@@ -78,107 +42,40 @@
       "props": {},
       "text": [
         {
-          "insert": "A capture is one "
+          "insert": "An agent can use the ID in "
         },
         {
-          "insert": ".parley",
+          "insert": "<parley_capture>",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " folder (old bundles end in "
+          "insert": " to find the recording folder, or "
         },
         {
-          "insert": ".scrawl",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ") that holds the images, text, and data of one recording. Its "
-        },
-        {
-          "insert": "summary.md",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is the paste carried to an agent. Its "
-        },
-        {
-          "insert": "parley.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is the manifest storing every stroke, mark, event, and keyframe. This page shows the folder, paste template, and manifest shape."
-        }
-      ],
-      "children": []
-    },
-    "h-where": {
-      "id": "h-where",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Where Captures Live"
-        }
-      ],
-      "children": []
-    },
-    "where-lead": {
-      "id": "where-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Every capture is one folder inside the captures folder, named by its capture id."
-        }
-      ],
-      "children": []
-    },
-    "g-where-folder": {
-      "id": "g-where-folder",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Folder",
+          "insert": "bundle",
           "attributes": {
             "bold": true
           }
-        }
-      ],
-      "children": [
-        "where-1",
-        "where-2"
-      ]
-    },
-    "where-1": {
-      "id": "where-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The live app writes each capture to "
         },
         {
-          "insert": "~/Library/Application Support/parley/captures/",
+          "insert": ", on your Mac. The "
+        },
+        {
+          "insert": "feedback demo",
           "attributes": {
-            "code": true
+            "reference": {
+              "kind": "doc",
+              "path": "00-start-here"
+            }
           }
         },
         {
-          "insert": ". Parley Dev writes to "
+          "insert": " uses "
         },
         {
-          "insert": "~/Library/Application Support/parley-dev/captures/",
+          "insert": "parley-example",
           "attributes": {
             "code": true
           }
@@ -189,9 +86,495 @@
       ],
       "children": []
     },
-    "where-2": {
-      "id": "where-2",
+    "files-tree": {
+      "id": "files-tree",
+      "type": "file-tree",
+      "props": {
+        "entries": [
+          {
+            "path": "parley-example.parley/",
+            "note": "Sample recording, 10 seconds"
+          },
+          {
+            "path": "parley-example.parley/contact-sheet.png",
+            "note": "Both moments in time order"
+          },
+          {
+            "path": "parley-example.parley/frames/",
+            "note": "One image per moment"
+          },
+          {
+            "path": "parley-example.parley/frames/frame-01.png",
+            "note": "Click Show details"
+          },
+          {
+            "path": "parley-example.parley/frames/frame-02.png",
+            "note": "Circle around Team update"
+          },
+          {
+            "path": "parley-example.parley/summary.md",
+            "note": "Text at the end of recording"
+          },
+          {
+            "path": "parley-example.parley/parley.json",
+            "note": "Manifest with times, marks and file names"
+          },
+          {
+            "path": "parley-example.parley/frames-full/",
+            "note": "Same numbers before the crop"
+          },
+          {
+            "path": "parley-example.parley/contact-sheet-full.png",
+            "note": "Uncropped sheet"
+          },
+          {
+            "path": "parley-example.parley/recording.mp4",
+            "note": "Mac screen video"
+          },
+          {
+            "path": "parley-example.parley/audio.wav",
+            "note": "Microphone audio"
+          }
+        ]
+      },
+      "children": []
+    },
+    "h-paste": {
+      "id": "h-paste",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Find the Mark in the Paste"
+        }
+      ],
+      "children": []
+    },
+    "paste-lead": {
+      "id": "paste-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The paste contains text and paths. The agent must have access to those files or a copy of the bundle."
+        }
+      ],
+      "children": []
+    },
+    "open-sheet": {
+      "id": "open-sheet",
       "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Open "
+        },
+        {
+          "insert": "contact-sheet.png",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " from "
+        },
+        {
+          "insert": "<instructions>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Match the white image number to "
+        },
+        {
+          "insert": "n",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in the corresponding "
+        },
+        {
+          "insert": "<moment>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "open-frame": {
+      "id": "open-frame",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Open the path in "
+        },
+        {
+          "insert": "<image>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for moment 2. Check for the circle around "
+        },
+        {
+          "insert": "Team update",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "check-motion": {
+      "id": "check-motion",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Read "
+        },
+        {
+          "insert": "<said>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and compare frames 1 and 2 for changes after the click."
+        },
+        {
+          "insert": " To find the click in the video, follow "
+        },
+        {
+          "insert": "Agent tools",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "20-agent-tools"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "example-lead": {
+      "id": "example-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The circle starts at "
+        },
+        {
+          "insert": "0:03",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Parley selects the image at "
+        },
+        {
+          "insert": "0:04",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Lines 22 to 27 of the sample "
+        },
+        {
+          "insert": "summary.md",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " show the mark and words."
+        }
+      ],
+      "children": []
+    },
+    "kf-template": {
+      "id": "kf-template",
+      "type": "code",
+      "props": {
+        "annotations": [
+          {
+            "lines": "1-3",
+            "note": "The mark time uses the first stroke. The image shows the completed circle."
+          },
+          {
+            "lines": "4-6",
+            "note": "A later sentence stays with this moment until another one starts."
+          }
+        ],
+        "language": "xml"
+      },
+      "text": [
+        {
+          "insert": "            <marks>\n                - 0:03 circled “Team update”\n            </marks>\n            <said>\n                this header jumps down. It should stay still.\n            </said>"
+        }
+      ],
+      "children": []
+    },
+    "clip-image": {
+      "id": "clip-image",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "If the agent cannot open files, paste the text first. "
+        },
+        {
+          "insert": "Copy image",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " replaces the clipboard text with the sheet. Check it for private content before attaching it."
+        }
+      ],
+      "children": []
+    },
+    "h-dig": {
+      "id": "h-dig",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Look Up the Recording on the Mac"
+        }
+      ],
+      "children": []
+    },
+    "dig-lead": {
+      "id": "dig-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use the "
+        },
+        {
+          "insert": "command line",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/20-command-line"
+            }
+          }
+        },
+        {
+          "insert": " for your build. Replace "
+        },
+        {
+          "insert": "parley-example",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with the pasted ID or the quoted path to your copy. Follow the sample from folder to mark."
+        }
+      ],
+      "children": []
+    },
+    "dig-table": {
+      "id": "dig-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Question",
+          "Command"
+        ],
+        "rows": [
+          [
+            "Which folder did Parley find?",
+            [
+              {
+                "insert": "parley inspect parley-example",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Which mark belongs to frame 2?",
+            [
+              {
+                "insert": "parley inspect parley-example --marks",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "What does the manifest say?",
+            [
+              {
+                "insert": "parley inspect parley-example --json",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "How did the circle appear?",
+            [
+              {
+                "insert": "parley zoom parley-example --mark m1",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ]
+        ],
+        "title": "Questions about the sample"
+      },
+      "children": []
+    },
+    "lookup": {
+      "id": "lookup",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Check the ID and "
+        },
+        {
+          "insert": "<bundle path>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". An existing local path takes priority. Otherwise Parley tries "
+        },
+        {
+          "insert": "ID.parley",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in its captures folder. For older recordings, it also tries "
+        },
+        {
+          "insert": "ID.scrawl",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". The name "
+        },
+        {
+          "insert": "latest",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " can select another recording."
+        }
+      ],
+      "children": []
+    },
+    "default-paths": {
+      "id": "default-paths",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The live and Dev commands use separate default folders."
+        }
+      ],
+      "children": []
+    },
+    "roots": {
+      "id": "roots",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Command",
+          "Captures folder"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "parley",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "~/Library/Application Support/parley/captures/",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "parley-dev",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "~/Library/Application Support/parley-dev/captures/",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ]
+        ],
+        "title": "Default folders on the Mac"
+      },
+      "children": []
+    },
+    "custom": {
+      "id": "custom",
+      "type": "paragraph",
       "props": {},
       "text": [
         {
@@ -201,16 +584,7 @@
           }
         },
         {
-          "insert": " (or legacy "
-        },
-        {
-          "insert": "SCRAWL_CAPTURES_DIR",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ") overrides that folder, then "
+          "insert": " overrides "
         },
         {
           "insert": "capturesDir",
@@ -228,56 +602,19 @@
           }
         },
         {
-          "insert": ". "
+          "insert": ". An unusable "
         },
         {
-          "insert": "handoff::default_captures_dir",
+          "insert": "capturesDir",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " falls back to the built-in folder if the chosen one is unusable."
-        }
-      ],
-      "children": []
-    },
-    "g-where-name": {
-      "id": "g-where-name",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Name and Access",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "where-3",
-        "where-4"
-      ]
-    },
-    "where-3": {
-      "id": "where-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The folder name is the capture id plus "
+          "insert": " falls back to the default. If lookup fails, pass the full folder or manifest path. See "
         },
         {
-          "insert": ".parley",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". "
-        },
-        {
-          "insert": "make_bundle_id",
+          "insert": "resolve_bundle_dir",
           "attributes": {
             "code": true
           }
@@ -286,85 +623,99 @@
           "insert": " in "
         },
         {
-          "insert": "src/main.rs",
+          "insert": "src/handoff.rs",
           "attributes": {
-            "code": true,
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "media": {
+      "id": "media",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Zoom uses the video. With "
+        },
+        {
+          "insert": ".media-pending",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", wait for the copy to complete. For "
+        },
+        {
+          "insert": ".media-cleaned",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", check "
+        },
+        {
+          "insert": "media retention",
+          "attributes": {
             "reference": {
-              "kind": "source",
-              "path": "src/main.rs"
+              "kind": "doc",
+              "path": "10-system-design/80-export-and-retention"
             }
           }
         },
         {
-          "insert": " formats the id as "
+          "insert": ". For a missing manifest, follow "
         },
         {
-          "insert": "parley-<epoch ms>-<pid in hex>",
+          "insert": "crash recovery",
           "attributes": {
-            "code": true
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/30-safety-and-recovery/10-crash-recovery"
+            }
           }
         },
         {
-          "insert": " and appends "
-        },
-        {
-          "insert": "-<n>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " for later ids in the same process."
+          "insert": "."
         }
       ],
       "children": []
     },
-    "where-4": {
-      "id": "where-4",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "write_bundle_artifacts",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " sets the folder to mode "
-        },
-        {
-          "insert": "0700",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", so only the user can read it."
-        }
-      ],
-      "children": []
-    },
-    "h-files": {
-      "id": "h-files",
+    "h-manifest": {
+      "id": "h-manifest",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "Bundle Files"
+          "insert": "Trace a Moment to the Manifest"
         }
       ],
       "children": []
     },
-    "files-lead": {
-      "id": "files-lead",
+    "manifest-lead": {
+      "id": "manifest-lead",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The finish step writes keyframes, contact sheet, "
+          "insert": "A keyframe is one image in the summary. Match "
+        },
+        {
+          "insert": "keyframes[].index",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
         },
         {
           "insert": "parley.json",
@@ -373,19 +724,100 @@
           }
         },
         {
-          "insert": ", and "
+          "insert": " to the white number. The second sample entry follows the "
         },
         {
-          "insert": "summary.md",
+          "insert": "Keyframe",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " through "
+          "insert": " definition in "
         },
         {
-          "insert": "write_bundle_artifacts",
+          "insert": "src/model.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "ss-keyframe": {
+      "id": "ss-keyframe",
+      "type": "state-shape",
+      "props": {
+        "description": "Sample from the manifest. Times exclude pauses.",
+        "example": "{\n  \"index\": 2,\n  \"t\": 4833,\n  \"reason\": \"mark\",\n  \"file\": \"frames/frame-02.png\",\n  \"event\": \"circled region x 0.23–0.50, y 0.23–0.35 over “Team update”\",\n  \"said\": \"this header jumps down. It should stay still.\",\n  \"markId\": \"m1\"\n}",
+        "fields": [
+          {
+            "name": "index",
+            "type": "usize",
+            "description": "Image number, starting at 1."
+          },
+          {
+            "name": "t",
+            "type": "u64",
+            "description": "Milliseconds from the start of the recording."
+          },
+          {
+            "name": "reason",
+            "type": "KeyframeReason",
+            "description": "One of `mark`, `click`, `laser`, `scene_change`, `speech` or `initial`."
+          },
+          {
+            "name": "file",
+            "type": "String",
+            "description": "Path inside the bundle."
+          },
+          {
+            "name": "event",
+            "type": "String",
+            "description": "Description before the paste removes positions."
+          },
+          {
+            "name": "said",
+            "type": "String",
+            "description": "Words for this moment.",
+            "required": false
+          },
+          {
+            "name": "markId",
+            "type": "String",
+            "description": "First mark on this image.",
+            "required": false
+          },
+          {
+            "name": "cursor",
+            "type": "[f32, 2]",
+            "description": "Pointer position as fractions of the capture.",
+            "required": false
+          },
+          {
+            "name": "appshot",
+            "type": "String",
+            "description": "Saved window state for this image.",
+            "required": false
+          }
+        ],
+        "name": "Keyframe"
+      },
+      "children": []
+    },
+    "mark": {
+      "id": "mark",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Find "
+        },
+        {
+          "insert": "m1",
           "attributes": {
             "code": true
           }
@@ -394,271 +826,66 @@
           "insert": " in "
         },
         {
-          "insert": "src/capture.rs",
+          "insert": "marks",
           "attributes": {
-            "code": true,
+            "code": true
+          }
+        },
+        {
+          "insert": ". Its "
+        },
+        {
+          "insert": "frame",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " matches "
+        },
+        {
+          "insert": "file",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Its first stroke has index 0. See "
+        },
+        {
+          "insert": "how multiple marks share an image",
+          "attributes": {
             "reference": {
-              "kind": "source",
-              "path": "src/capture.rs"
+              "kind": "doc",
+              "path": "10-system-design/30-keyframes-and-images"
             }
           }
         },
         {
-          "insert": ". Recording, auto-crop, app shots, phone delivery, and retention add the other files. Orange marks heavy media ("
-        },
-        {
-          "insert": "handoff::HEAVY_MEDIA",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and "
-        },
-        {
-          "insert": "zoom/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ") that retention can remove."
+          "insert": "."
         }
       ],
       "children": []
     },
-    "files-tree": {
-      "id": "files-tree",
-      "type": "file-tree",
-      "props": {
-        "entries": [
-          {
-            "note": "one capture (older bundles end in .scrawl)",
-            "path": "parley-1795022226471-4475.parley/"
-          },
-          {
-            "note": "the paste: plain text that an agent reads first",
-            "path": "parley-1795022226471-4475.parley/summary.md"
-          },
-          {
-            "note": "the manifest, ParleyBundle as pretty-printed JSON (scrawl.json in old bundles)",
-            "path": "parley-1795022226471-4475.parley/parley.json"
-          },
-          {
-            "note": "every keyframe on one image, cropped when auto-crop ran",
-            "path": "parley-1795022226471-4475.parley/contact-sheet.png"
-          },
-          {
-            "color": "orange",
-            "note": "the uncropped contact sheet, auto-cropped Screen captures only",
-            "path": "parley-1795022226471-4475.parley/contact-sheet-full.png"
-          },
-          {
-            "note": "one image per keyframe",
-            "path": "parley-1795022226471-4475.parley/frames/"
-          },
-          {
-            "note": "frame-XX.png, numbered from 01 like the keyframes",
-            "path": "parley-1795022226471-4475.parley/frames/frame-01.png"
-          },
-          {
-            "color": "orange",
-            "note": "the uncropped keyframes with the same file names, auto-crop only",
-            "path": "parley-1795022226471-4475.parley/frames-full/"
-          },
-          {
-            "color": "orange",
-            "note": "the Mac screen recording",
-            "path": "parley-1795022226471-4475.parley/recording.mp4"
-          },
-          {
-            "color": "orange",
-            "note": "a cabled iPhone recording. A ParleyKit import keeps its movie extension",
-            "path": "parley-1795022226471-4475.parley/recording.mov"
-          },
-          {
-            "color": "orange",
-            "note": "the microphone audio that the transcriber reads",
-            "path": "parley-1795022226471-4475.parley/audio.wav"
-          },
-          {
-            "note": "app shots, only with Save app state on (macOS)",
-            "path": "parley-1795022226471-4475.parley/appshots/"
-          },
-          {
-            "note": "one file per distinct window state",
-            "path": "parley-1795022226471-4475.parley/appshots/shot-01.json"
-          },
-          {
-            "note": "each time a shot was seen",
-            "path": "parley-1795022226471-4475.parley/appshots/timeline.json"
-          },
-          {
-            "note": "shots written while recording. The finish step turns them into the files above",
-            "path": "parley-1795022226471-4475.parley/appshots/.spool/"
-          },
-          {
-            "note": "the ParleyKit timeline that an iPhone import came with",
-            "path": "parley-1795022226471-4475.parley/timeline.json"
-          },
-          {
-            "color": "orange",
-            "note": "sheets from parley zoom and frame ranges from parley frames",
-            "path": "parley-1795022226471-4475.parley/zoom/"
-          },
-          {
-            "note": "the recovery journal while the build runs, removed when it ends",
-            "path": "parley-1795022226471-4475.parley/unfinished.json"
-          },
-          {
-            "note": "present while parley recover builds the capture",
-            "path": "parley-1795022226471-4475.parley/.recovering"
-          },
-          {
-            "note": "waits for a speech model, then the bundle is transcribed again in place",
-            "path": "parley-1795022226471-4475.parley/.transcript-pending"
-          },
-          {
-            "note": "in a copy on another Mac while its heavy media still arrives",
-            "path": "parley-1795022226471-4475.parley/.media-pending"
-          },
-          {
-            "note": "on this Mac while the heavy media streams to another Mac",
-            "path": "parley-1795022226471-4475.parley/.media-sending"
-          },
-          {
-            "note": "when retention moved the heavy media to the Trash, and after how many days",
-            "path": "parley-1795022226471-4475.parley/.media-cleaned"
-          },
-          {
-            "note": "keeps the capture forever",
-            "path": "parley-1795022226471-4475.parley/.pinned"
-          },
-          {
-            "note": "a forward to OpenCode that is still retried",
-            "path": "parley-1795022226471-4475.parley/.deliver.json"
-          },
-          {
-            "note": "a forward that was given up on after 24 hours",
-            "path": "parley-1795022226471-4475.parley/.deliver-failed.json"
-          }
-        ]
-      },
-      "children": []
-    },
-    "h-paste": {
-      "id": "h-paste",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "The Paste"
-        }
-      ],
-      "children": []
-    },
-    "paste-lead": {
-      "id": "paste-lead",
+    "paste-sections": {
+      "id": "paste-sections",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "summary_xml",
+          "insert": "Check these sections in paste order. For missing words, see "
+        },
+        {
+          "insert": "Transcription",
           "attributes": {
-            "code": true
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/35-transcription"
+            }
           }
         },
         {
-          "insert": " in "
-        },
-        {
-          "insert": "src/paste_xml.rs",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " builds the paste from the manifest, and "
-        },
-        {
-          "insert": "sketch::summary_markdown_with",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " calls it. The finish step saves it as "
-        },
-        {
-          "insert": "summary.md",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and the clipboard gets the same text. The first line of "
-        },
-        {
-          "insert": "<instructions>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " names "
-        },
-        {
-          "insert": "contact-sheet.png",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " by its absolute path, and each "
-        },
-        {
-          "insert": "<image>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is an absolute path too. The paste is one "
-        },
-        {
-          "insert": "<scrawl_capture>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " block of nested XML sections, and the template below shows every section in its order:"
-        }
-      ],
-      "children": []
-    },
-    "paste-template": {
-      "id": "paste-template",
-      "type": "code",
-      "props": {
-        "language": "xml"
-      },
-      "text": [
-        {
-          "insert": "<parley_capture id=\"<capture id>\" duration=\"M:SS\">\n    <instructions>\n        First, open <absolute bundle folder>/contact-sheet.png.\n        It shows every moment on one image, numbered by the white chip in its corner. ...\n    </instructions>\n\n    <source app=\"<app>\" window=\"<title>\" screen=\"<screen>\" cropped_to=\"<label>\" uncropped=\"frames-full/\" />\n    <bundle path=\"<absolute bundle folder>\" />\n    <destination session=\"<session id>\" title=\"<title>\" page=\"<url>\" />\n    <app_shots command=\"parley appshot <capture id> --frame N\" />\n    <context>\n        - <key>: <value>\n    </context>\n    <note>\n        <note>\n    </note>\n    <no_transcript>\n        <reason>\n    </no_transcript>\n\n    <moments count=\"N\">\n        <moment n=\"1\" t=\"M:SS\"> ... </moment>\n    </moments>\n</parley_capture>"
-        }
-      ],
-      "children": []
-    },
-    "paste-table-lead": {
-      "id": "paste-table-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Each row of this table is one section of the template, in the same order, with the manifest state that adds it:"
+          "insert": "."
         }
       ],
       "children": []
@@ -668,21 +895,12 @@
       "type": "structured-table",
       "props": {
         "columns": [
-          "Section",
-          "Appears when"
+          "Paste",
+          "Source or condition"
         ],
         "rows": [
           [
             [
-              {
-                "insert": "<instructions>",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": ", "
-              },
               {
                 "insert": "<source>",
                 "attributes": {
@@ -699,7 +917,7 @@
                 }
               }
             ],
-            "Always"
+            "Target, crop and folder path. Window history stays in the manifest."
           ],
           [
             [
@@ -708,22 +926,10 @@
                 "attributes": {
                   "code": true
                 }
-              }
-            ],
-            [
-              {
-                "insert": "destination",
-                "attributes": {
-                  "code": true
-                }
               },
               {
-                "insert": " is set"
-              }
-            ]
-          ],
-          [
-            [
+                "insert": ", "
+              },
               {
                 "insert": "<app_shots>",
                 "attributes": {
@@ -731,17 +937,7 @@
                 }
               }
             ],
-            [
-              {
-                "insert": "A keyframe has an "
-              },
-              {
-                "insert": "appshot",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ]
+            "Saved session or window state"
           ],
           [
             [
@@ -750,22 +946,10 @@
                 "attributes": {
                   "code": true
                 }
-              }
-            ],
-            [
-              {
-                "insert": "The app set "
               },
               {
-                "insert": "context",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ]
-          ],
-          [
-            [
+                "insert": ", "
+              },
               {
                 "insert": "<note>",
                 "attributes": {
@@ -773,17 +957,7 @@
                 }
               }
             ],
-            [
-              {
-                "insert": "note",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " is not blank"
-              }
-            ]
+            "App values or a nonblank note."
           ],
           [
             [
@@ -794,17 +968,7 @@
                 }
               }
             ],
-            [
-              {
-                "insert": "transcript.missing",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " is set and the text is empty"
-              }
-            ]
+            "Empty speech text with a reason"
           ],
           [
             [
@@ -815,1107 +979,35 @@
                 }
               }
             ],
-            "The capture has at least one keyframe"
+            "One entry per keyframe. Without frames, look for events or speech instead."
           ]
         ],
-        "title": "Paste sections and when each appears"
+        "title": "What the summary can include"
       },
       "children": []
     },
-    "paste-bl-lead": {
-      "id": "paste-bl-lead",
+    "app-state": {
+      "id": "app-state",
       "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The sections above the moments take their text from the manifest, with a privacy rule and a length rule."
-        }
-      ],
-      "children": []
-    },
-    "g-paste-header": {
-      "id": "g-paste-header",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Source",
+          "insert": "Copy",
           "attributes": {
             "bold": true
           }
-        }
-      ],
-      "children": [
-        "paste-b1",
-        "paste-b2"
-      ]
-    },
-    "paste-b1": {
-      "id": "paste-b1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "<source>",
-          "attributes": {
-            "code": true
-          }
         },
         {
-          "insert": " names the "
+          "insert": " rebuilds the text with the current "
         },
         {
-          "insert": "app",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", or "
-        },
-        {
-          "insert": "Display",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and the "
-        },
-        {
-          "insert": "window",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " title when it differs from the app name. An iPhone capture names the "
-        },
-        {
-          "insert": "device",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", then the "
-        },
-        {
-          "insert": "app",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "version",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and "
-        },
-        {
-          "insert": "build",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "paste-b2": {
-      "id": "paste-b2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The window title goes through "
-        },
-        {
-          "insert": "privacy::window_title",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " first. The titles in the window log ("
-        },
-        {
-          "insert": "windows",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ") stay in "
-        },
-        {
-          "insert": "parley.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and never reach the paste."
-        }
-      ],
-      "children": []
-    },
-    "g-paste-optional": {
-      "id": "g-paste-optional",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Optional Sections",
+          "insert": "Save app state",
           "attributes": {
             "bold": true
           }
-        }
-      ],
-      "children": [
-        "paste-b3",
-        "paste-b4",
-        "paste-b5"
-      ]
-    },
-    "paste-b3": {
-      "id": "paste-b3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "<app_shots>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " names the command of the build that wrote it: "
-        },
-        {
-          "insert": "parley",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", or "
-        },
-        {
-          "insert": "parley-dev",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in Parley Dev. Older captures start with "
-        },
-        {
-          "insert": "<scrawl_capture>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and the skill accepts both."
-        }
-      ],
-      "children": []
-    },
-    "paste-b4": {
-      "id": "paste-b4",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A screen name, or a "
-        },
-        {
-          "insert": "context",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " key or value from the app, is one line cut to 60 characters, ending in "
-        },
-        {
-          "insert": "…",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "paste-b5": {
-      "id": "paste-b5",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A capture with no keyframes lists its app events in "
-        },
-        {
-          "insert": "<events>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". With no app events either, it puts the whole transcript in "
-        },
-        {
-          "insert": "<said>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "h-kf-lines": {
-      "id": "h-kf-lines",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Moments"
-        }
-      ],
-      "children": []
-    },
-    "kf-lead": {
-      "id": "kf-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Each keyframe is one "
-        },
-        {
-          "insert": "<moment>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". Its "
-        },
-        {
-          "insert": "n",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is the number in the corner chip of its image, and "
-        },
-        {
-          "insert": "t",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is its time. A moment holds these sections, each only when it has content:"
-        }
-      ],
-      "children": []
-    },
-    "kf-template": {
-      "id": "kf-template",
-      "type": "code",
-      "props": {
-        "language": "xml"
-      },
-      "text": [
-        {
-          "insert": "<moment n=\"N\" t=\"M:SS\" screen=\"<screen>\">\n    <image><absolute bundle folder>/frames/frame-NN.png</image>\n    <action><what cut the keyframe></action>\n    <marks>\n        - M:SS <mark>\n    </marks>\n    <events>\n        - M:SS <event>\n    </events>\n    <said>\n        <words said>\n    </said>\n</moment>"
-        }
-      ],
-      "children": []
-    },
-    "kf-bl-lead": {
-      "id": "kf-bl-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Each section comes from the keyframe or from the screens, marks and events around it. No section gives coordinates, because a position is in full-capture space and the frames are often cropped."
-        }
-      ],
-      "children": []
-    },
-    "g-kf-markers": {
-      "id": "g-kf-markers",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Screen and Action",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "kf-b1",
-        "kf-b2",
-        "kf-b3"
-      ]
-    },
-    "kf-b1": {
-      "id": "kf-b1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "screen",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " appears when the screen that the app named differs from the last screen the paste showed. ParleyKit apps name their screens."
-        }
-      ],
-      "children": []
-    },
-    "kf-b2": {
-      "id": "kf-b2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "<action>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is what cut the keyframe, without its position, such as "
-        },
-        {
-          "insert": "clicked",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "tapped “Back”",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "flagged this moment",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " or "
-        },
-        {
-          "insert": "screen changed",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "kf-b3": {
-      "id": "kf-b3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A keyframe cut on an ink mark, on speech or at the start shows "
-        },
-        {
-          "insert": "<action>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " only when the moment has no marks, events or words."
-        }
-      ],
-      "children": []
-    },
-    "g-kf-words": {
-      "id": "g-kf-words",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Marks, Events and Words",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "kf-b4",
-        "kf-b7",
-        "kf-b5",
-        "kf-b6"
-      ]
-    },
-    "kf-b4": {
-      "id": "kf-b4",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "<marks>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " lists the ink marks that the keyframe draws, also when words were said over them. A flag is the moment's "
-        },
-        {
-          "insert": "<action>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " instead."
-        }
-      ],
-      "children": []
-    },
-    "kf-b7": {
-      "id": "kf-b7",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "One ⇧-click can leave a tap, a pin and a partial mark. "
-        },
-        {
-          "insert": "paste_xml::mark_lines",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " shows them as one pin line when the tap or mark touches the pin within 1 second."
-        }
-      ],
-      "children": []
-    },
-    "kf-b5": {
-      "id": "kf-b5",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "<events>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " holds the app events and context changes from the keyframe's time to the next keyframe. The first moment also takes the ones before it."
-        }
-      ],
-      "children": []
-    },
-    "kf-b6": {
-      "id": "kf-b6",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "<said>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " holds the keyframe's "
-        },
-        {
-          "insert": "said",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", wrapped at 96 columns. Every section escapes "
-        },
-        {
-          "insert": "&",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "<",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and "
-        },
-        {
-          "insert": ">",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "kf-rules": {
-      "id": "kf-rules",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Keyframes and Images",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-keyframes-and-images"
-            }
-          }
-        },
-        {
-          "insert": " says how keyframes are chosen and which words each one owns."
-        }
-      ],
-      "children": []
-    },
-    "h-appstate": {
-      "id": "h-appstate",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "With Save App State On"
-        }
-      ],
-      "children": []
-    },
-    "as-lead": {
-      "id": "as-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "With Save app state on, clicks and marks name what they landed on, such as "
-        },
-        {
-          "insert": "clicked button “Files”",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". Each moment's "
-        },
-        {
-          "insert": "<events>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " also lists the clicks, keys and drags from "
-        },
-        {
-          "insert": "agent_context::events",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and the window changes of a Screen capture. The click that cut a click keyframe is left out, because it is that moment's "
-        },
-        {
-          "insert": "<action>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ":"
-        }
-      ],
-      "children": []
-    },
-    "as-example": {
-      "id": "as-example",
-      "type": "code",
-      "props": {
-        "language": "xml"
-      },
-      "text": [
-        {
-          "insert": "<moment n=\"2\" t=\"0:09\">\n    <image>/…/frames/frame-02.png</image>\n    <marks>\n        - 0:10 circled button “Area”\n        - 0:12 underlined (2 strokes)\n    </marks>\n    <events>\n        - 0:13 pressed ⌘K\n        - 0:15 clicked ×3\n    </events>\n    <said>\n        This one is wrong, and so is this label.\n    </said>\n</moment>"
-        }
-      ],
-      "children": []
-    },
-    "as-link": {
-      "id": "as-link",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "App State and Privacy",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/40-app-state-and-privacy"
-            }
-          }
-        },
-        {
-          "insert": " owns the rules for these lines and what app state never keeps."
-        }
-      ],
-      "children": []
-    },
-    "h-example": {
-      "id": "h-example",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Example Paste"
-        }
-      ],
-      "children": []
-    },
-    "ex-lead": {
-      "id": "ex-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "A Screen capture of Chrome, with auto-crop, two clicks and a ⇧-click pin, gives a paste like this one. The words are shortened, and the sections match a real bundle."
-        }
-      ],
-      "children": []
-    },
-    "ex-code": {
-      "id": "ex-code",
-      "type": "code",
-      "props": {
-        "language": "xml"
-      },
-      "text": [
-        {
-          "insert": "<parley_capture id=\"parley-1795095712207-71a2-2\" duration=\"0:49\">\n    <instructions>\n        First, open /Users/you/Library/Application Support/parley/captures/parley-1795095712207-71a2-2.parley/contact-sheet.png.\n        It shows every moment on one image, numbered by the white chip in its corner. Read it\n        before you change anything: the marks and words only make sense on the images. Open a\n        moment's image for full size.\n    </instructions>\n\n    <source app=\"Google Chrome\" window=\"Knowledge System\" cropped_to=\"Google Chrome\"\n            uncropped=\"frames-full/\" />\n    <bundle path=\"/Users/you/Library/Application Support/parley/captures/parley-1795095712207-71a2-2.parley\" />\n\n    <moments count=\"3\">\n        <moment n=\"1\" t=\"0:09\">\n            <image>/Users/you/Library/Application Support/parley/captures/parley-1795095712207-71a2-2.parley/frames/frame-01.png</image>\n            <action>clicked</action>\n            <said>\n                Option three is the best, where we can see the pieces here.\n            </said>\n        </moment>\n        <moment n=\"2\" t=\"0:18\">\n            <image>/Users/you/Library/Application Support/parley/captures/parley-1795095712207-71a2-2.parley/frames/frame-02.png</image>\n            <marks>\n                - 0:18 pin 1, with ink drawn from it\n            </marks>\n            <said>\n                This text feels a little big on this page.\n            </said>\n        </moment>\n        <moment n=\"3\" t=\"0:20\">\n            <image>/Users/you/Library/Application Support/parley/captures/parley-1795095712207-71a2-2.parley/frames/frame-03.png</image>\n            <action>clicked</action>\n        </moment>\n    </moments>\n</parley_capture>"
-        }
-      ],
-      "children": []
-    },
-    "h-clip": {
-      "id": "h-clip",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Clipboard Versus Disk"
-        }
-      ],
-      "children": []
-    },
-    "clip-lead": {
-      "id": "clip-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The clipboard carries text, and the folder keeps everything else. The paste names the folder by its absolute path, so an agent can open the images and the manifest. Each row is one kind of content:"
-        }
-      ],
-      "children": []
-    },
-    "clip-table": {
-      "id": "clip-table",
-      "type": "structured-table",
-      "props": {
-        "columns": [
-          "Content",
-          "Clipboard",
-          "Disk"
-        ],
-        "rows": [
-          [
-            "The summary text",
-            "Yes, as plain text",
-            [
-              {
-                "insert": "summary.md",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ]
-          ],
-          [
-            "The contact sheet",
-            "Its absolute path, in the first line of the text. The PNG only through Copy image.",
-            [
-              {
-                "insert": "contact-sheet.png",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ]
-          ],
-          [
-            "Keyframe images",
-            "Their absolute paths, in each <image>",
-            [
-              {
-                "insert": "frames/",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "insert": "frames-full/",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ]
-          ],
-          [
-            "Video and audio",
-            "No",
-            [
-              {
-                "insert": "recording.mp4",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " or "
-              },
-              {
-                "insert": "recording.mov",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "insert": "audio.wav",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ]
-          ],
-          [
-            "Strokes, events, cursor and window log",
-            "No",
-            [
-              {
-                "insert": "scrawl.json",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ]
-          ],
-          [
-            "App shots",
-            [
-              {
-                "insert": "One "
-              },
-              {
-                "insert": "<app_shots>",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " section"
-              }
-            ],
-            [
-              {
-                "insert": "appshots/",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ]
-          ]
-        ],
-        "title": "What the clipboard carries and what stays on disk"
-      },
-      "children": []
-    },
-    "clip-bl-lead": {
-      "id": "clip-bl-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "A finished capture copies the text alone, through "
-        },
-        {
-          "insert": "copy_bundle_to_clipboard",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". The user pastes it with ⌘V. Copy image adds nothing to the text."
-        }
-      ],
-      "children": []
-    },
-    "g-clip-text": {
-      "id": "g-clip-text",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Text",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "clip-b1",
-        "clip-b2"
-      ]
-    },
-    "clip-b1": {
-      "id": "clip-b1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The text goes on the clipboard as plain text only ("
-        },
-        {
-          "insert": "NSPasteboardTypeString",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "), with the transcript once. So ⌘V pastes cleanly into a terminal, such as Ghostty or the OpenCode TUI, and into a GUI composer, such as OpenCode Desktop."
-        }
-      ],
-      "children": []
-    },
-    "clip-b2": {
-      "id": "clip-b2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "copy_bundle_to_clipboard",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in "
-        },
-        {
-          "insert": "src/handoff.rs",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "src/handoff.rs"
-            }
-          }
-        },
-        {
-          "insert": " reads "
-        },
-        {
-          "insert": "parley.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " (or legacy "
-        },
-        {
-          "insert": "scrawl.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ") and builds the summary with the current Save app state setting."
-        }
-      ],
-      "children": []
-    },
-    "g-clip-image": {
-      "id": "g-clip-image",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Image",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "clip-b3"
-      ]
-    },
-    "clip-b3": {
-      "id": "clip-b3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Copy image on the Completed island, or in the Review window, puts "
-        },
-        {
-          "insert": "contact-sheet.png",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " on the clipboard as a PNG ("
-        },
-        {
-          "insert": "handoff::copy_contact_sheet_to_clipboard",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ")."
-        }
-      ],
-      "children": [
-        "clip-b3a",
-        "clip-b3b"
-      ]
-    },
-    "clip-b3a": {
-      "id": "clip-b3a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The PNG replaces the text on the clipboard. Use it for an app that takes an image but cannot open a path."
-        }
-      ],
-      "children": []
-    },
-    "clip-b3b": {
-      "id": "clip-b3b",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Copy image leaves an iPhone capture in the inbox."
-        }
-      ],
-      "children": []
-    },
-    "clip-session": {
-      "id": "clip-session",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "New Mac recordings have no OpenCode destination. Older bundles can still contain "
-        },
-        {
-          "insert": "destination",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in "
-        },
-        {
-          "insert": "parley.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and "
-        },
-        {
-          "insert": "<destination>",
-          "attributes": {
-            "code": true
-          }
         },
         {
-          "insert": " in "
+          "insert": " setting. The saved "
         },
         {
           "insert": "summary.md",
@@ -1924,188 +1016,10 @@
           }
         },
         {
-          "insert": ". "
+          "insert": " can differ. Check "
         },
         {
-          "insert": "Routing and Delivery",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/50-routing-and-delivery"
-            }
-          }
-        },
-        {
-          "insert": " explains how "
-        },
-        {
-          "insert": "parley send",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " uses that session."
-        }
-      ],
-      "children": []
-    },
-    "h-dig": {
-      "id": "h-dig",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Digging Further"
-        }
-      ],
-      "children": []
-    },
-    "dig-lead": {
-      "id": "dig-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The paste stays short, and an agent runs a command when it needs more. Each row is one command, and "
-        },
-        {
-          "insert": "Command-Line Tool",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "40-guides/20-command-line"
-            }
-          }
-        },
-        {
-          "insert": " lists every flag:"
-        }
-      ],
-      "children": []
-    },
-    "dig-table": {
-      "id": "dig-table",
-      "type": "structured-table",
-      "props": {
-        "columns": [
-          "Command",
-          "Gives"
-        ],
-        "rows": [
-          [
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "parley zoom <bundle> --at 0:12"
-              }
-            ],
-            [
-              {
-                "insert": "A dense sheet of frames around a time or a spoken phrase, with the words said, in "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "zoom/"
-              }
-            ]
-          ],
-          [
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "parley zoom <bundle> --mark 2"
-              }
-            ],
-            "The same sheet centred on mark ✎②, with its ink drawn"
-          ],
-          [
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "parley frames <bundle> --from 0:02 --to 0:05"
-              }
-            ],
-            [
-              {
-                "insert": "Every frame of a range, 4 per second by default, in "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "zoom/range-<from>-<to>/"
-              }
-            ]
-          ],
-          [
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "parley appshot <id> --frame N"
-              }
-            ],
-            "The app, title, URL and Accessibility outline of the window that keyframe N shows"
-          ],
-          [
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "parley measure <bundle> --frame N --at X,Y"
-              }
-            ],
-            "Exact sizes and gaps from keyframe N"
-          ],
-          [
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "parley inspect <bundle> --json"
-              }
-            ],
-            [
-              {
-                "insert": "The manifest. Without "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "--json"
-              },
-              {
-                "insert": ", the summary"
-              }
-            ]
-          ]
-        ],
-        "title": "Commands that read a bundle"
-      },
-      "children": []
-    },
-    "dig-b1": {
-      "id": "dig-b1",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "App State and Privacy",
+          "insert": "app state and privacy",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -2114,366 +1028,10 @@
           }
         },
         {
-          "insert": " says what an app shot holds. "
+          "insert": " before sharing events or places. See "
         },
         {
-          "insert": "Keyframes and Images",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-keyframes-and-images"
-            }
-          }
-        },
-        {
-          "insert": " says how "
-        },
-        {
-          "insert": "parley measure",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " reads a keyframe."
-        }
-      ],
-      "children": []
-    },
-    "h-box": {
-      "id": "h-box",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Box Mark"
-        }
-      ],
-      "children": []
-    },
-    "box-lead": {
-      "id": "box-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "In a Mac screen recording, a draw-key drag can leave a box, as "
-        },
-        {
-          "insert": "Capture",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/10-capture"
-            }
-          }
-        },
-        {
-          "insert": " says. "
-        },
-        {
-          "insert": "Drawing a Box",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/10-capture/10-drawing-a-box"
-            }
-          }
-        },
-        {
-          "insert": " covers the full gesture, preview, and bundle pipeline. The bundle keeps each box as one stroke and one mark of its own. Each row is one place a box shows:"
-        }
-      ],
-      "children": []
-    },
-    "box-table": {
-      "id": "box-table",
-      "type": "structured-table",
-      "props": {
-        "columns": [
-          "Where",
-          "What a box writes",
-          "Code"
-        ],
-        "rows": [
-          [
-            [
-              {
-                "insert": "Stroke in "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "parley.json"
-              }
-            ],
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "\"boxed\": true"
-              },
-              {
-                "insert": ", left out when false, so old bundles load unchanged. "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "pts"
-              },
-              {
-                "insert": " holds the two corners: press at "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "dt"
-              },
-              {
-                "insert": " 0 and release at "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "t1 - t0"
-              },
-              {
-                "insert": "."
-              }
-            ],
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "model::Stroke"
-              }
-            ]
-          ],
-          [
-            [
-              {
-                "insert": "Mark in "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "parley.json"
-              }
-            ],
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "\"shape\": \"box\""
-              },
-              {
-                "insert": ", with "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "boxNorm"
-              },
-              {
-                "insert": " its exact rectangle. A box never merges with other strokes, and no classifier sees it."
-              }
-            ],
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "sketch::marks_of"
-              }
-            ]
-          ],
-          [
-            [
-              {
-                "insert": "Mark "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "description"
-              }
-            ],
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "boxed region x 0.12–0.58, y 0.20–0.71"
-              },
-              {
-                "insert": ", plus "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": " over …"
-              },
-              {
-                "insert": " when the stroke probe names what it holds."
-              }
-            ],
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "sketch::describe_mark"
-              }
-            ]
-          ],
-          [
-            [
-              {
-                "insert": "Mark line in "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "summary.md"
-              },
-              {
-                "insert": " and the paste"
-              }
-            ],
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "- 0:14 boxed"
-              },
-              {
-                "insert": ", plus what the box holds when the stroke probe names it. No coordinates."
-              }
-            ],
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "agent_context::mark_text"
-              }
-            ]
-          ],
-          [
-            "Place line",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "for=\"box\""
-              },
-              {
-                "insert": ", in the moment of the box's keyframe. Capture stores a place only when app state is on. The paste writes it for a stored source other than "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "none"
-              },
-              {
-                "insert": "."
-              }
-            ],
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "paste_xml::place_tags"
-              }
-            ]
-          ]
-        ]
-      },
-      "children": []
-    },
-    "box-json": {
-      "id": "box-json",
-      "type": "code",
-      "props": {
-        "language": "json"
-      },
-      "text": [
-        {
-          "insert": "{\n  \"id\": \"m3\",\n  \"strokes\": [4],\n  \"t0\": 14200,\n  \"t1\": 15100,\n  \"boxNorm\": [0.12, 0.20, 0.58, 0.71],\n  \"shape\": \"box\",\n  \"on\": \"group “Sidebar”\",\n  \"description\": \"boxed region x 0.12–0.58, y 0.20–0.71 over group “Sidebar”\",\n  \"frame\": \"frames/frame-03.png\"\n}"
-        }
-      ],
-      "children": []
-    },
-    "box-paste-lead": {
-      "id": "box-paste-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "In a moment, the mark line says "
-        },
-        {
-          "insert": "boxed",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and the name of what the box holds:"
-        }
-      ],
-      "children": []
-    },
-    "box-xml": {
-      "id": "box-xml",
-      "type": "code",
-      "props": {
-        "language": "xml"
-      },
-      "text": [
-        {
-          "insert": "<marks>\n    - 0:14 boxed group “Sidebar”\n</marks>"
-        }
-      ],
-      "children": []
-    },
-    "box-probe": {
-      "id": "box-probe",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The stroke probe runs only with app state ("
-        },
-        {
-          "insert": "appState",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ") on and the Accessibility grant, and never for the iPhone mirror ("
-        },
-        {
-          "insert": "probing",
+          "insert": "summary_xml",
           "attributes": {
             "code": true
           }
@@ -2482,941 +1040,15 @@
           "insert": " in "
         },
         {
-          "insert": "src/capture.rs",
+          "insert": "src/paste_xml.rs",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": "). It looks at the middle of the box, never above it, even for a flat box ("
-        },
-        {
-          "insert": "ax::stroke_probe_point",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "). For place lookups, it also tries up to two inner points, each halfway from the middle to a corner. When the probe names nothing, the line reads "
-        },
-        {
-          "insert": "boxed",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " alone."
+          "insert": "."
         }
       ],
-      "children": []
-    },
-    "h-manifest": {
-      "id": "h-manifest",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "The Manifest"
-        }
-      ],
-      "children": []
-    },
-    "man-lead": {
-      "id": "man-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "ParleyBundle",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in "
-        },
-        {
-          "insert": "src/model.rs",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "src/model.rs"
-            }
-          }
-        },
-        {
-          "insert": " is the manifest, and serde writes it with camelCase keys. The writer omits empty lists or maps, a zero "
-        },
-        {
-          "insert": "videoOffsetMs",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and missing values. A coordinate is a fraction of the capture, from 0 to 1, unless its field says otherwise."
-        }
-      ],
-      "children": []
-    },
-    "ss-bundle": {
-      "id": "ss-bundle",
-      "type": "state-shape",
-      "props": {
-        "description": "The top level of parley.json.",
-        "example": "{\n  \"version\": 1,\n  \"id\": \"parley-1795022226471-4475\",\n  \"createdAtMs\": 1795022256282,\n  \"durationMs\": 29288,\n  \"target\": {\n    \"mode\": \"display\",\n    \"app\": \"Safari\",\n    \"displayId\": 5,\n    \"frame\": {\"x\": 0, \"y\": 0, \"width\": 1728, \"height\": 1117, \"scale\": 2}\n  },\n  \"transcript\": {\n    \"source\": \"deepgram:nova-3\",\n    \"text\": \"This header is too tall.\",\n    \"segments\": [{\"t0\": 828, \"t1\": 2300, \"text\": \"This header is too tall.\"}]\n  },\n  \"strokes\": [],\n  \"marks\": [],\n  \"events\": [],\n  \"keyframes\": [\n    {\"index\": 1, \"t\": 3631, \"reason\": \"speech\", \"file\": \"frames/frame-01.png\", \"event\": \"scene changed\"}\n  ],\n  \"contactSheet\": \"contact-sheet.png\",\n  \"video\": \"recording.mp4\",\n  \"videoOffsetMs\": 131,\n  \"audio\": \"audio.wav\"\n}",
-        "fields": [
-          {
-            "description": "Manifest version. The capture and import code writes `1`.",
-            "name": "version",
-            "type": "u32"
-          },
-          {
-            "description": "The capture id, the folder name without `.parley`. `parley appshot` and `parley measure` accept it.",
-            "name": "id",
-            "type": "String"
-          },
-          {
-            "description": "Unix time in milliseconds.",
-            "name": "createdAtMs",
-            "type": "u64"
-          },
-          {
-            "description": "Length of the capture in milliseconds, with pauses cut out. Every other time in the manifest counts from its start.",
-            "name": "durationMs",
-            "type": "u64"
-          },
-          {
-            "description": "What was recorded: the mode, the app and the frame.",
-            "name": "target",
-            "type": "TargetInfo"
-          },
-          {
-            "description": "The words, with segment and word times.",
-            "name": "transcript",
-            "type": "TranscriptData"
-          },
-          {
-            "description": "A note given at capture or import. The summary prints it in `<note>`.",
-            "name": "note",
-            "required": false,
-            "type": "String"
-          },
-          {
-            "description": "Raw ink, laser and pin strokes.",
-            "name": "strokes",
-            "type": "Vec<Stroke>"
-          },
-          {
-            "description": "Strokes grouped and classified by shape.",
-            "name": "marks",
-            "type": "Vec<Mark>"
-          },
-          {
-            "description": "Clicks, drags, scrolls, points, keys, app changes and app events.",
-            "name": "events",
-            "type": "Vec<InteractionEvent>"
-          },
-          {
-            "description": "The chosen frames in time order.",
-            "name": "keyframes",
-            "type": "Vec<Keyframe>"
-          },
-          {
-            "description": "Relative path of the contact sheet, `contact-sheet.png`.",
-            "name": "contactSheet",
-            "type": "String"
-          },
-          {
-            "description": "Relative path of the movie, such as `recording.mp4`.",
-            "name": "video",
-            "required": false,
-            "type": "String"
-          },
-          {
-            "description": "When the movie starts on the bundle clock. Video time is bundle time minus this.",
-            "name": "videoOffsetMs",
-            "required": false,
-            "type": "u64"
-          },
-          {
-            "description": "Relative path of the audio, `audio.wav`.",
-            "name": "audio",
-            "required": false,
-            "type": "String"
-          },
-          {
-            "description": "Where the pictures came from when it is not this Mac's screen: `iphone`.",
-            "name": "source",
-            "required": false,
-            "type": "String"
-          },
-          {
-            "description": "The phone behind an iPhone bundle.",
-            "name": "device",
-            "required": false,
-            "type": "DeviceInfo"
-          },
-          {
-            "description": "Values a ParleyKit app set with `Parley.context` when the recording started.",
-            "name": "context",
-            "required": false,
-            "type": "BTreeMap<String, String>"
-          },
-          {
-            "description": "Changes to `context` during the recording: `t`, `key` and `value`, which is null when the key was cleared.",
-            "name": "contextChanges",
-            "required": false,
-            "type": "Vec<ContextChange>"
-          },
-          {
-            "description": "The screen a ParleyKit app said it was on, as `t0`, `t1` and `name` spans.",
-            "name": "screens",
-            "required": false,
-            "type": "Vec<ScreenSpan>"
-          },
-          {
-            "description": "Screen and Area modes: the on-screen windows over time, front to back, stored only when they change.",
-            "name": "windows",
-            "required": false,
-            "type": "Vec<WindowSnapshot>"
-          },
-          {
-            "description": "Screen and Area modes: the cursor at up to 15 Hz while it moves, as `[t, x, y]`.",
-            "name": "cursor",
-            "required": false,
-            "type": "Vec<CursorSample>"
-          },
-          {
-            "description": "Screen mode: how each keyframe was cropped.",
-            "name": "autocrop",
-            "required": false,
-            "type": "AutocropInfo"
-          },
-          {
-            "description": "The session saved in an older Mac bundle. `parley send` can reuse it.",
-            "name": "destination",
-            "required": false,
-            "type": "Destination"
-          }
-        ],
-        "name": "ParleyBundle",
-        "source": {
-          "path": "src/model.rs",
-          "symbol": "ParleyBundle"
-        }
-      },
-      "children": []
-    },
-    "ss-target": {
-      "id": "ss-target",
-      "type": "state-shape",
-      "props": {
-        "description": "What the capture recorded.",
-        "example": "{\n  \"mode\": \"display\",\n  \"app\": \"Electron\",\n  \"bundleId\": \"com.github.Electron\",\n  \"windowTitle\": \"Knowledge\",\n  \"displayId\": 5,\n  \"frame\": {\n    \"x\": 0.0,\n    \"y\": 0.0,\n    \"width\": 3008.0,\n    \"height\": 1692.0,\n    \"scale\": 2.0\n  }\n}",
-        "fields": [
-          {
-            "name": "mode",
-            "type": "CaptureMode",
-            "description": "One of `display` (Screen), `window`, `region` (Area) or `device`, a phone's own screen."
-          },
-          {
-            "name": "app",
-            "type": "String",
-            "required": false,
-            "description": "App name. The summary header shows it, else `Display`."
-          },
-          {
-            "name": "bundleId",
-            "type": "String",
-            "required": false,
-            "description": "The app's bundle id."
-          },
-          {
-            "name": "windowTitle",
-            "type": "String",
-            "required": false,
-            "description": "The captured window's title after the privacy policy. The summary header prints it."
-          },
-          {
-            "name": "windowId",
-            "type": "u32",
-            "required": false,
-            "description": "The window server's window id, for a Window capture."
-          },
-          {
-            "name": "displayId",
-            "type": "u32",
-            "description": "The display that was recorded. `0` for a phone."
-          },
-          {
-            "name": "frame",
-            "type": "TargetFrame",
-            "description": "`x`, `y`, `width` and `height` in points, and `scale` in pixels per point.",
-            "fields": [
-              {
-                "name": "x",
-                "type": "f64"
-              },
-              {
-                "name": "y",
-                "type": "f64"
-              },
-              {
-                "name": "width",
-                "type": "f64"
-              },
-              {
-                "name": "height",
-                "type": "f64"
-              },
-              {
-                "name": "scale",
-                "type": "f64"
-              }
-            ]
-          }
-        ],
-        "name": "TargetInfo",
-        "source": {
-          "path": "src/model.rs",
-          "symbol": "TargetInfo"
-        }
-      },
-      "children": []
-    },
-    "ss-transcript": {
-      "id": "ss-transcript",
-      "type": "state-shape",
-      "props": {
-        "description": "The transcript. Transcription owns how each transcriber fills it.",
-        "example": "{\n  \"source\": \"deepgram:nova-3\",\n  \"model\": \"nova-3\",\n  \"text\": \"Look here.\",\n  \"segments\": [{\"t0\": 500, \"t1\": 1100, \"text\": \"Look here.\"}],\n  \"words\": [\n    {\"t0\": 500, \"t1\": 760, \"text\": \"Look\"},\n    {\"t0\": 800, \"t1\": 1100, \"text\": \"here.\"}\n  ]\n}",
-        "fields": [
-          {
-            "description": "The transcriber, such as `deepgram:nova-3`, `hex:<model>` or `command:<name>`.",
-            "name": "source",
-            "type": "String"
-          },
-          {
-            "description": "The model name, when the transcriber gives one.",
-            "name": "model",
-            "required": false,
-            "type": "String"
-          },
-          {
-            "description": "All the words as one string.",
-            "name": "text",
-            "type": "String"
-          },
-          {
-            "description": "Utterances as `t0`, `t1` in ms and `text`.",
-            "name": "segments",
-            "type": "Vec<TranscriptSegment>"
-          },
-          {
-            "description": "One entry per word: `t0`, `t1` in ms and `text`.",
-            "name": "words",
-            "required": false,
-            "type": "Vec<WordTiming>"
-          },
-          {
-            "description": "`true` when word times were spread over detected speech, not measured. Keyframe selection then skips spoken cues.",
-            "name": "estimated",
-            "required": false,
-            "type": "bool"
-          },
-          {
-            "description": "Why there is no transcript although there was audio.",
-            "fields": [
-              {
-                "description": "One plain sentence. The summary prints it in `<no_transcript>`.",
-                "name": "reason",
-                "type": "String"
-              },
-              {
-                "description": "`true` when Parley transcribes the bundle again once the speech model is installed.",
-                "name": "retry",
-                "required": false,
-                "type": "bool"
-              }
-            ],
-            "name": "missing",
-            "required": false,
-            "type": "MissingTranscript"
-          }
-        ],
-        "name": "TranscriptData",
-        "source": {
-          "path": "src/model.rs",
-          "symbol": "TranscriptData"
-        }
-      },
-      "children": []
-    },
-    "ss-stroke": {
-      "id": "ss-stroke",
-      "type": "state-shape",
-      "props": {
-        "description": "One stroke of ink, laser or a pin, as recorded.",
-        "example": "{\n  \"t0\": 2492,\n  \"t1\": 3621,\n  \"fw\": 3008,\n  \"fh\": 1692,\n  \"pts\": [2901, 4043, 0, 2893, 4074, 20, 2892, 4088, 29]\n}",
-        "fields": [
-          {
-            "name": "t0",
-            "type": "u64",
-            "description": "Start in ms on the bundle clock."
-          },
-          {
-            "name": "t1",
-            "type": "u64",
-            "description": "End in ms on the bundle clock."
-          },
-          {
-            "name": "fw",
-            "type": "u32",
-            "description": "Width of the frame the stroke was drawn on."
-          },
-          {
-            "name": "fh",
-            "type": "u32",
-            "description": "Height of the frame the stroke was drawn on."
-          },
-          {
-            "name": "on",
-            "type": "String",
-            "required": false,
-            "description": "What the stroke was drawn on, from app state, such as `button “Area”`."
-          },
-          {
-            "name": "pin",
-            "type": "u32",
-            "required": false,
-            "description": "The pin number for a ⇧-click pin, 1, 2, 3 in drop order."
-          },
-          {
-            "name": "laser",
-            "type": "bool",
-            "required": false,
-            "description": "`true` for a laser trail."
-          },
-          {
-            "name": "boxed",
-            "type": "bool",
-            "required": false,
-            "description": "`true` for a box mark. Left out when false. `pts` then holds the two corners."
-          },
-          {
-            "name": "pts",
-            "type": "Vec<i32>",
-            "description": "Flat triples `[x, y, dt_ms, …]`. `x` and `y` run from 0 to 10000 of the target, and `dt_ms` counts from `t0`."
-          }
-        ],
-        "name": "Stroke",
-        "source": {
-          "path": "src/model.rs",
-          "symbol": "Stroke"
-        }
-      },
-      "children": []
-    },
-    "ss-mark": {
-      "id": "ss-mark",
-      "type": "state-shape",
-      "props": {
-        "description": "Strokes grouped into one gesture. A pause over 1.2 s or a 7th stroke starts a new mark.",
-        "example": "{\n  \"id\": \"m1\",\n  \"strokes\": [0],\n  \"t0\": 2492,\n  \"t1\": 3621,\n  \"boxNorm\": [0.2826, 0.3853, 0.6925, 0.8391],\n  \"shape\": \"circle\",\n  \"description\": \"circled region x 0.28–0.69, y 0.39–0.84\",\n  \"frame\": \"frames/frame-01.png\"\n}",
-        "fields": [
-          {
-            "description": "`m1`, `m2` and on. `parley zoom --mark m2` takes it.",
-            "name": "id",
-            "type": "String"
-          },
-          {
-            "description": "Indexes into `strokes`.",
-            "name": "strokes",
-            "type": "Vec<usize>"
-          },
-          {
-            "description": "Start in ms.",
-            "name": "t0",
-            "type": "u64"
-          },
-          {
-            "description": "End in ms.",
-            "name": "t1",
-            "type": "u64"
-          },
-          {
-            "description": "Bounding box `[x0, y0, x1, y1]`. For a circle with a lead-in or tail, the loop alone.",
-            "name": "boxNorm",
-            "type": "[f32; 4]"
-          },
-          {
-            "description": "One of `circle`, `underline`, `line`, `arrow`, `tap`, `pin`, `mark`, `box` or `flag`.",
-            "name": "shape",
-            "type": "Shape"
-          },
-          {
-            "description": "An arrow's shaft start.",
-            "name": "from",
-            "required": false,
-            "type": "[f32; 2]"
-          },
-          {
-            "description": "An arrow's tip.",
-            "name": "to",
-            "required": false,
-            "type": "[f32; 2]"
-          },
-          {
-            "description": "The pin number that the images and the summary show.",
-            "name": "pin",
-            "required": false,
-            "type": "u32"
-          },
-          {
-            "description": "What the mark was drawn on, from app state.",
-            "name": "on",
-            "required": false,
-            "type": "String"
-          },
-          {
-            "description": "Plain words for the mark, such as `circled region x 0.28–0.69, y 0.39–0.84`.",
-            "name": "description",
-            "type": "String"
-          },
-          {
-            "description": "The keyframe image that draws this mark's ink.",
-            "name": "frame",
-            "required": false,
-            "type": "String"
-          }
-        ],
-        "name": "Mark",
-        "source": {
-          "path": "src/model.rs",
-          "symbol": "Mark"
-        }
-      },
-      "children": []
-    },
-    "ss-event": {
-      "id": "ss-event",
-      "type": "state-shape",
-      "props": {
-        "description": "A tagged union. `kind` names the variant, and each variant has its own fields.",
-        "example": "{\n  \"kind\": \"click\",\n  \"t\": 12040,\n  \"x\": 0.4254,\n  \"y\": 0.4725,\n  \"role\": \"button\",\n  \"label\": \"Save\"\n}",
-        "fields": [
-          {
-            "name": "kind",
-            "type": "\"click\" | \"drag\" | \"scroll\" | \"point\" | \"key\" | \"app_change\" | \"app_event\"",
-            "description": "The variant."
-          },
-          {
-            "name": "t",
-            "type": "u64",
-            "description": "Time in ms on the bundle clock. Every variant has it."
-          },
-          {
-            "name": "x",
-            "type": "f32",
-            "required": false,
-            "description": "Only for click, scroll and point. Horizontal position."
-          },
-          {
-            "name": "y",
-            "type": "f32",
-            "required": false,
-            "description": "Only for click, scroll and point. Vertical position."
-          },
-          {
-            "name": "button",
-            "type": "String",
-            "required": false,
-            "description": "Only for click and drag. `touch` for a finger on a phone."
-          },
-          {
-            "name": "label",
-            "type": "String",
-            "required": false,
-            "description": "Only for click, drag, scroll, point and app_event. What the input landed on, or the app's own text for app_event."
-          },
-          {
-            "name": "role",
-            "type": "String",
-            "required": false,
-            "description": "Only for click. The Accessibility role from app state."
-          },
-          {
-            "name": "t1",
-            "type": "u64",
-            "required": false,
-            "description": "Only for drag. End time in ms."
-          },
-          {
-            "name": "x0",
-            "type": "f32",
-            "required": false,
-            "description": "Only for drag. Start position, with `y0`, `x1` and `y1`."
-          },
-          {
-            "name": "path",
-            "type": "Vec<[f32; 2]>",
-            "required": false,
-            "description": "Only for drag. Positions between the ends, for drawing the trail."
-          },
-          {
-            "name": "dx",
-            "type": "f32",
-            "required": false,
-            "description": "Only for scroll. Scroll amount, with `dy`."
-          },
-          {
-            "name": "shortcut",
-            "type": "String",
-            "required": false,
-            "description": "Only for key. Such as `⌘K`."
-          },
-          {
-            "name": "app",
-            "type": "String",
-            "required": false,
-            "description": "Only for app_change. The app switched to, with an optional `windowTitle`."
-          }
-        ],
-        "name": "InteractionEvent",
-        "source": {
-          "path": "src/model.rs",
-          "symbol": "InteractionEvent"
-        }
-      },
-      "children": []
-    },
-    "ss-keyframe": {
-      "id": "ss-keyframe",
-      "type": "state-shape",
-      "props": {
-        "description": "One chosen frame, in time order.",
-        "example": "{\n  \"index\": 1,\n  \"t\": 3631,\n  \"reason\": \"mark\",\n  \"file\": \"frames/frame-01.png\",\n  \"event\": \"circled region x 0.28–0.69, y 0.39–0.84\",\n  \"said\": \"This header is too tall.\",\n  \"markId\": \"m1\"\n}",
-        "fields": [
-          {
-            "name": "index",
-            "type": "usize",
-            "description": "The number from 1 that the image chip and the summary's `#N` show."
-          },
-          {
-            "name": "t",
-            "type": "u64",
-            "description": "Time in ms on the bundle clock."
-          },
-          {
-            "name": "reason",
-            "type": "KeyframeReason",
-            "description": "Why it was cut: `mark`, `click`, `laser`, `scene_change`, `speech` or `initial`."
-          },
-          {
-            "name": "file",
-            "type": "String",
-            "description": "Relative path of the image, `frames/frame-XX.png`."
-          },
-          {
-            "name": "event",
-            "type": "String",
-            "description": "Plain words for the moment. The summary shows it when `said` is empty."
-          },
-          {
-            "name": "said",
-            "type": "String",
-            "required": false,
-            "description": "The words this keyframe owns."
-          },
-          {
-            "name": "markId",
-            "type": "String",
-            "required": false,
-            "description": "The mark it was cut for. A shared keyframe names its first mark."
-          },
-          {
-            "name": "cursor",
-            "type": "[f32; 2]",
-            "required": false,
-            "description": "Cursor position. In the top-left corner it moves the number chip to the top right."
-          },
-          {
-            "name": "appshot",
-            "type": "String",
-            "required": false,
-            "description": "The app shot file in `appshots/` of the window this keyframe shows."
-          }
-        ],
-        "name": "Keyframe",
-        "source": {
-          "path": "src/model.rs",
-          "symbol": "Keyframe"
-        }
-      },
-      "children": []
-    },
-    "ss-autocrop": {
-      "id": "ss-autocrop",
-      "type": "state-shape",
-      "props": {
-        "description": "How a Screen capture's keyframes were cropped.",
-        "example": "{\n  \"label\": \"Electron\",\n  \"fullFrames\": \"frames-full\",\n  \"fullContactSheet\": \"contact-sheet-full.png\",\n  \"crops\": [\n    {\n      \"index\": 1,\n      \"x\": 202.0,\n      \"kind\": \"window\",\n      \"reason\": \"Electron (100% of the activity)\",\n      \"apps\": [\"Electron\"]\n    }\n  ],\n  \"changes\": [[[0.25, 0.28, 0.56, 0.72]]]\n}",
-        "fields": [
-          {
-            "name": "label",
-            "type": "String",
-            "description": "App names for the `Cropped to:` line, never window titles."
-          },
-          {
-            "name": "fullFrames",
-            "type": "String",
-            "description": "The folder of uncropped keyframes, `frames-full`."
-          },
-          {
-            "name": "fullContactSheet",
-            "type": "String",
-            "description": "The uncropped sheet, `contact-sheet-full.png`."
-          },
-          {
-            "name": "crops",
-            "type": "Vec<KeyframeCrop>",
-            "description": "One per keyframe, in keyframe order.",
-            "fields": [
-              {
-                "name": "index",
-                "type": "usize",
-                "description": "The keyframe number."
-              },
-              {
-                "name": "x",
-                "type": "f64",
-                "description": "Crop left edge in capture points, with `y`, `width` and `height`."
-              },
-              {
-                "name": "kind",
-                "type": "CropKind",
-                "description": "One of `window`, `windows`, `focus`, `activity`, `fallback` or `full`."
-              },
-              {
-                "name": "reason",
-                "type": "String",
-                "description": "Plain words for the choice, such as `Electron (100% of the activity)`."
-              },
-              {
-                "name": "apps",
-                "type": "Vec<String>",
-                "required": false,
-                "description": "The apps inside the crop."
-              }
-            ]
-          },
-          {
-            "name": "changes",
-            "type": "Vec<Vec<[f32; 4]>>",
-            "required": false,
-            "description": "Per keyframe, the regions `[x0, y0, x1, y1]` that changed since the one before. They are one input to the crop."
-          }
-        ],
-        "name": "AutocropInfo",
-        "source": {
-          "path": "src/model.rs",
-          "symbol": "AutocropInfo"
-        }
-      },
-      "children": []
-    },
-    "ss-windows": {
-      "id": "ss-windows",
-      "type": "state-shape",
-      "props": {
-        "description": "One entry of the window log. Auto-crop and app shots read it.",
-        "example": "{\n  \"t\": 4,\n  \"windows\": [\n    {\n      \"id\": 9268,\n      \"app\": \"Electron\",\n      \"bundleId\": \"com.github.Electron\",\n      \"title\": \"Knowledge\",\n      \"bounds\": [202, 43, 1781, 1317],\n      \"layer\": 0,\n      \"frontmost\": true\n    }\n  ]\n}",
-        "fields": [
-          {
-            "name": "t",
-            "type": "u64",
-            "description": "Time in ms."
-          },
-          {
-            "name": "windows",
-            "type": "Vec<WindowEntry>",
-            "description": "The on-screen windows, front to back.",
-            "fields": [
-              {
-                "name": "id",
-                "type": "u32",
-                "description": "The window server's window id."
-              },
-              {
-                "name": "app",
-                "type": "String",
-                "description": "App name."
-              },
-              {
-                "name": "bundleId",
-                "type": "String",
-                "required": false
-              },
-              {
-                "name": "regular",
-                "type": "bool",
-                "required": false,
-                "description": "Written only as `false`, for agent apps such as menu-bar utilities and overlays."
-              },
-              {
-                "name": "title",
-                "type": "String",
-                "required": false,
-                "description": "Window title. It never goes into the summary or the clipboard."
-              },
-              {
-                "name": "bounds",
-                "type": "[i32; 4]",
-                "description": "`[x, y, width, height]` in points from the capture's top-left corner. Can be negative."
-              },
-              {
-                "name": "layer",
-                "type": "i32",
-                "description": "`0` for normal windows, `20` for the Dock, `24` for the menu bar, up to `101` for panels and pop-up menus."
-              },
-              {
-                "name": "frontmost",
-                "type": "bool",
-                "required": false,
-                "description": "`true` for the frontmost app's frontmost normal window."
-              }
-            ]
-          }
-        ],
-        "name": "WindowSnapshot",
-        "source": {
-          "path": "src/windows.rs",
-          "symbol": "WindowSnapshot"
-        }
-      },
-      "children": []
-    },
-    "ss-device": {
-      "id": "ss-device",
-      "type": "state-shape",
-      "props": {
-        "description": "The phone behind an iPhone bundle. iPhone and ParleyKit owns how it is filled.",
-        "example": "{\n  \"name\": \"iPhone\",\n  \"capture\": \"parleykit\",\n  \"width\": 1206,\n  \"height\": 2622,\n  \"screen\": [402.0, 874.0, 3.0],\n  \"app\": \"OpenCode\",\n  \"appVersion\": \"354\",\n  \"appShortVersion\": \"1.4\"\n}",
-        "fields": [
-          {
-            "description": "Device name. It replaces the app in the summary header.",
-            "name": "name",
-            "type": "String"
-          },
-          {
-            "description": "`mirror` for a cabled capture, `parleykit` for an in-app SDK recording.",
-            "name": "capture",
-            "type": "String"
-          },
-          {
-            "name": "id",
-            "required": false,
-            "type": "String"
-          },
-          {
-            "name": "model",
-            "required": false,
-            "type": "String"
-          },
-          {
-            "name": "system",
-            "required": false,
-            "type": "String"
-          },
-          {
-            "description": "Native video width in pixels.",
-            "name": "width",
-            "type": "u32"
-          },
-          {
-            "description": "Native video height in pixels.",
-            "name": "height",
-            "type": "u32"
-          },
-          {
-            "description": "Screen width and height in points, and the scale, when the recording says.",
-            "name": "screen",
-            "required": false,
-            "type": "[f64; 3]"
-          },
-          {
-            "description": "The recorded app.",
-            "name": "app",
-            "required": false,
-            "type": "String"
-          },
-          {
-            "description": "The app's build.",
-            "name": "appVersion",
-            "required": false,
-            "type": "String"
-          },
-          {
-            "description": "The marketing version, `CFBundleShortVersionString`.",
-            "name": "appShortVersion",
-            "required": false,
-            "type": "String"
-          }
-        ],
-        "name": "DeviceInfo",
-        "source": {
-          "path": "src/model.rs",
-          "symbol": "DeviceInfo"
-        }
-      },
-      "children": []
-    },
-    "ss-dest": {
-      "id": "ss-dest",
-      "type": "state-shape",
-      "props": {
-        "description": "An older Mac bundle can record an OpenCode destination for recovery.",
-        "example": "{\n  \"session\": \"ses_4f2a91c0\",\n  \"title\": \"Fix the header\",\n  \"via\": \"localhost\",\n  \"url\": \"http://localhost:5173/settings\",\n  \"directory\": \"/Users/you/code/app\"\n}",
-        "fields": [
-          {
-            "name": "session",
-            "type": "String",
-            "description": "The session id."
-          },
-          {
-            "name": "title",
-            "type": "String",
-            "description": "The session title. The paste shows the session ID when the title is empty."
-          },
-          {
-            "name": "via",
-            "type": "String",
-            "description": "`sdk` when the page registered through `/sdk.js`, `localhost` when the port's process directory matched."
-          },
-          {
-            "name": "url",
-            "type": "CleanUrl",
-            "required": false,
-            "description": "The browser tab, without its query, fragment and login."
-          },
-          {
-            "name": "directory",
-            "type": "String",
-            "required": false,
-            "description": "The project directory that chose the session."
-          }
-        ],
-        "name": "Destination",
-        "source": {
-          "path": "src/model.rs",
-          "symbol": "Destination"
-        }
-      },
       "children": []
     }
   }

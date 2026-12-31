@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "doc-f7151d8e32ea9bb1871969d4e0533cdf",
-  "title": "Export and Retention",
+  "title": "Export and storage",
   "root": "root",
   "blocks": {
     "root": {
@@ -10,77 +10,57 @@
       "props": {},
       "children": [
         "open",
-        "h-export",
-        "export-lead",
-        "export-outline",
-        "opts-lead",
-        "opts-table",
-        "opts-ex-lead",
-        "opts-ex",
-        "h-crop",
-        "crop-lead",
-        "crop-1",
-        "crop-2",
-        "crop-3",
-        "h-zoom",
-        "zoom-lead",
-        "zoom-1",
-        "zoom-2",
-        "zoom-3",
-        "zoom-4",
-        "h-ink",
-        "ink-lead",
-        "ink-1",
-        "ink-2",
-        "ink-3",
-        "ink-4",
-        "h-menu",
-        "menu-lead",
-        "menu-1",
-        "menu-2",
-        "menu-3",
+        "presets-table",
+        "ret-lead",
+        "private-retention",
+        "private-find",
+        "private-keep",
         "h-history",
-        "img-history",
         "history-lead",
+        "img-history",
+        "history-order",
         "history-table",
         "apps-lead",
         "apps-table",
-        "apps-1",
-        "apps-2",
-        "apps-3",
         "h-review",
-        "img-review",
         "review-lead",
-        "h-copy",
+        "img-review",
+        "review-2",
         "copy-lead",
         "copy-1",
-        "copy-2",
-        "review-1",
-        "review-2",
-        "review-3",
-        "review-4",
+        "h-export",
+        "export-warning",
+        "menu-lead",
+        "menu-1",
+        "menu-2",
+        "opts-ex-lead",
+        "opts-ex",
+        "opts-lead",
+        "opts-table",
+        "crop-lead",
+        "h-render",
+        "export-lead",
+        "export-outline",
+        "zoom-lead",
+        "ink-1",
+        "display-export",
         "h-retention",
-        "ret-lead",
-        "ret-shape",
+        "pass-4",
         "presets-lead",
-        "presets-table",
+        "clean-lead",
+        "pass-2",
+        "restore",
+        "policy",
+        "ret-shape",
         "h-pass",
         "pass-lead",
         "pass-outline",
         "pass-1",
-        "pass-2",
-        "pass-3",
-        "pass-4",
-        "clean-lead",
+        "clean-test",
         "clean-code",
         "h-shrink",
         "shrink-lead",
-        "shrink-1",
-        "shrink-2",
-        "shrink-3",
-        "shrink-4",
-        "h-test",
-        "test-lead"
+        "shrink-3"
       ]
     },
     "open": {
@@ -89,1610 +69,45 @@
       "props": {},
       "text": [
         {
-          "insert": "Parley turns a capture into a shareable video on request and keeps the captures folder from growing forever. "
-        },
-        {
-          "insert": "parley export",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " renders a bundle as one "
-        },
-        {
-          "insert": ".mp4",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and History and Recent Captures let you reopen or copy past captures. Retention moves old media or bundles to the Trash on an hourly schedule."
-        }
-      ],
-      "children": []
-    },
-    "h-export": {
-      "id": "h-export",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Video Export"
-        }
-      ],
-      "children": []
-    },
-    "export-lead": {
-      "id": "export-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "parley export <bundle>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " writes one H.264 or HEVC "
-        },
-        {
-          "insert": ".mp4",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " with AAC audio, cropped to activity, with ink and click ripples burned in. Rust ("
-        },
-        {
-          "insert": "src/export/mod.rs",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "src/export/mod.rs"
-            }
-          }
-        },
-        {
-          "insert": ") plans every frame, and "
-        },
-        {
-          "insert": "parley-helper export",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " ("
-        },
-        {
-          "insert": "helper/Export.swift",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "helper/Export.swift"
-            }
-          }
-        },
-        {
-          "insert": ") renders it."
-        }
-      ],
-      "children": []
-    },
-    "export-outline": {
-      "id": "export-outline",
-      "type": "process-outline",
-      "props": {
-        "steps": [
-          {
-            "steps": [
-              {
-                "steps": [
-                  {
-                    "text": "Find the video that `parley.json` names, else `recording.mp4`"
-                  },
-                  {
-                    "steps": [
-                      {
-                        "text": "Fail with the reason from `retention::missing_media_reason`",
-                        "trace": true
-                      },
-                      {
-                        "kind": "note",
-                        "text": "a bundle that retention never cleaned says it has no video"
-                      }
-                    ],
-                    "text": "If the video file is missing"
-                  },
-                  {
-                    "text": "Probe the video's size, frame rate and length"
-                  }
-                ],
-                "text": "Read the Video"
-              },
-              {
-                "steps": [
-                  {
-                    "text": "Resolve the crop (`crop::resolve`)"
-                  },
-                  {
-                    "text": "Pick the output size (`crop::output_size`) and frame rate"
-                  },
-                  {
-                    "text": "Pick the audio track or window"
-                  }
-                ],
-                "text": "Plan the Frame"
-              },
-              {
-                "steps": [
-                  {
-                    "steps": [
-                      {
-                        "text": "Plan the camera rectangles (`camera_rows`)"
-                      }
-                    ],
-                    "text": "If `--zoom` is set"
-                  },
-                  {
-                    "text": "Plan the ink, pins, laser and ripples (`ink::plan`)"
-                  },
-                  {
-                    "text": "Write the plan to a temp JSON file",
-                    "trace": true
-                  }
-                ],
-                "text": "Plan the Overlays"
-              },
-              {
-                "steps": [
-                  {
-                    "text": "Decode frames with AVAssetReader"
-                  },
-                  {
-                    "text": "Crop and move the camera with Core Image"
-                  },
-                  {
-                    "text": "Draw the ink into the same pixel buffers with Core Graphics"
-                  },
-                  {
-                    "text": "Encode video and AAC audio into `<name>.partial.mp4`",
-                    "trace": true
-                  },
-                  {
-                    "text": "Report `{\"progress\": f}` lines, then `{\"done\": {...}}`",
-                    "trace": true
-                  }
-                ],
-                "text": "Render in the Helper"
-              },
-              {
-                "steps": [
-                  {
-                    "steps": [
-                      {
-                        "text": "Delete the partial file"
-                      },
-                      {
-                        "text": "Return the helper's error"
-                      }
-                    ],
-                    "text": "If the helper fails"
-                  },
-                  {
-                    "text": "Rename the partial file to the output",
-                    "trace": true
-                  },
-                  {
-                    "text": "Print one summary line (`export::describe`)"
-                  }
-                ],
-                "text": "Finish"
-              }
-            ],
-            "text": "Video Export"
-          }
-        ]
-      },
-      "children": []
-    },
-    "opts-lead": {
-      "id": "opts-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The table lists the command's arguments in the order "
-        },
-        {
-          "insert": "src/main.rs",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "src/main.rs"
-            }
-          }
-        },
-        {
-          "insert": " declares them."
-        }
-      ],
-      "children": []
-    },
-    "opts-table": {
-      "id": "opts-table",
-      "type": "structured-table",
-      "props": {
-        "columns": [
-          "Argument",
-          "Default",
-          "Effect"
-        ],
-        "rows": [
-          [
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "<bundle>"
-              }
-            ],
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "latest"
-              }
-            ],
-            [
-              {
-                "insert": "The "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": ".parley"
-              },
-              {
-                "insert": " (or legacy "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": ".scrawl"
-              },
-              {
-                "insert": ") folder to export"
-              }
-            ]
-          ],
-          [
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "--out <path>"
-              }
-            ],
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "~/Movies/Parley/<bundle>.mp4"
-              }
-            ],
-            [
-              {
-                "insert": "The output file. Parley Dev writes to "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "~/Movies/Parley Dev/"
-              },
-              {
-                "insert": "."
-              }
-            ]
-          ],
-          [
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "--crop <crop>"
-              }
-            ],
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "auto"
-              }
-            ],
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "auto"
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "full"
-              },
-              {
-                "insert": ", or "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "x,y,w,h"
-              }
-            ]
-          ],
-          [
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "--size <px>"
-              }
-            ],
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "1920"
-              }
-            ],
-            "Longest output side. The video is never scaled up."
-          ],
-          [
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "--zoom"
-              }
-            ],
-            "off",
-            "Eases the camera toward activity and back out"
-          ],
-          [
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "--no-ink"
-              }
-            ],
-            "off",
-            "Leaves out the red ink, pins and laser"
-          ],
-          [
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "--no-clicks"
-              }
-            ],
-            "off",
-            "Leaves out click ripples and touch trails"
-          ],
-          [
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "--hevc"
-              }
-            ],
-            "off",
-            "Encodes HEVC instead of H.264"
-          ],
-          [
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "--fps <n>"
-              }
-            ],
-            "60 for a recording at 45 fps or more, else 30",
-            "The output frame rate"
-          ]
-        ],
-        "title": "parley export arguments"
-      },
-      "children": []
-    },
-    "opts-ex-lead": {
-      "id": "opts-ex-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "These examples combine the arguments:"
-        }
-      ],
-      "children": []
-    },
-    "opts-ex": {
-      "id": "opts-ex",
-      "type": "code",
-      "props": {
-        "language": "sh"
-      },
-      "text": [
-        {
-          "insert": "parley export latest --out demo.mp4 --zoom        # with auto-zoom\nparley export latest --crop full --size 1280      # whole capture, 1280 px long edge\nparley export latest --crop 0.1,0.2,0.6,0.5       # x,y,w,h as fractions of the capture"
-        }
-      ],
-      "children": []
-    },
-    "h-crop": {
-      "id": "h-crop",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Crop"
-        }
-      ],
-      "children": []
-    },
-    "crop-lead": {
-      "id": "crop-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "src/export/crop.rs",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "src/export/crop.rs"
-            }
-          }
-        },
-        {
-          "insert": " decides what part of the recording the export keeps, how big it comes out, and where the audio starts."
-        }
-      ],
-      "children": []
-    },
-    "crop-1": {
-      "id": "crop-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "auto",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is auto-crop's whole-recording crop ("
-        },
-        {
-          "insert": "Scope::Whole",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ") for a Screen capture, and the whole capture for a Window, Area or iPhone capture."
-        }
-      ],
-      "children": []
-    },
-    "crop-2": {
-      "id": "crop-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "x,y,w,h",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is fractions of the capture when every number is 1 or less, else pixels of the recording's video."
-        }
-      ],
-      "children": []
-    },
-    "crop-3": {
-      "id": "crop-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The output keeps the crop's aspect with even sides, capped at "
-        },
-        {
-          "insert": "--size",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " on its long edge."
-        }
-      ],
-      "children": []
-    },
-    "h-zoom": {
-      "id": "h-zoom",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Auto-Zoom"
-        }
-      ],
-      "children": []
-    },
-    "zoom-lead": {
-      "id": "zoom-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "src/export/camera.rs",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "src/export/camera.rs"
-            }
-          }
-        },
-        {
-          "insert": " turns the clicks, drags, marks, laser points and cursor path into one camera rectangle per 1/60 s. "
-        },
-        {
-          "insert": "camera::plan",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is pure and deterministic, and the helper only interpolates and draws. The method comes from ScreenDemon's click zoom, held longer because a shared video reads slower."
-        }
-      ],
-      "children": []
-    },
-    "zoom-1": {
-      "id": "zoom-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Nearby activity shares one zoom on its bounding box, up to 1.8× ("
-        },
-        {
-          "insert": "ZOOM_SCALE",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ")."
-        }
-      ],
-      "children": [
-        "zoom-1a"
-      ]
-    },
-    "zoom-1a": {
-      "id": "zoom-1a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Activity that needs a wider view than 1.5× ("
-        },
-        {
-          "insert": "MIN_ZOOM_SCALE",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ") stays unzoomed."
-        }
-      ],
-      "children": []
-    },
-    "zoom-2": {
-      "id": "zoom-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A zoom starts 350 ms before the activity ("
-        },
-        {
-          "insert": "LEAD_MS",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "), holds 2.5 s after the last activity ("
-        },
-        {
-          "insert": "HOLD_MS",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "), and then eases back out."
-        }
-      ],
-      "children": []
-    },
-    "zoom-3": {
-      "id": "zoom-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The camera is critically damped springs on scale and offset, so it travels as one move with no bounce."
-        }
-      ],
-      "children": [
-        "zoom-3a"
-      ]
-    },
-    "zoom-3a": {
-      "id": "zoom-3a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Inside a zoom, the focus follows the cursor only once it leaves a central safe zone ("
-        },
-        {
-          "insert": "FOLLOW_SAFE",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", 0.22 divided by the scale)."
-        }
-      ],
-      "children": []
-    },
-    "zoom-4": {
-      "id": "zoom-4",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A zoom never starts while the cursor travels faster than 0.9 crop widths per second ("
-        },
-        {
-          "insert": "FAST_TRAVEL",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "), and the follow pauses then."
-        }
-      ],
-      "children": []
-    },
-    "h-ink": {
-      "id": "h-ink",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Ink, Audio and Frame Rate"
-        }
-      ],
-      "children": []
-    },
-    "ink-lead": {
-      "id": "ink-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Every time in the plan is on the video's clock: bundle time minus "
-        },
-        {
-          "insert": "videoOffsetMs",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". Activity from before the video began is dropped."
-        }
-      ],
-      "children": []
-    },
-    "ink-1": {
-      "id": "ink-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "src/export/ink.rs",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "src/export/ink.rs"
-            }
-          }
-        },
-        {
-          "insert": " draws strokes through "
-        },
-        {
-          "insert": "sketch::freehand_outline",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", with sizes that mirror "
-        },
-        {
-          "insert": "render::annotate_keyframe_in_place",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": [
-        "ink-1a"
-      ]
-    },
-    "ink-1a": {
-      "id": "ink-1a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Ink stays 2.5 s after its mark's last stroke, then fades over 500 ms."
-        }
-      ],
-      "children": []
-    },
-    "ink-2": {
-      "id": "ink-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A Mac "
-        },
-        {
-          "insert": "audio.wav",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " starts "
-        },
-        {
-          "insert": "videoOffsetMs",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " before the video, so "
-        },
-        {
-          "insert": "crop::audio_window",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " trims it to start where the video does."
-        }
-      ],
-      "children": []
-    },
-    "ink-3": {
-      "id": "ink-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "An iPhone movie with an audio track uses its own audio, and a bundle with neither exports with no audio."
-        }
-      ],
-      "children": []
-    },
-    "ink-4": {
-      "id": "ink-4",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The output has a constant frame rate, because a screen movie has frames only when the screen changes."
-        }
-      ],
-      "children": [
-        "ink-4a"
-      ]
-    },
-    "ink-4a": {
-      "id": "ink-4a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Each tick shows the latest source frame, so the camera and the ink move while the screen holds still."
-        }
-      ],
-      "children": []
-    },
-    "h-menu": {
-      "id": "h-menu",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Export From the Menu"
-        }
-      ],
-      "children": []
-    },
-    "menu-lead": {
-      "id": "menu-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "With "
-        },
-        {
-          "insert": "\"videoExport\": true",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " (Settings › Recording › Video export, off by default), the menu shows Export Last Capture as Video…. The flag gates only the menu item, and "
-        },
-        {
-          "insert": "parley export",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " works either way."
-        }
-      ],
-      "children": []
-    },
-    "menu-1": {
-      "id": "menu-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The item exports the newest bundle to the default output under "
-        },
-        {
-          "insert": "taskpolicy -c utility",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", so a recording in progress isn't hurt."
-        }
-      ],
-      "children": []
-    },
-    "menu-2": {
-      "id": "menu-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Progress shows beside the menu bar icon as Exporting N%, then Exported or Export failed for 4 s."
-        }
-      ],
-      "children": []
-    },
-    "menu-3": {
-      "id": "menu-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A finished export reveals the file in Finder, and a click while an export runs does nothing."
-        }
-      ],
-      "children": []
-    },
-    "h-history": {
-      "id": "h-history",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "History and Review"
-        }
-      ],
-      "children": []
-    },
-    "img-history": {
-      "id": "img-history",
-      "type": "image",
-      "props": {
-        "alt": "The menu bar menu with History… selected beside the History window, which lists captures newest first with Date, Apps, Length and Video columns. The last row shows Video cleaned.",
-        "caption": "The History window and its menu item, the approved design mockup.",
-        "src": "./assets/images/history-window.jpg"
-      },
-      "children": []
-    },
-    "history-lead": {
-      "id": "history-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "History… in the menu opens HistoryWindow. "
-        },
-        {
-          "insert": "history::scan",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " ("
-        },
-        {
-          "insert": "src/history.rs",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "src/history.rs"
-            }
-          }
-        },
-        {
-          "insert": ") reads every "
-        },
-        {
-          "insert": "*.parley",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and legacy "
-        },
-        {
-          "insert": "*.scrawl",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " folder in "
-        },
-        {
-          "insert": "handoff::default_captures_dir",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", skips unreadable manifests, and sorts newest first. The table lists a row's columns."
-        }
-      ],
-      "children": []
-    },
-    "history-table": {
-      "id": "history-table",
-      "type": "structured-table",
-      "props": {
-        "columns": [
-          "Column",
-          "Shows"
-        ],
-        "rows": [
-          [
-            "Date",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "createdAtMs"
-              },
-              {
-                "insert": " in local time, such as "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "Nov 13, 2:41 PM"
-              },
-              {
-                "insert": ", with the year only when it isn't this year"
-              }
-            ]
-          ],
-          [
-            "Apps",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "ParleyBundle::apps"
-              },
-              {
-                "insert": ": three joined by arrows, then "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "+N"
-              }
-            ]
-          ],
-          [
-            "Length",
-            [
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "durationMs"
-              },
-              {
-                "insert": " as "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "M:SS"
-              }
-            ]
-          ],
-          [
-            "Video",
-            [
-              {
-                "insert": "Video cleaned when "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "history::playable_video"
-              },
-              {
-                "insert": " finds no file"
-              }
-            ]
-          ]
-        ],
-        "title": "History columns"
-      },
-      "children": []
-    },
-    "apps-lead": {
-      "id": "apps-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The Apps tooltip and the Review header show every app. "
-        },
-        {
-          "insert": "ParleyBundle::apps",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " builds one app list per capture mode, as the table shows."
-        }
-      ],
-      "children": []
-    },
-    "apps-table": {
-      "id": "apps-table",
-      "type": "structured-table",
-      "props": {
-        "columns": [
-          "Mode",
-          "Apps"
-        ],
-        "rows": [
-          [
-            "Screen",
-            [
-              {
-                "insert": "The app of each window-log snapshot's "
-              },
-              {
-                "insert": "frontmost",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " entry, in first-seen order"
-              }
-            ]
-          ],
-          [
-            "Area",
-            "The app of each snapshot's first layer-0 regular window, in first-seen order"
-          ],
-          [
-            "Window",
-            [
-              {
-                "insert": "target.app",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ]
-          ],
-          [
-            "iPhone",
-            [
-              {
-                "insert": "device.app",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": ", else "
-              },
-              {
-                "insert": "target.app",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ]
-          ]
-        ],
-        "title": "Apps by capture mode"
-      },
-      "children": []
-    },
-    "apps-1": {
-      "id": "apps-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A Screen or Area capture with no app in its window log uses "
-        },
-        {
-          "insert": "target.app",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", as captures from before Area captures logged windows do."
-        }
-      ],
-      "children": []
-    },
-    "apps-2": {
-      "id": "apps-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "windows::top_window",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " holds the per-snapshot rule, and "
-        },
-        {
-          "insert": "windows::top_raw_window",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " applies it with the window log's filters to a live "
-        },
-        {
-          "insert": "raw_windows()",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " list."
-        }
-      ],
-      "children": []
-    },
-    "apps-3": {
-      "id": "apps-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The window log runs for Area captures too, over the region, but the summary keeps window open and close lines for Screen captures only."
-        }
-      ],
-      "children": []
-    },
-    "h-review": {
-      "id": "h-review",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Review Video Tab"
-        }
-      ],
-      "children": []
-    },
-    "img-review": {
-      "id": "img-review",
-      "type": "image",
-      "props": {
-        "alt": "The Review window on its Video tab, with a native player showing a recording with a red ink circle, and the transcript and timeline on the right.",
-        "caption": "The Review window's Video tab, the approved design mockup.",
-        "src": "./assets/images/review-video-tab.jpg"
-      },
-      "children": []
-    },
-    "review-lead": {
-      "id": "review-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Double-click a row, or press Return, to open it in Review. Review shows a Video tab only while "
-        },
-        {
-          "insert": "history::playable_video",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " finds the file named in "
-        },
-        {
-          "insert": "parley.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", resolved by "
-        },
-        {
-          "insert": "handoff::bundle_video",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "h-copy": {
-      "id": "h-copy",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Copy a Past Capture"
-        }
-      ],
-      "children": []
-    },
-    "copy-lead": {
-      "id": "copy-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Two places put an older capture on the clipboard through "
-        },
-        {
-          "insert": "handoff::copy_bundle_to_clipboard",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". The user then pastes it with a normal ⌘V. Each copy also marks an iPhone capture as handled."
-        }
-      ],
-      "children": []
-    },
-    "copy-1": {
-      "id": "copy-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Recent Captures",
+          "insert": "Video cleaned",
           "attributes": {
             "bold": true
           }
         },
         {
-          "insert": " in the menu lists the 5 newest captures, such as "
-        },
-        {
-          "insert": "2:41 PM · Chrome → Ghostty",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". A click copies that capture."
-        }
-      ],
-      "children": [
-        "copy-1a",
-        "copy-1b"
-      ]
-    },
-    "copy-1a": {
-      "id": "copy-1a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "history::recent",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " builds the list on each menu open. It reads the manifests of the newest folders only, so the menu stays fast."
+          "insert": " means History cannot find the movie. Summaries and keyframes stay until the bundle expires."
         }
       ],
       "children": []
     },
-    "copy-1b": {
-      "id": "copy-1b",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The item hides when the captures folder holds no readable capture. Copied or Copy failed shows beside the menu bar icon for 2 s."
-        }
-      ],
-      "children": []
-    },
-    "copy-2": {
-      "id": "copy-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The History window's "
-        },
-        {
-          "insert": "Copy",
-          "attributes": {
-            "bold": true
-          }
-        },
-        {
-          "insert": " button and ⌘C copy the selected row. Return and double-click still open Review."
-        }
-      ],
-      "children": [
-        "copy-2a"
-      ]
-    },
-    "copy-2a": {
-      "id": "copy-2a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The button reads Copied after a copy. A failed copy shows its error in the header."
-        }
-      ],
-      "children": []
-    },
-    "review-1": {
-      "id": "review-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A row with its video opens on the Video tab, and for a paused recording that file is the cut movie."
-        }
-      ],
-      "children": []
-    },
-    "review-2": {
-      "id": "review-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The tab starts "
-        },
-        {
-          "insert": "parley-helper play MOVIE --title T --frame X,Y,W,H",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " ("
-        },
-        {
-          "insert": "helper/Player.swift",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "helper/Player.swift"
-            }
-          }
-        },
-        {
-          "insert": "), an AVPlayerView window that plays at once."
-        }
-      ],
-      "children": [
-        "review-2a"
-      ]
-    },
-    "review-2a": {
-      "id": "review-2a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The window fits the movie's shape inside the Review stage."
-        }
-      ],
-      "children": []
-    },
-    "review-3": {
-      "id": "review-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Review kills the player when the tab, the capture or the window changes."
-        }
-      ],
-      "children": [
-        "review-3a"
-      ]
-    },
-    "review-3a": {
-      "id": "review-3a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Closing the player leaves the tab on a "
-        },
-        {
-          "insert": "Play",
-          "attributes": {
-            "bold": true
-          }
-        },
-        {
-          "insert": " button."
-        }
-      ],
-      "children": []
-    },
-    "review-4": {
-      "id": "review-4",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A cleaned capture opens on its contact sheet, with its keyframes and transcript."
-        }
-      ],
-      "children": []
-    },
-    "h-retention": {
-      "id": "h-retention",
-      "type": "heading",
+    "presets-table": {
+      "id": "presets-table",
+      "type": "structured-table",
       "props": {
-        "level": 2
+        "columns": [
+          "Keep recordings",
+          "Media to Trash",
+          "Bundle to Trash"
+        ],
+        "rows": [
+          [
+            "Video for 7 Days",
+            "After 7 days",
+            "After 30 days"
+          ],
+          [
+            "Video for 30 Days",
+            "After 30 days",
+            "After 90 days"
+          ],
+          [
+            "Forever (default)",
+            "Never",
+            "Never"
+          ]
+        ],
+        "title": "Keep recordings presets"
       },
-      "text": [
-        {
-          "insert": "Retention"
-        }
-      ],
       "children": []
     },
     "ret-lead": {
@@ -1700,9 +115,6 @@
       "type": "paragraph",
       "props": {},
       "text": [
-        {
-          "insert": "Captures are kept forever unless you pick a limit. A bundle's prompt ("
-        },
         {
           "insert": "summary.md",
           "attributes": {
@@ -1737,20 +149,1245 @@
           }
         },
         {
-          "insert": ") is small, while video, audio, and full-size frames dominate disk use. "
+          "insert": " and "
         },
         {
-          "insert": "src/retention.rs",
+          "insert": "appshots/",
           "attributes": {
-            "code": true,
+            "code": true
+          }
+        },
+        {
+          "insert": " can contain private data until bundle expiry. Separate copies survive cleanup."
+        }
+      ],
+      "children": []
+    },
+    "private-retention": {
+      "id": "private-retention",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Find Private Speech"
+        }
+      ],
+      "children": []
+    },
+    "private-find": {
+      "id": "private-find",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Select "
+        },
+        {
+          "insert": "Show Private Speech in Finder",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " in the Parley menu. It appears when the folder exists. Look in "
+        },
+        {
+          "insert": "~/Library/Application Support/parley/private-speech/",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or use "
+        },
+        {
+          "insert": "parley-dev",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in place of "
+        },
+        {
+          "insert": "parley",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " for Dev."
+        }
+      ],
+      "children": []
+    },
+    "private-keep": {
+      "id": "private-keep",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "These WAV files can contain speech outside a finished annotation or a take that used both modes and has no transcript. "
+        },
+        {
+          "insert": "Keep recordings",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " does not remove them. Delete them in Finder when you no longer need them. See "
+        },
+        {
+          "insert": "Crash recovery",
+          "attributes": {
             "reference": {
-              "kind": "source",
-              "path": "src/retention.rs"
+              "kind": "doc",
+              "path": "40-guides/30-safety-and-recovery/10-crash-recovery"
             }
           }
         },
         {
-          "insert": " trashes heavy media or whole bundles on schedule."
+          "insert": " if a file is missing."
+        }
+      ],
+      "children": []
+    },
+    "h-history": {
+      "id": "h-history",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Find a Recording"
+        }
+      ],
+      "children": []
+    },
+    "history-lead": {
+      "id": "history-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Open "
+        },
+        {
+          "insert": "History…",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " from the menu bar. Your settings govern retention."
+        }
+      ],
+      "children": []
+    },
+    "img-history": {
+      "id": "img-history",
+      "type": "image",
+      "props": {
+        "alt": "The History menu opens a list with Date, Apps, Length and Video columns.",
+        "caption": "The History window and its menu item, the approved design mockup.",
+        "src": "./assets/images/history-window.jpg"
+      },
+      "children": []
+    },
+    "history-order": {
+      "id": "history-order",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "scan",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "src/history.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " lists readable captures newest first."
+        }
+      ],
+      "children": []
+    },
+    "history-table": {
+      "id": "history-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Column",
+          "What to check"
+        ],
+        "rows": [
+          [
+            "Date",
+            "Local date and time"
+          ],
+          [
+            "Apps",
+            [
+              {
+                "insert": "Three apps, then "
+              },
+              {
+                "insert": "+N",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ". Hover for all."
+              }
+            ]
+          ],
+          [
+            "Length",
+            "Minutes and seconds"
+          ],
+          [
+            "Video",
+            [
+              {
+                "insert": "Video cleaned",
+                "attributes": {
+                  "bold": true
+                }
+              },
+              {
+                "insert": " if the movie is missing"
+              }
+            ]
+          ]
+        ],
+        "title": "History columns"
+      },
+      "children": []
+    },
+    "apps-lead": {
+      "id": "apps-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "ParleyBundle::apps",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " uses first appearance, then "
+        },
+        {
+          "insert": "target.app",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " as fallback."
+        }
+      ],
+      "children": []
+    },
+    "apps-table": {
+      "id": "apps-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Mode",
+          "Source"
+        ],
+        "rows": [
+          [
+            "Screen",
+            "Frontmost window in each snapshot"
+          ],
+          [
+            "Area",
+            [
+              {
+                "insert": "First regular layer "
+              },
+              {
+                "insert": "0",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " window"
+              }
+            ]
+          ],
+          [
+            "Window",
+            [
+              {
+                "insert": "target.app",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "iPhone",
+            [
+              {
+                "insert": "device.app",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " or "
+              },
+              {
+                "insert": "target.app",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ]
+        ],
+        "title": "App names by recording mode"
+      },
+      "children": []
+    },
+    "h-review": {
+      "id": "h-review",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Play or Copy a Recording"
+        }
+      ],
+      "children": []
+    },
+    "review-lead": {
+      "id": "review-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Press Return on a row. Review opens "
+        },
+        {
+          "insert": "Video",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " or, without a movie, the contact sheet."
+        }
+      ],
+      "children": []
+    },
+    "img-review": {
+      "id": "img-review",
+      "type": "image",
+      "props": {
+        "alt": "Review shows a red circle in the video beside the transcript and timeline.",
+        "caption": "The Review window's Video tab, the approved design mockup.",
+        "src": "./assets/images/review-video-tab.jpg"
+      },
+      "children": []
+    },
+    "review-2": {
+      "id": "review-2",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "helper/Player.swift",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " plays the cut movie. Export adds the marks shown here. After closing the player, select "
+        },
+        {
+          "insert": "Play",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " to restart."
+        }
+      ],
+      "children": []
+    },
+    "copy-lead": {
+      "id": "copy-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "In History, select "
+        },
+        {
+          "insert": "Copy",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " or press "
+        },
+        {
+          "insert": "⌘C",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ". After "
+        },
+        {
+          "insert": "Copied",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", paste with "
+        },
+        {
+          "insert": "⌘V",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ". Copying marks iPhone captures as handled."
+        }
+      ],
+      "children": []
+    },
+    "copy-1": {
+      "id": "copy-1",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Recent Captures",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " copies from the latest five. For "
+        },
+        {
+          "insert": "Copy failed",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", retry in History."
+        }
+      ],
+      "children": []
+    },
+    "h-export": {
+      "id": "h-export",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Export a Video"
+        }
+      ],
+      "children": []
+    },
+    "export-warning": {
+      "id": "export-warning",
+      "type": "callout",
+      "props": {
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "Check private images and speech before sharing. The menu can overwrite an export. Use "
+        },
+        {
+          "insert": "--out",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with a new filename to keep both."
+        }
+      ],
+      "children": []
+    },
+    "menu-lead": {
+      "id": "menu-lead",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Check playback first. Enable "
+        },
+        {
+          "insert": "Video export",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " under "
+        },
+        {
+          "insert": "Settings › Recording › Experimental",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ". It defaults to off."
+        }
+      ],
+      "children": []
+    },
+    "menu-1": {
+      "id": "menu-1",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Select "
+        },
+        {
+          "insert": "Export Last Capture as Video…",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ". Expect "
+        },
+        {
+          "insert": "Exported",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " and a Finder window. For "
+        },
+        {
+          "insert": "Export failed",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", check playback and retry below."
+        }
+      ],
+      "children": []
+    },
+    "menu-2": {
+      "id": "menu-2",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Check the MP4 crop, marks and sound."
+        }
+      ],
+      "children": []
+    },
+    "opts-ex-lead": {
+      "id": "opts-ex-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The command works with "
+        },
+        {
+          "insert": "Video export",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " off. Replace "
+        },
+        {
+          "insert": "latest",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with a bundle path. Dev uses "
+        },
+        {
+          "insert": "parley-dev",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "opts-ex": {
+      "id": "opts-ex",
+      "type": "code",
+      "props": {
+        "language": "sh"
+      },
+      "text": [
+        {
+          "insert": "parley export latest --out demo.mp4 --zoom\nparley export latest --out full.mp4 --crop full --size 1280\nparley export latest --out area.mp4 --crop 0.1,0.2,0.6,0.5"
+        }
+      ],
+      "children": []
+    },
+    "opts-lead": {
+      "id": "opts-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Arguments follow "
+        },
+        {
+          "insert": "Command::Export",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "src/main.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "opts-table": {
+      "id": "opts-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Argument",
+          "Default",
+          "Effect"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "<bundle>",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "latest",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "A "
+              },
+              {
+                "insert": ".parley",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " or legacy "
+              },
+              {
+                "insert": ".scrawl",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " folder"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "--out <path>",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "~/Movies/Parley/<bundle>.mp4",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "Dev uses "
+              },
+              {
+                "insert": "~/Movies/Parley Dev/",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "--crop <crop>",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "auto",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Activity on Screen, full view otherwise"
+          ],
+          [
+            [
+              {
+                "insert": "--size <px>",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "1920",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Long edge cap, at least 64 pixels"
+          ],
+          [
+            [
+              {
+                "insert": "--zoom",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Off",
+            "Follow activity"
+          ],
+          [
+            [
+              {
+                "insert": "--no-ink",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Off",
+            "Omit ink, pins and laser"
+          ],
+          [
+            [
+              {
+                "insert": "--no-clicks",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Off",
+            "Omit ripples and touch trails"
+          ],
+          [
+            [
+              {
+                "insert": "--hevc",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Off",
+            "Use HEVC instead of H.264"
+          ],
+          [
+            [
+              {
+                "insert": "--fps <n>",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "60 at 45 fps or above, else 30",
+            "1 to 120 frames per second"
+          ]
+        ],
+        "title": "Export arguments"
+      },
+      "children": []
+    },
+    "crop-lead": {
+      "id": "crop-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "src/export/crop.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " preserves proportions without enlargement. Use "
+        },
+        {
+          "insert": "full",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "x,y,w,h",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in fractions. Any value above 1 switches all to pixels."
+        }
+      ],
+      "children": []
+    },
+    "h-render": {
+      "id": "h-render",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "How the Movie Is Made"
+        }
+      ],
+      "children": []
+    },
+    "export-lead": {
+      "id": "export-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "src/export/mod.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " plans each export."
+        }
+      ],
+      "children": []
+    },
+    "export-outline": {
+      "id": "export-outline",
+      "type": "process-outline",
+      "props": {
+        "steps": [
+          {
+            "text": "Video Export",
+            "steps": [
+              {
+                "text": "Read the Source",
+                "steps": [
+                  {
+                    "text": "Open the named movie or recording.mp4"
+                  },
+                  {
+                    "text": "Check dimensions, duration and frame rate"
+                  }
+                ]
+              },
+              {
+                "text": "Plan on the Video Clock",
+                "steps": [
+                  {
+                    "text": "Subtract videoOffsetMs from event times and trim Mac audio"
+                  },
+                  {
+                    "text": "Prefer iPhone audio. Export silently without audio"
+                  },
+                  {
+                    "text": "Plan crop, camera and overlays"
+                  }
+                ]
+              },
+              {
+                "text": "Render in helper/Export.swift",
+                "steps": [
+                  {
+                    "text": "Crop frames and draw overlays"
+                  },
+                  {
+                    "text": "Write constant-rate video with optional AAC audio"
+                  }
+                ]
+              },
+              {
+                "text": "Complete the Export",
+                "steps": [
+                  {
+                    "text": "Discard partial MP4 on failure"
+                  },
+                  {
+                    "text": "Otherwise rename and report the path"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "children": []
+    },
+    "zoom-lead": {
+      "id": "zoom-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "src/export/camera.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " groups nearby actions at 1.5× to 1.8×. Zoom can start 350 ms early and holds for 2.5 seconds."
+        }
+      ],
+      "children": []
+    },
+    "ink-1": {
+      "id": "ink-1",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "In "
+        },
+        {
+          "insert": "src/export/ink.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", ink holds 2.5 seconds, then fades over 500 ms."
+        }
+      ],
+      "children": []
+    },
+    "display-export": {
+      "id": "display-export",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A recording that crosses displays uses one movie frame size. Parley fits the images and ink to that frame. If a join or pause cut fails, the bundle can lack video. Check the keyframes before you try to export."
+        }
+      ],
+      "children": []
+    },
+    "h-retention": {
+      "id": "h-retention",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Set a Storage Limit"
+        }
+      ],
+      "children": []
+    },
+    "pass-4": {
+      "id": "pass-4",
+      "type": "callout",
+      "props": {
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "New limits can affect existing recordings within five seconds. Protect exceptions with "
+        },
+        {
+          "insert": "parley pin <bundle>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " first. Check for "
+        },
+        {
+          "insert": ".pinned",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "presets-lead": {
+      "id": "presets-lead",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Compare "
+        },
+        {
+          "insert": "History",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " dates with the "
+        },
+        {
+          "insert": "Keep recordings presets",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " table. Pin exceptions first. Select a limit under "
+        },
+        {
+          "insert": "Settings › Storage › Keep recordings",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "clean-lead": {
+      "id": "clean-lead",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Run "
+        },
+        {
+          "insert": "parley clean --dry-run",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to check what still qualifies. Scheduled cleanup continues."
+        }
+      ],
+      "children": []
+    },
+    "pass-2": {
+      "id": "pass-2",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "For missing video, check "
+        },
+        {
+          "insert": ".media-cleaned",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Restore the contents of "
+        },
+        {
+          "insert": "<bundle> media",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " from Trash to the bundle. Reopen History."
+        }
+      ],
+      "children": []
+    },
+    "restore": {
+      "id": "restore",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "For an expired bundle, check Trash and backups. See "
+        },
+        {
+          "insert": "Safety and recovery",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "40-guides/30-safety-and-recovery"
+            }
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "policy": {
+      "id": "policy",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Other policies show "
+        },
+        {
+          "insert": "Custom",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ". In "
+        },
+        {
+          "insert": "config.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", missing or "
+        },
+        {
+          "insert": "null",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " limits mean forever. Zero means one day. This "
+        },
+        {
+          "insert": "retention",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " example follows "
+        },
+        {
+          "insert": "Policy",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "src/retention.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -1774,103 +1411,7 @@
             "description": "Days to keep the whole bundle. `null` or a missing field keeps it. 0 counts as 1."
           }
         ],
-        "name": "retention",
-        "source": {
-          "path": "src/retention.rs",
-          "symbol": "Policy"
-        }
-      },
-      "children": []
-    },
-    "presets-lead": {
-      "id": "presets-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Settings › Storage › Keep recordings writes one of three presets ("
-        },
-        {
-          "insert": "retention::Preset",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "), listed in menu order. A policy written by hand that matches no preset shows as Custom."
-        }
-      ],
-      "children": []
-    },
-    "presets-table": {
-      "id": "presets-table",
-      "type": "structured-table",
-      "props": {
-        "columns": [
-          "Preset",
-          "mediaDays",
-          "bundleDays"
-        ],
-        "rows": [
-          [
-            "Video for 7 Days",
-            [
-              {
-                "insert": "7",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            [
-              {
-                "insert": "30",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ]
-          ],
-          [
-            "Video for 30 Days",
-            [
-              {
-                "insert": "30",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            [
-              {
-                "insert": "90",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ]
-          ],
-          [
-            "Forever, the default",
-            [
-              {
-                "insert": "null",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            [
-              {
-                "insert": "null",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ]
-          ]
-        ],
-        "title": "Keep recordings presets"
+        "name": "retention"
       },
       "children": []
     },
@@ -1882,7 +1423,7 @@
       },
       "text": [
         {
-          "insert": "Cleanup Pass"
+          "insert": "When Cleanup Runs"
         }
       ],
       "children": []
@@ -1893,16 +1434,16 @@
       "props": {},
       "text": [
         {
-          "insert": "The app's "
+          "insert": "Age uses "
         },
         {
-          "insert": "parley-retention",
+          "insert": "createdAtMs",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " thread runs at utility QoS. Each pass plans what to do for every bundle, then checks each step again just before it runs."
+          "insert": ", then folder name, then modification time."
         }
       ],
       "children": []
@@ -1913,125 +1454,45 @@
       "props": {
         "steps": [
           {
+            "text": "Scheduled Cleanup",
             "steps": [
               {
+                "text": "Schedule a Pass",
                 "steps": [
                   {
-                    "text": "Run the first pass 90 s after launch",
-                    "trace": true
+                    "text": "Start after 90 seconds, then hourly or five seconds after changes"
                   },
                   {
-                    "text": "Run a pass every hour after that (`PASS_EVERY`)"
-                  },
-                  {
-                    "kind": "note",
-                    "text": "the Mac sleeps through `Instant`s, so the hour also goes by the wall clock"
-                  },
-                  {
-                    "text": "Run a pass 5 s after the policy changes (`retention::nudge`)"
-                  },
-                  {
-                    "steps": [
-                      {
-                        "text": "Try the pass again in 60 s"
-                      }
-                    ],
-                    "text": "If a recording runs"
+                    "text": "Retry after 60 seconds during recording"
                   }
-                ],
-                "text": "Schedule"
+                ]
               },
               {
+                "text": "Check Each Bundle",
                 "steps": [
                   {
-                    "steps": [
-                      {
-                        "kind": "note",
-                        "text": "it is pinned, owed delivery, claimed, owed a `parley recover` build, or has a copy marker under a day old"
-                      },
-                      {
-                        "text": "Skip the bundle"
-                      }
-                    ],
-                    "text": "If the bundle is protected or busy"
+                    "text": "Skip pins, claims, pending delivery or recovery, and copy markers under one day old"
                   },
                   {
-                    "steps": [
-                      {
-                        "text": "Skip the bundle"
-                      }
-                    ],
-                    "text": "If the bundle is under 10 minutes old or changed in the last 10 minutes"
-                  },
-                  {
-                    "steps": [
-                      {
-                        "text": "Plan a shrink when its iPhone video qualifies"
-                      },
-                      {
-                        "text": "Go to the next bundle"
-                      }
-                    ],
-                    "text": "If the bundle is under a day old or changed in the last day"
-                  },
-                  {
-                    "steps": [
-                      {
-                        "text": "Plan to trash the whole bundle",
-                        "trace": true
-                      }
-                    ],
-                    "text": "If the bundle is older than `bundleDays`"
-                  },
-                  {
-                    "steps": [
-                      {
-                        "steps": [
-                          {
-                            "text": "Plan to trash the heavy media that exists",
-                            "trace": true
-                          }
-                        ],
-                        "text": "If the bundle is older than `mediaDays`"
-                      },
-                      {
-                        "steps": [
-                          {
-                            "text": "Plan a shrink when its iPhone video qualifies"
-                          }
-                        ],
-                        "text": "Otherwise"
-                      }
-                    ],
-                    "text": "Otherwise"
+                    "text": "Wait ten unchanged minutes for compression, one day for Trash"
                   }
-                ],
-                "text": "For Each Bundle in the Captures Folder"
+                ]
               },
               {
+                "text": "Apply the First Matching Rule",
                 "steps": [
                   {
-                    "text": "Remove leftovers over 6 hours old (`sweep_leftovers`)"
+                    "text": "Trash expired bundles first"
                   },
                   {
-                    "kind": "note",
-                    "text": "the leftovers are `.shrinking.mov` files and `.trash-staging`"
+                    "text": "Otherwise trash expired media or check daily compression"
                   },
                   {
-                    "text": "Drop the shrink steps unless a day has passed since the last shrink pass"
-                  },
-                  {
-                    "text": "Run each step"
-                  },
-                  {
-                    "text": "Log the pass when it is the first or when it planned a step",
-                    "trace": true
+                    "text": "Recheck claims, pins, delivery and transfers"
                   }
-                ],
-                "text": "Apply the Plan"
+                ]
               }
-            ],
-            "text": "Cleanup Pass"
+            ]
           }
         ]
       },
@@ -2039,20 +1500,11 @@
     },
     "pass-1": {
       "id": "pass-1",
-      "type": "list-item",
+      "type": "paragraph",
       "props": {},
       "text": [
         {
-          "insert": "The heavy media is "
-        },
-        {
-          "insert": "handoff::HEAVY_MEDIA",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " ("
+          "insert": "Media includes "
         },
         {
           "insert": "recording.mp4",
@@ -2097,7 +1549,7 @@
           }
         },
         {
-          "insert": ") plus the "
+          "insert": " and "
         },
         {
           "insert": "zoom/",
@@ -2106,219 +1558,25 @@
           }
         },
         {
-          "insert": " sheets made from it ("
+          "insert": ". "
         },
         {
-          "insert": "DERIVED_MEDIA",
+          "insert": "parley pin <bundle> --off",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ")."
+          "insert": " resumes cleanup."
         }
       ],
       "children": []
     },
-    "pass-2": {
-      "id": "pass-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The media goes to the Trash as one "
-        },
-        {
-          "insert": "<bundle> media",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " folder, and "
-        },
-        {
-          "insert": ".media-cleaned",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " records "
-        },
-        {
-          "insert": "cleanedAtMs",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "afterDays",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and the trashed names."
-        }
-      ],
-      "children": [
-        "pass-2a",
-        "pass-2b"
-      ]
-    },
-    "pass-2a": {
-      "id": "pass-2a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Pasting and reading still work from the prompt files."
-        }
-      ],
-      "children": []
-    },
-    "pass-2b": {
-      "id": "pass-2b",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Code that reads "
-        },
-        {
-          "insert": "video",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " must handle it missing, and "
-        },
-        {
-          "insert": "retention::missing_media_reason",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " says why it is gone."
-        }
-      ],
-      "children": []
-    },
-    "pass-3": {
-      "id": "pass-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A bundle's age comes from "
-        },
-        {
-          "insert": "createdAtMs",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", else the "
-        },
-        {
-          "insert": "parley-<ms>-…",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " or legacy "
-        },
-        {
-          "insert": "scrawl-<ms>-…",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " folder name, else the folder's modified time."
-        }
-      ],
-      "children": [
-        "pass-3a"
-      ]
-    },
-    "pass-3a": {
-      "id": "pass-3a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A change is the folder's change time (ctime), which a copy by "
-        },
-        {
-          "insert": "tar",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " can't backdate."
-        }
-      ],
-      "children": []
-    },
-    "pass-4": {
-      "id": "pass-4",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "parley pin [bundle]",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " writes "
-        },
-        {
-          "insert": ".pinned",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " to keep a bundle forever, and "
-        },
-        {
-          "insert": "parley pin --off",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " removes it."
-        }
-      ],
-      "children": []
-    },
-    "clean-lead": {
-      "id": "clean-lead",
+    "clean-test": {
+      "id": "clean-test",
       "type": "paragraph",
       "props": {},
       "text": [
-        {
-          "insert": "parley clean --dry-run",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " prints what a pass would do now, and "
-        },
         {
           "insert": "parley clean",
           "attributes": {
@@ -2326,7 +1584,25 @@
           }
         },
         {
-          "insert": " runs one, shrinks included. To try passes on a temp folder, use the hidden flags:"
+          "insert": " applies the plan. Preview with test folder "
+        },
+        {
+          "insert": "DIR",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and day count "
+        },
+        {
+          "insert": "N",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -2348,11 +1624,11 @@
       "id": "h-shrink",
       "type": "heading",
       "props": {
-        "level": 2
+        "level": 3
       },
       "text": [
         {
-          "insert": "Shrinking Phone Video"
+          "insert": "Phone Video Compression"
         }
       ],
       "children": []
@@ -2363,119 +1639,23 @@
       "props": {},
       "text": [
         {
-          "insert": "A cabled-iPhone "
+          "insert": "Even "
         },
         {
-          "insert": "recording.mov",
+          "insert": "Forever",
           "attributes": {
-            "code": true
+            "bold": true
           }
         },
         {
-          "insert": " is about 18 Mbps at 1320×2868. Retention re-encodes it to HEVC at the size keyframes use, about ten times smaller: a 4.5-minute capture goes from 750 MB to 72 MB in about 20 s."
-        }
-      ],
-      "children": []
-    },
-    "shrink-1": {
-      "id": "shrink-1",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Only a cabled-iPhone mirror video above 6 Mbps qualifies ("
-        },
-        {
-          "insert": "SHRINK_ABOVE_BPS",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ")."
-        }
-      ],
-      "children": [
-        "shrink-1a"
-      ]
-    },
-    "shrink-1a": {
-      "id": "shrink-1a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A video whose long edge is within 15% of 1600 px stays as it is."
-        }
-      ],
-      "children": []
-    },
-    "shrink-2": {
-      "id": "shrink-2",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The phone capture queues its bundle ("
-        },
-        {
-          "insert": "retention::after_phone_capture",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "), and the shrink runs a minute later ("
-        },
-        {
-          "insert": "SHRINK_DELAY",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "), so pasting and sending go first."
-        }
-      ],
-      "children": [
-        "shrink-2a",
-        "shrink-2b"
-      ]
-    },
-    "shrink-2a": {
-      "id": "shrink-2a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "While a recording runs, the media is still copying, or another job claimed the bundle ("
-        },
-        {
-          "insert": "retention::claim",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "), the shrink retries every 30 s for up to 2 hours."
-        }
-      ],
-      "children": []
-    },
-    "shrink-2b": {
-      "id": "shrink-2b",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "One pass a day also shrinks any qualifying video that was missed."
+          "insert": " can compress cabled iPhone mirrors above 6 Mbps and 1,840 pixels on the long edge. After one minute, busy jobs retry every 30 seconds for two hours."
         }
       ],
       "children": []
     },
     "shrink-3": {
       "id": "shrink-3",
-      "type": "list-item",
+      "type": "paragraph",
       "props": {},
       "text": [
         {
@@ -2485,132 +1665,28 @@
           }
         },
         {
-          "insert": " ("
+          "insert": " in "
         },
         {
           "insert": "helper/Media.swift",
           "attributes": {
-            "code": true,
+            "code": true
+          }
+        },
+        {
+          "insert": " preserves timing and audio. Parley swaps in the 1,600 pixel HEVC copy only if smaller and no transfer started. See "
+        },
+        {
+          "insert": "iPhone and ParleyKit",
+          "attributes": {
             "reference": {
-              "kind": "source",
-              "path": "helper/Media.swift"
+              "kind": "doc",
+              "path": "10-system-design/50-routing-and-delivery/10-iphone-and-parleykit"
             }
           }
         },
         {
-          "insert": ") writes HEVC at a 1600 px long edge, copies the audio as is, and keeps every sample time."
-        }
-      ],
-      "children": [
-        "shrink-3a"
-      ]
-    },
-    "shrink-3a": {
-      "id": "shrink-3a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The timeline is unchanged, so "
-        },
-        {
-          "insert": "parley.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " stays as it is."
-        }
-      ],
-      "children": []
-    },
-    "shrink-4": {
-      "id": "shrink-4",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "The new movie is written beside the bundle as "
-        },
-        {
-          "insert": ".<name>.shrinking.mov",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and renamed over the original, so a copy to another Mac never picks up half of it."
-        }
-      ],
-      "children": [
-        "shrink-4a"
-      ]
-    },
-    "shrink-4a": {
-      "id": "shrink-4a",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A movie that didn't get smaller, or one whose media started copying meanwhile, keeps the original."
-        }
-      ],
-      "children": []
-    },
-    "h-test": {
-      "id": "h-test",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Test"
-        }
-      ],
-      "children": []
-    },
-    "test-lead": {
-      "id": "test-lead",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "cargo test export::",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " covers export planning. "
-        },
-        {
-          "insert": "cargo test retention::",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " covers cleanup planning, and the hidden "
-        },
-        {
-          "insert": "parley clean",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " flags test a real folder. "
-        },
-        {
-          "insert": "cargo test history::",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " covers History rows."
+          "insert": "."
         }
       ],
       "children": []

@@ -8,6 +8,289 @@
       "id": "root",
       "type": "paragraph",
       "props": {},
+      "children": [
+        "intro",
+        "capture-demo",
+        "before",
+        "disclosure",
+        "where",
+        "needs",
+        "flow",
+        "front",
+        "press",
+        "wait",
+        "talk",
+        "check",
+        "retry",
+        "config"
+      ]
+    },
+    "intro": {
+      "id": "intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use "
+        },
+        {
+          "insert": "Capture",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " to send details of the front window to Knowledge Intake. The shortcut sends those details immediately. You send the follow-up message separately."
+        }
+      ],
+      "children": []
+    },
+    "capture-demo": {
+      "id": "capture-demo",
+      "type": "video",
+      "props": {
+        "caption": "39.5 seconds, silent. The animation shows a sample planner and a simplified T3 Code thread.",
+        "src": "./assets/videos/capture.mp4",
+        "title": "From a selected time to a new thread"
+      },
+      "children": []
+    },
+    "before": {
+      "id": "before",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Before You Press the Shortcut"
+        }
+      ],
+      "children": []
+    },
+    "disclosure": {
+      "id": "disclosure",
+      "type": "callout",
+      "props": {
+        "tone": "warning"
+      },
+      "text": [
+        {
+          "insert": "Check the window title, selected text and web address for private information. The shortcut has no confirmation step."
+        }
+      ],
+      "children": []
+    },
+    "where": {
+      "id": "where",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Intake receives window details and a local path. Parley can also save a window image and sync it to the Hub. Check "
+        },
+        {
+          "insert": "Where data goes",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "00-start-here/40-where-data-goes"
+            }
+          }
+        },
+        {
+          "insert": " before you continue."
+        }
+      ],
+      "children": []
+    },
+    "needs": {
+      "id": "needs",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Use a Mac with T3 Code and access to the Knowledge server. Check Screen Recording and Accessibility in "
+        },
+        {
+          "insert": "Settings",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/70-onboarding-and-settings/00-overview"
+            }
+          }
+        },
+        {
+          "insert": ". "
+        },
+        {
+          "insert": "Settings › Shortcuts › Dictate after Capture",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " is on by default. Turn it off to prevent Parley from listening automatically in the new thread."
+        }
+      ],
+      "children": []
+    },
+    "flow": {
+      "id": "flow",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Capture the Window"
+        }
+      ],
+      "children": []
+    },
+    "front": {
+      "id": "front",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Bring the window to the front. In the demo, select “Doors open 5:30 PM” in the planner."
+        }
+      ],
+      "children": []
+    },
+    "press": {
+      "id": "press",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Press "
+        },
+        {
+          "insert": "⌥⇧C",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Look for the new Intake thread in T3 Code."
+        }
+      ],
+      "children": []
+    },
+    "wait": {
+      "id": "wait",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "Check the thread and message box. If the head icon appears with "
+        },
+        {
+          "insert": "Mic…",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", wait for the recording timer before you speak. Without the head icon, type your follow-up."
+        }
+      ],
+      "children": []
+    },
+    "talk": {
+      "id": "talk",
+      "type": "list-item",
+      "props": {
+        "ordered": true
+      },
+      "text": [
+        {
+          "insert": "If you dictated, select the blue checkmark. Read the message and press "
+        },
+        {
+          "insert": "Send",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " when ready."
+        }
+      ],
+      "children": []
+    },
+    "check": {
+      "id": "check",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "If the Thread Does Not Open"
+        }
+      ],
+      "children": []
+    },
+    "retry": {
+      "id": "retry",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "If the bar says "
+        },
+        {
+          "insert": "Sent to Intake",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": ", look for the thread in T3 Code. After a timeout, check Intake before trying again. A second press can create another thread."
+        }
+      ],
+      "children": []
+    },
+    "config": {
+      "id": "config",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "For automatic dictation, "
+        },
+        {
+          "insert": "Dictate after Capture",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " must be on. The bar must be free and the new composer must have focus. See "
+        },
+        {
+          "insert": "Capture mode",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture/20-capture-mode"
+            }
+          }
+        },
+        {
+          "insert": " for the other conditions."
+        }
+      ],
       "children": []
     }
   }
