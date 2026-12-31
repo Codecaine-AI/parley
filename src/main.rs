@@ -1794,6 +1794,7 @@ fn main() -> Result<()> {
                         std::time::Instant::now(),
                         Default::default(),
                         std::sync::Arc::default(),
+                        std::sync::Arc::default(),
                         None,
                     )
                 });

@@ -1087,7 +1087,7 @@ impl Drop for ScreenCaptureSession {
 pub struct SharedCaptureTelemetry {
     pub active: AtomicBool,
     pub selecting: AtomicBool,
-    pub shift_held: AtomicBool,
+    pub shift_held: Arc<AtomicBool>,
     pub capture_mode: AtomicU64,
     /// What starts a Record (`crate::settings` loads and saves it).
     pub trigger: Mutex<Trigger>,
@@ -1225,7 +1225,7 @@ impl SharedCaptureTelemetry {
         Arc::new(Self {
             active: AtomicBool::new(false),
             selecting: AtomicBool::new(false),
-            shift_held: AtomicBool::new(false),
+            shift_held: Arc::new(AtomicBool::new(false)),
             capture_mode: AtomicU64::new(0),
             undo_combo: AtomicU64::new(pack_undo(&shortcuts.undo)),
             draw_mask: AtomicU32::new(shortcuts.draw.carbon()),
@@ -1922,7 +1922,12 @@ impl SharedCaptureTelemetry {
         let timed_out = match off {
             TapOff::Timeout => true,
             TapOff::UserInput => false,
-            TapOff::Found if is_on() => false,
+            TapOff::Found if is_on() => {
+                // A healthy tap needs no enable and second round trip to WindowServer.
+                self.tap_found_off.store(false, Ordering::Release);
+                self.tap_takes_presses.store(true, Ordering::Release);
+                return true;
+            }
             TapOff::Found => {
                 if !self.tap_found_off.swap(true, Ordering::AcqRel) {
                     return false;
@@ -2719,6 +2724,10 @@ fn track_shift_ink(
     pure_shift: bool,
     prev_shift_ink: bool,
 ) {
+    // Between strokes there is no point to place and no release to commit.
+    if !pure_shift && !prev_shift_ink {
+        return;
+    }
     // Lock order matches start_press: shift_press, then follow. A sample must not
     // cross a display change between testing the point and extending the stroke.
     let press = telemetry
@@ -3960,6 +3969,17 @@ mod tests {
         telemetry.tap_presses_off(|| {});
         assert!(!polled(0));
         assert_eq!(pins(&telemetry), vec![1]);
+    }
+
+    #[test]
+    fn a_healthy_tap_breaks_the_outage_without_enabling_it_again() {
+        let telemetry = session(1000.0, 1000.0);
+        let unexpected = || panic!("re-enabled a healthy tap or recovered too soon");
+        assert!(!telemetry.recover_tap(TapOff::Found, || false, unexpected));
+        assert!(telemetry.recover_tap(TapOff::Found, || true, unexpected));
+        assert!(telemetry.tap_owns_draw_presses());
+        assert!(!telemetry.recover_tap(TapOff::Found, || false, unexpected));
+        assert!(telemetry.recover_tap(TapOff::Found, || false, || true));
     }
 
     /// Review r3-s4-3: the poller found the tap disabled and was held up before it forgot the

@@ -2716,7 +2716,6 @@ impl ParleyCoordinator {
             self.sync_picker_overlay();
         }
         self.follow_phone_mirror();
-        self.follow_clicked_display();
 
         // Keep layout width at `island_target_width` during open and dismiss so the capsule never
         // clips its inner chips; open/dismiss use a restrained 0.92 <-> 1.0 scale.
@@ -3113,6 +3112,7 @@ impl ParleyCoordinator {
                     started_at,
                     displays,
                     Arc::clone(&self.telemetry.window_log_request),
+                    Arc::clone(&self.telemetry.shift_held),
                     // Another top window, or a new title on it, is a new app shot.
                     app_shots.map(|walker| {
                         Box::new(move || walker.request(Duration::ZERO))
@@ -6472,6 +6472,8 @@ pub fn run_app(
                                 coord.undo_stroke(cx);
                             }
                             LiveOverlayEvent::RequestSnapshot => {
+                                // A press that changed displays already requested the first frame.
+                                coord.follow_clicked_display();
                                 coord.request_immediate_frame();
                                 cx.notify();
                             }

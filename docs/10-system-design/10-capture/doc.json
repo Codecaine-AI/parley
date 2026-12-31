@@ -2891,16 +2891,7 @@
       },
       "text": [
         {
-          "insert": "Every place that enables the tap goes through "
-        },
-        {
-          "insert": "enable_key_tap",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", the poller's look every 500 ms included."
+          "insert": "A separate thread checks the key tap every 500 ms. It leaves a working tap alone so the pen can keep sampling."
         }
       ],
       "children": []
@@ -3054,16 +3045,7 @@
       },
       "text": [
         {
-          "insert": "The poller treats a tap as timed out only when it is still off at its next 500 ms look with no notice between. Each tap starts with no such look counted ("
-        },
-        {
-          "insert": "tap_made",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ")."
+          "insert": "If the tap stays off for two checks without a notice, Parley treats it as a timeout. A new tap starts with no missed checks."
         }
       ],
       "children": []
@@ -5309,16 +5291,7 @@
       },
       "text": [
         {
-          "insert": "When recording starts, the overlay moves to the target's display ("
-        },
-        {
-          "insert": "move_to",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "). It follows the iPhone mirror if the mirror is dragged."
+          "insert": "In Screen mode, a click on another display moves the overlay and bar with the first frame request. The overlay also follows a dragged iPhone mirror."
         }
       ],
       "children": []

@@ -20,7 +20,7 @@ use crate::model::{CaptureMode, TargetFrame};
 const TICK: Duration = Duration::from_millis(66);
 /// Snapshots while the cursor moves are at most this often (about 2 Hz).
 const MOVING_INTERVAL: Duration = Duration::from_millis(500);
-/// A snapshot even when nothing seems to happen, to catch windows opening without input.
+/// A snapshot even while drawing or at rest, to catch windows opening without input.
 const IDLE_INTERVAL: Duration = Duration::from_millis(2_000);
 /// Cursor samples closer than this to the previous one (in capture points) are dropped.
 const CURSOR_MIN_MOVE_PT: f64 = 2.0;
@@ -385,8 +385,8 @@ pub fn snapshot(
 /// Background worker that logs windows and the cursor during a Screen or Area capture.
 ///
 /// Snapshots are taken at the start, right after `request` is raised (click, ink or laser
-/// start), when the frontmost app changes, at most every 500 ms while the cursor moves, every
-/// 2 s otherwise, and once more at the end. Cursor samples are taken at 15 Hz.
+/// start), when the frontmost app changes, every 500 ms while the cursor moves outside a
+/// stroke, and every 2 s otherwise. Cursor samples are taken at 15 Hz.
 pub struct WindowLogger {
     stopping: Arc<AtomicBool>,
     worker: Option<JoinHandle<ActivityLog>>,
@@ -404,6 +404,7 @@ impl WindowLogger {
         started_at: Instant,
         displays: crate::capture::displays::Track,
         request: Arc<AtomicBool>,
+        drawing: Arc<AtomicBool>,
         top_changed: Option<TopChanged>,
     ) -> Self {
         let stopping = Arc::new(AtomicBool::new(false));
@@ -419,6 +420,7 @@ impl WindowLogger {
                     displays,
                     started_at,
                     &request,
+                    &drawing,
                     &stop,
                     top_changed.as_deref(),
                 )
@@ -459,6 +461,12 @@ impl Drop for WindowLogger {
     }
 }
 
+// Pen motion alone tells us nothing new about the windows. Keep explicit requests
+// (including stroke start), app and display changes independent of this timer.
+fn periodic_snapshot(since: Duration, moved: bool, drawing: bool) -> bool {
+    since >= IDLE_INTERVAL || (moved && !drawing && since >= MOVING_INTERVAL)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn run(
     initial: TargetFrame,
@@ -467,6 +475,7 @@ fn run(
     displays: crate::capture::displays::Track,
     started_at: Instant,
     request: &AtomicBool,
+    drawing: &AtomicBool,
     stopping: &AtomicBool,
     top_changed: Option<&(dyn Fn() + Send)>,
 ) -> ActivityLog {
@@ -503,8 +512,9 @@ fn run(
                 || since.is_none()
                 || request.swap(false, Ordering::AcqRel)
                 || front != last_front
-                || (moved && since.is_some_and(|s| s >= MOVING_INTERVAL))
-                || since.is_some_and(|s| s >= IDLE_INTERVAL));
+                || since.is_some_and(|s| {
+                    periodic_snapshot(s, moved, drawing.load(Ordering::Acquire))
+                }));
         if due {
             let began = Instant::now();
             let windows = snapshot(
@@ -768,6 +778,18 @@ mod tests {
     }
 
     #[test]
+    fn moving_the_pen_keeps_the_idle_window_check_until_release() {
+        let ms = Duration::from_millis;
+        assert!(!periodic_snapshot(ms(499), true, false));
+        assert!(periodic_snapshot(ms(500), true, false));
+        assert!(!periodic_snapshot(ms(500), true, true));
+        assert!(!periodic_snapshot(ms(1999), true, true));
+        assert!(periodic_snapshot(ms(2000), true, true));
+        assert!(periodic_snapshot(ms(550), true, false));
+        assert!(!periodic_snapshot(ms(550), false, false));
+    }
+
+    #[test]
     fn logger_snapshots_at_start_and_right_after_a_request() {
         let request = Arc::new(AtomicBool::new(false));
         let logger = WindowLogger::start(
@@ -776,6 +798,7 @@ mod tests {
             Instant::now(),
             Default::default(),
             Arc::clone(&request),
+            Arc::new(AtomicBool::new(false)),
             None,
         );
         request.store(true, Ordering::Release);
