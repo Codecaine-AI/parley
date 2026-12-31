@@ -89,8 +89,9 @@ const BAR_MAX_H: f32 = 14.0;
 const WAVE_BARS: usize = (WAVE_W / BAR_PITCH) as usize + 1;
 /// The live words wrap at this width whatever the row's, so they don't reflow as it changes.
 const CAPTION_TEXT_W: f32 = CAPTION_W + 2.0 * ISLAND_INSET - 2.0 * CAPTION_PX;
-/// The waveform redraws at most this often (the timer and springs draw as they need).
-const WAVE_FRAME: std::time::Duration = std::time::Duration::from_millis(16);
+/// The waveform redraws at most this often (the timer and springs draw as they need). Each frame
+/// waits on the main thread for the window server, which is slow while a recording runs.
+const WAVE_FRAME: std::time::Duration = std::time::Duration::from_millis(33);
 
 unsafe extern "C" {
     static _dispatch_main_q: c_void;

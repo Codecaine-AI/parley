@@ -1239,7 +1239,8 @@ fn sck_lists_windows(ids: &[u32]) -> Vec<u32> {
 /// Keeps the key event tap in step with Accessibility, which macOS reports live: makes the tap
 /// once it's on (no relaunch), stops it if it's turned off (an active tap whose grant is gone can
 /// hold up input), and re-enables it if macOS turned it off. Returns whether it is delivering.
-/// Called every 500 ms from the HID poller.
+/// Called every 500 ms from its own thread: the window server answers it, and while a recording
+/// runs it can take over half a second to.
 fn check_key_tap(telemetry: &Arc<SharedCaptureTelemetry>) -> bool {
     let trusted = accessibility_granted();
     let tap = telemetry.tap_port.load(Ordering::Acquire) as *mut c_void;
@@ -1294,6 +1295,15 @@ pub fn start_global_input_tap(telemetry: Arc<SharedCaptureTelemetry>) {
             "unavailable; polling the mouse buttons"
         }
     ));
+    let tap = Arc::clone(&telemetry);
+    let _ = thread::Builder::new()
+        .name("parley-key-tap-check".into())
+        .spawn(move || {
+            loop {
+                check_key_tap(&tap);
+                thread::sleep(Duration::from_millis(500));
+            }
+        });
     let _ = thread::Builder::new()
         .name("parley-hid-poller".into())
         .spawn(move || run_global_hid_poller(telemetry));
@@ -1425,7 +1435,7 @@ fn turn_key_tap_on(telemetry: &SharedCaptureTelemetry) -> bool {
 
 /// Brings the key tap back after macOS may have turned it off (a slow callback, user input),
 /// and says whether it is on, in one step with the look at the tap (`recover_tap`). `off` is
-/// the tap's own notice and its reason, or the poller's look (`check_key_tap`), which leaves a
+/// the tap's own notice and its reason, or the look every 500 ms (`check_key_tap`), which leaves a
 /// tap it first finds off for the notice. Only a press the tap may have timed out on is
 /// forgotten.
 fn recover_key_tap(telemetry: &SharedCaptureTelemetry, off: crate::capture::TapOff) -> bool {
@@ -1853,20 +1863,25 @@ pub fn current_mouse_screen() -> Option<[f32; 2]> {
     current_mouse_location().map(|p| [p.x as f32, p.y as f32])
 }
 
+/// A gap between two polls (8 ms apart) that shows as a corner in the ink.
+const SLOW_POLL: Duration = Duration::from_millis(60);
+
 /// 120 Hz poller of modifier flags and mouse buttons, neither of which needs a permission, so
 /// Shift-laser (`⇧` + move) and Shift-drag ink (`⇧` + drag) work across all apps (including
-/// Karabiner's virtual HID). Every 500 ms it also keeps the key tap in step with Accessibility.
-/// Key codes are never polled: reading them is Input Monitoring's.
+/// Karabiner's virtual HID). Key codes are never polled: reading them is Input Monitoring's.
+/// It draws the ink, so nothing here may wait for another process: a poll that comes late is a
+/// straight line across the curve.
 fn run_global_hid_poller(telemetry: Arc<SharedCaptureTelemetry>) {
     let mut prev_shift_ink = false;
     let mut prev_mod_mask = 0_u8;
     let mut prev_buttons = [false; 2];
-    let mut last_tap_check: Option<Instant> = None;
+    let mut last_poll = Instant::now();
     loop {
         thread::sleep(Duration::from_millis(8));
-        if last_tap_check.is_none_or(|t| t.elapsed() >= Duration::from_millis(500)) {
-            check_key_tap(&telemetry);
-            last_tap_check = Some(Instant::now());
+        let gap = last_poll.elapsed();
+        last_poll = Instant::now();
+        if gap >= SLOW_POLL && telemetry.active.load(Ordering::Acquire) {
+            parley_log(format!("ink: no pointer for {} ms", gap.as_millis()));
         }
 
         // Taken before the flags are read: if the key tap sees a modifier change from here on,

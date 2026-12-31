@@ -1138,9 +1138,9 @@ pub struct SharedCaptureTelemetry {
     tap_starting: AtomicBool,
     /// When the last key tap was tried (ms since `UNIX_EPOCH`), to space out retries.
     tap_tried_ms: AtomicU64,
-    /// Whether key presses are arriving (macOS's key tap, Windows' keyboard hook), as the
-    /// poller last found it (every 500 ms): for the log and `keys_live`, never for who records
-    /// a press (`tap_takes_presses`).
+    /// Whether key presses are arriving (macOS's key tap, Windows' keyboard hook), as
+    /// `check_key_tap` last found it (every 500 ms): for the log and `keys_live`, never for who
+    /// records a press (`tap_takes_presses`).
     tap_live: AtomicBool,
     /// macOS's key tap may be delivering left presses: set before it is made or enabled and
     /// cleared once it is off (`tap_presses_on`, `tap_presses_off`), so it is never off while
@@ -1198,7 +1198,7 @@ pub struct SharedCaptureTelemetry {
     /// `tap_events` when the kept press came down. While they are equal, the kept press is
     /// the last event the tap took, so it may be the one macOS timed the tap out on.
     kept_at_event: AtomicU64,
-    /// The poller found the key tap off and has not seen it on since (`recover_tap`). Each
+    /// `check_key_tap` found the key tap off and has not seen it on since (`recover_tap`). Each
     /// tap starts with it clear (`tap_presses_on` making a tap, `tap_presses_off`).
     tap_found_off: AtomicBool,
     /// How many left presses the system had seen when the key tap judged its last one
@@ -1214,7 +1214,7 @@ pub(crate) enum TapOff {
     /// The tap's notice that macOS turned it off for the user (Secure Input, say). No callback
     /// was cut short, so every press the tap kept was kept in time.
     UserInput,
-    /// The poller's look every 500 ms. It knows no reason.
+    /// The look `check_key_tap` takes every 500 ms. It knows no reason.
     Found,
 }
 
