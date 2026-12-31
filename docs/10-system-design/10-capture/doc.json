@@ -2473,7 +2473,7 @@
           }
         },
         {
-          "insert": " documents the missed samples. "
+          "insert": " moved the key tap check to its own thread. "
         },
         {
           "insert": "PR #50",
