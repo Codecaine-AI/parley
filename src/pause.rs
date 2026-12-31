@@ -60,7 +60,7 @@ pub enum Change {
 }
 
 /// One recording's state machine. Every time is milliseconds on the capture clock.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Session {
     state: State,
     /// The pauses that have ended.

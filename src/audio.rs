@@ -1,9 +1,10 @@
 use std::io::Cursor;
 use std::sync::{Arc, Mutex, OnceLock};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use flume::Receiver;
 
 const SAMPLE_RATE: u32 = 16_000;
 
@@ -19,6 +20,15 @@ pub struct RecordedAudio {
 }
 
 impl RecordedAudio {
+    pub(crate) fn from_samples(samples: &[f32], offset_ms: u64) -> Result<Self> {
+        Ok(Self {
+            sample_count: samples.len(),
+            duration_ms: samples.len() as u64 * 1_000 / SAMPLE_RATE as u64,
+            wav_bytes: encode_wav_16k(samples)?,
+            offset_ms,
+        })
+    }
+
     /// Takes a paused recording's pauses out of the audio (`crate::pause`), sample for sample.
     /// `cuts` are on the capture clock; the samples are counted from the first one heard,
     /// `offset_ms` later, so the pauses are moved onto that clock first, as a movie's are.
@@ -38,13 +48,82 @@ impl RecordedAudio {
     }
 }
 
+/// First 16 kHz sample at or after a boundary. Use the same index in the live feed
+/// and in the final timeline, even when a callback spans both Pause and Resume.
+pub(crate) fn sample_index(first: Instant, at: Instant) -> usize {
+    at.saturating_duration_since(first)
+        .as_nanos()
+        .div_ceil(62_500) as usize
+}
+
+#[derive(Default)]
+struct InputClock {
+    verified: OnceLock<Option<Instant>>,
+    first: OnceLock<Instant>,
+    muted: Mutex<std::collections::VecDeque<(Instant, Option<Instant>)>>,
+}
+
+impl InputClock {
+    /// Cache the first check across a failed play and a retry on the default device.
+    fn can_start(&self, ready: Option<&Receiver<Instant>>, stop: &Receiver<()>) -> bool {
+        self.verified.get_or_init(|| {
+            flume::Selector::new()
+                .recv(ready?, |stamp| stamp.ok())
+                .recv(stop, |_| None)
+                .wait()
+        });
+        !stop.is_disconnected()
+    }
+
+    fn set_muted(&self, at: Instant, muted: bool) {
+        let mut gaps = self
+            .muted
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        match gaps.back_mut() {
+            Some((_, end)) if end.is_none() => {
+                if !muted {
+                    *end = Some(at);
+                }
+            }
+            _ if muted => gaps.push_back((at, None)),
+            _ => {}
+        }
+    }
+
+    /// Silence the paused portion before publishing it to the waveform or Apple preview.
+    fn silence(&self, from: usize, samples: &mut [f32]) {
+        let Some(&first) = self.first.get() else {
+            return;
+        };
+        let mut gaps = self
+            .muted
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        while let Some(&(start, end)) = gaps.front() {
+            let lo = sample_index(first, start)
+                .saturating_sub(from)
+                .min(samples.len());
+            let hi = end
+                .map_or(usize::MAX, |t| sample_index(first, t))
+                .saturating_sub(from);
+            let limit = hi.min(samples.len());
+            samples[lo.min(limit)..limit].fill(0.);
+            if hi > samples.len() {
+                break;
+            }
+            gaps.pop_front();
+        }
+    }
+}
+
 pub struct AudioRecorder {
     worker: Option<std::thread::JoinHandle<Result<()>>>,
-    stop_sender: Option<std::sync::mpsc::Sender<()>>,
+    stop_sender: Option<flume::Sender<()>>,
     samples: Arc<Mutex<Vec<f32>>>,
     /// When the capture clock started, and when the first sample was heard on it.
     clock_started: Instant,
-    heard_at: Arc<OnceLock<Instant>>,
+    heard_at: Arc<InputClock>,
     error: Arc<Mutex<Option<String>>>,
     /// A live transcription only for showing the words (`liveWords`), dropped at stop.
     preview: Option<crate::live_transcribe::Live>,
@@ -56,7 +135,7 @@ impl AudioRecorder {
     /// `clock_started`: when the capture clock began (`SharedCaptureTelemetry::started_at`),
     /// which is before the microphone opens.
     pub fn start(clock_started: Instant) -> Result<Self> {
-        Self::open(true, clock_started)
+        Self::open(true, clock_started, None)
     }
 
     /// The microphone only for the capsule's waveform and words, while something else records the
@@ -65,39 +144,46 @@ impl AudioRecorder {
         if !crate::live_audio::wanted() {
             return None;
         }
-        Self::open(false, Instant::now())
+        Self::open(false, Instant::now(), None)
             .inspect_err(|error| crate::capture::parley_log(format!("Live audio: {error:#}")))
             .ok()
     }
 
-    /// The microphone for a mode that reads its samples as they come (`shared::speech::mic`).
-    /// The capsule shows its waveform as it does a recording's.
-    pub fn for_speech() -> Result<Self> {
-        Self::open(false, Instant::now())
+    pub(crate) fn set_muted(&self, at: Instant, muted: bool) {
+        self.heard_at.set_muted(at, muted);
     }
 
-    /// The 16 kHz buffer the microphone fills, from its first sample.
-    pub fn buffer(&self) -> Arc<Mutex<Vec<f32>>> {
-        Arc::clone(&self.samples)
+    pub(crate) fn heard_samples(&self) -> bool {
+        self.heard_at.first.get().is_some()
     }
 
     /// `recording`: this is the capture's own audio (its start is timed as `audio_ready_ms`).
-    fn open(recording: bool, clock_started: Instant) -> Result<Self> {
+    pub(crate) fn open(
+        recording: bool,
+        clock_started: Instant,
+        ready: Option<Receiver<Instant>>,
+    ) -> Result<Self> {
         let started = std::time::Instant::now();
         let samples = Arc::new(Mutex::new(Vec::new()));
-        let heard_at = Arc::new(OnceLock::new());
+        let heard_at = Arc::new(InputClock::default());
         let error = Arc::new(Mutex::new(None));
-        let (stop_sender, stop_receiver) = std::sync::mpsc::channel();
+        let (stop_sender, stop_receiver) = flume::unbounded();
         let worker_samples = Arc::clone(&samples);
         let worker_heard_at = Arc::clone(&heard_at);
         let worker_error = Arc::clone(&error);
         let worker = std::thread::Builder::new()
             .name("parley-audio".into())
             .spawn(move || {
-                let stream = Self::open_stream(worker_samples, worker_heard_at, worker_error)
-                    .inspect_err(|error| {
-                        crate::capture::parley_log(format!("Microphone startup failed: {error:#}"));
-                    })?;
+                let stream = Self::open_stream(
+                    worker_samples,
+                    worker_heard_at,
+                    worker_error,
+                    ready,
+                    &stop_receiver,
+                )
+                .inspect_err(|error| {
+                    crate::capture::parley_log(format!("Microphone startup failed: {error:#}"));
+                })?;
                 if recording {
                     crate::ui::start_metric("audio_ready_ms", started);
                 }
@@ -135,9 +221,18 @@ impl AudioRecorder {
     /// won't open never stops the recording.
     fn open_stream(
         samples: Arc<Mutex<Vec<f32>>>,
-        heard_at: Arc<OnceLock<Instant>>,
+        heard_at: Arc<InputClock>,
         error: Arc<Mutex<Option<String>>>,
+        ready: Option<Receiver<Instant>>,
+        stop: &Receiver<()>,
     ) -> Result<cpal::Stream> {
+        let open = |device: &cpal::Device| -> Result<_> {
+            let stream = Self::open_device(device, &samples, &heard_at, &error)?;
+            if heard_at.can_start(ready.as_ref(), stop) {
+                stream.play().context("Could not start microphone")?;
+            }
+            Ok(stream)
+        };
         let choice = crate::mic::choice();
         if let Some(choice) = &choice {
             if let Some(device) = crate::mic::device(&choice.id) {
@@ -146,7 +241,7 @@ impl AudioRecorder {
                     name: device_name(&device).unwrap_or_else(|| choice.name.clone()),
                 };
                 crate::mic::note_pick(&crate::mic::Pick::Chosen(&input));
-                match Self::open_device(&device, samples.clone(), heard_at.clone(), error.clone()) {
+                match open(&device) {
                     Ok(stream) => {
                         crate::capture::parley_log(format!("Microphone: {}", input.name));
                         return Ok(stream);
@@ -175,7 +270,7 @@ impl AudioRecorder {
         let device = cpal::default_host()
             .default_input_device()
             .context("No microphone is available")?;
-        let stream = Self::open_device(&device, samples, heard_at, error)?;
+        let stream = open(&device)?;
         crate::capture::parley_log(format!(
             "Microphone: {} (default)",
             device_name(&device).unwrap_or_default()
@@ -185,9 +280,9 @@ impl AudioRecorder {
 
     fn open_device(
         device: &cpal::Device,
-        samples: Arc<Mutex<Vec<f32>>>,
-        heard_at: Arc<OnceLock<Instant>>,
-        error: Arc<Mutex<Option<String>>>,
+        samples: &Arc<Mutex<Vec<f32>>>,
+        heard_at: &Arc<InputClock>,
+        error: &Arc<Mutex<Option<String>>>,
     ) -> Result<cpal::Stream> {
         let supported = device.default_input_config()?;
         let config = supported.config();
@@ -201,18 +296,27 @@ impl AudioRecorder {
             config.channels > 0 && config.sample_rate > 0,
             "Invalid microphone format"
         );
+        let error = error.clone();
+        let on_error = move |err: cpal::Error| {
+            // A buffer under- or overrun drops a few samples; the recording goes on.
+            if err.kind() == cpal::ErrorKind::Xrun {
+                return;
+            }
+            if let Ok(mut error) = error.lock() {
+                *error = Some(err.to_string());
+            }
+        };
         macro_rules! stream {
             ($ty:ty) => {
-                input_stream::<$ty>(
-                    &device,
+                device.build_input_stream::<$ty, _, _>(
                     config,
-                    samples.clone(),
-                    heard_at.clone(),
-                    error.clone(),
+                    input_callback(config, samples.clone(), heard_at.clone(), Instant::now),
+                    on_error,
+                    None,
                 )?
             };
         }
-        let stream = match supported.sample_format() {
+        Ok(match supported.sample_format() {
             cpal::SampleFormat::F32 => stream!(f32),
             cpal::SampleFormat::F64 => stream!(f64),
             cpal::SampleFormat::I8 => stream!(i8),
@@ -226,9 +330,7 @@ impl AudioRecorder {
             cpal::SampleFormat::U32 => stream!(u32),
             cpal::SampleFormat::U64 => stream!(u64),
             format => bail!("Unsupported microphone format: {format}"),
-        };
-        stream.play().context("Could not start microphone")?;
-        Ok(stream)
+        })
     }
 
     fn join_worker(&mut self) -> Result<()> {
@@ -241,7 +343,18 @@ impl AudioRecorder {
         Ok(())
     }
 
-    pub fn stop(mut self) -> Result<RecordedAudio> {
+    pub fn stop(self) -> Result<RecordedAudio> {
+        let start = self.clock_started;
+        let (samples, first) = self.stop_samples()?;
+        RecordedAudio::from_samples(
+            &samples,
+            first.saturating_duration_since(start).as_millis() as u64,
+        )
+    }
+
+    /// Join before reading. A final callback may contain samples from either side of a
+    /// mode change. Keep the device clock and unquantized samples until they are split.
+    pub(crate) fn stop_samples(mut self) -> Result<(Vec<f32>, Instant)> {
         self.stop_showing();
         // Joining drops the stream and stops its callback before taking the buffer,
         // including a stop requested while the device was still being initialized.
@@ -264,20 +377,14 @@ impl AudioRecorder {
             }
             crate::capture::parley_log(format!("Microphone: {error}; keeping what it heard"));
         }
-        let sample_count = samples_16k.len();
-        let duration_ms = sample_count as u64 * 1_000 / SAMPLE_RATE as u64;
-        let wav_bytes = encode_wav_16k(&samples_16k)?;
-        let offset_ms = self.heard_at.get().map_or(0, |heard_at| {
-            heard_at
-                .saturating_duration_since(self.clock_started)
-                .as_millis() as u64
-        });
-        Ok(RecordedAudio {
-            sample_count,
-            duration_ms,
-            wav_bytes,
-            offset_ms,
-        })
+        Ok((
+            samples_16k,
+            self.heard_at
+                .first
+                .get()
+                .copied()
+                .unwrap_or(self.clock_started),
+        ))
     }
 }
 
@@ -302,13 +409,12 @@ fn device_name(device: &cpal::Device) -> Option<String> {
     Some(device.description().ok()?.name().to_owned())
 }
 
-fn input_stream<T>(
-    device: &cpal::Device,
+fn input_callback<T>(
     config: cpal::StreamConfig,
     samples: Arc<Mutex<Vec<f32>>>,
-    heard_at: Arc<OnceLock<Instant>>,
-    error: Arc<Mutex<Option<String>>>,
-) -> Result<cpal::Stream>
+    heard_at: Arc<InputClock>,
+    now: impl Fn() -> Instant,
+) -> impl FnMut(&[T], &cpal::InputCallbackInfo)
 where
     T: cpal::SizedSample,
     f32: cpal::FromSample<T>,
@@ -317,49 +423,60 @@ where
     let rate = config.sample_rate;
     let mut phase = 0_u32;
     let mut sum = 0.0_f64;
-    Ok(device.build_input_stream::<T, _, _>(
-        config,
-        move |data, info| {
-            if !data.is_empty() {
-                heard_at.get_or_init(|| first_heard(Instant::now(), info.timestamp()));
-            }
-            let Ok(mut output) = samples.lock() else {
-                return;
+    let mut prefix = None;
+    move |mut data, info| {
+        if data.is_empty() {
+            return;
+        }
+        if heard_at.first.get().is_none() {
+            let Some(&verified) = heard_at.verified.get() else {
+                return; // Playback has not been released.
             };
-            for frame in data.chunks_exact(channels) {
-                let mono = frame
-                    .iter()
-                    .map(|sample| sample.to_sample::<f32>() as f64)
-                    .sum::<f64>()
-                    / channels as f64;
-                let mono = if mono.is_finite() { mono } else { 0.0 };
-                // Area averaging gives a continuous-phase downmix/decimator,
-                // including non-integer ratios such as 44.1 kHz -> 16 kHz.
-                let mut remaining = SAMPLE_RATE;
-                while remaining > 0 {
-                    let weight = remaining.min(rate - phase);
-                    sum += mono * weight as f64;
-                    phase += weight;
-                    remaining -= weight;
-                    if phase == rate {
-                        output.push((sum / rate as f64) as f32);
-                        phase = 0;
-                        sum = 0.0;
-                    }
+            // Count native frames once from the hardware stamp, even when the prefix
+            // spans callbacks. No unverified frame may contribute to a resampled value.
+            let (first, skip) = prefix.get_or_insert_with(|| {
+                let captured = first_heard(now(), info.timestamp());
+                let boundary = verified.unwrap_or(captured);
+                let early = boundary.saturating_duration_since(captured);
+                let frames = (early.as_nanos() * rate as u128).div_ceil(1_000_000_000);
+                let offset = Duration::from_nanos((frames * 1_000_000_000 / rate as u128) as u64);
+                (captured + offset, frames as usize * channels)
+            });
+            if data.len() <= *skip {
+                *skip -= data.len();
+                return;
+            }
+            data = &data[*skip..];
+            let _ = heard_at.first.set(*first);
+        }
+        let Ok(mut output) = samples.lock() else {
+            return;
+        };
+        let from = output.len();
+        for frame in data.chunks_exact(channels) {
+            let mono = frame
+                .iter()
+                .map(|sample| sample.to_sample::<f32>() as f64)
+                .sum::<f64>()
+                / channels as f64;
+            let mono = if mono.is_finite() { mono } else { 0.0 };
+            // Area averaging gives a continuous-phase downmix/decimator,
+            // including non-integer ratios such as 44.1 kHz -> 16 kHz.
+            let mut remaining = SAMPLE_RATE;
+            while remaining > 0 {
+                let weight = remaining.min(rate - phase);
+                sum += mono * weight as f64;
+                phase += weight;
+                remaining -= weight;
+                if phase == rate {
+                    output.push((sum / rate as f64) as f32);
+                    phase = 0;
+                    sum = 0.0;
                 }
             }
-        },
-        move |err| {
-            // A buffer under- or overrun drops a few samples; the recording goes on.
-            if err.kind() == cpal::ErrorKind::Xrun {
-                return;
-            }
-            if let Ok(mut error) = error.lock() {
-                *error = Some(err.to_string());
-            }
-        },
-        None,
-    )?)
+        }
+        heard_at.silence(from, &mut output[from..]);
+    }
 }
 
 /// When the first sample of the stream's first buffer was heard. The buffer reached the
@@ -496,9 +613,11 @@ pub fn encode_wav_16k(samples_16k: &[f32]) -> Result<Vec<u8>> {
 }
 
 #[cfg(test)]
+mod input_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::Duration;
 
     /// A recording paused from 2 s to 5 s: `audio.wav` is 3 s shorter and the sound at 5 s
     /// follows the sound at 2 s.
@@ -522,7 +641,7 @@ mod tests {
     }
 
     /// A callback's timestamp for a buffer whose first sample was captured `ago`.
-    fn stamp(ago: Duration) -> cpal::InputStreamTimestamp {
+    pub(super) fn stamp(ago: Duration) -> cpal::InputStreamTimestamp {
         let callback = cpal::StreamInstant::from_millis(90_000);
         cpal::InputStreamTimestamp {
             callback,
@@ -595,23 +714,73 @@ mod tests {
     fn a_latent_microphone_s_first_sample_is_timed_by_its_capture_stamp() {
         let clock_started = Instant::now();
         let delivered = clock_started + Duration::from_millis(410);
-        let audio = AudioRecorder {
-            worker: None,
-            stop_sender: None,
-            samples: Arc::new(Mutex::new(heard_from_200_ms())),
-            clock_started,
-            heard_at: Arc::new(OnceLock::from(first_heard(
-                delivered,
-                stamp(Duration::from_millis(10 + 200)),
-            ))),
-            error: Arc::new(Mutex::new(None)),
-            preview: None,
-            shown: None,
+        let device = AudioRecorder::synthetic(clock_started);
+        let (_cancel, stop) = flume::unbounded();
+        assert!(device.heard_at.can_start(None, &stop));
+        let mut input = device.input(48_000, 1, 210);
+        let data: Vec<_> = heard_from_200_ms()
+            .into_iter()
+            .flat_map(|s| [s; 3])
+            .collect();
+        for (n, buffer) in data.chunks_exact(480).enumerate() {
+            input(delivered + Duration::from_millis(n as u64 * 10), buffer);
         }
-        .stop()
-        .unwrap();
+        drop(input);
+        let audio = device.stop().unwrap();
         assert_eq!(audio.offset_ms, 200);
         assert_loses_exactly_the_pause(audio);
+    }
+
+    #[test]
+    fn privacy_paused_dictate_keeps_the_first_screen_buffer_and_retries_safely() {
+        use crate::shared::speech::mic::{Finish, Route, Take};
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        let device = AudioRecorder::synthetic(start);
+        let clock = device.heard_at.clone();
+        clock.first.set(start).unwrap();
+        let samples = device.samples.clone();
+        let mut take = Take::from_device(start, Route::Dictate, device);
+        let callback = |until, value| {
+            let mut data = samples.lock().unwrap();
+            let from = data.len();
+            data.resize(until * 16, value);
+            clock.silence(from, &mut data[from..]);
+        };
+        take.change(start, Route::Paused);
+        for ms in [100, 300, 500] {
+            take.prepare_screen(at(ms));
+            callback(ms as usize + 80, 0.25); // while the overlay opens
+            if ms != 300 {
+                take.add_screen(at(ms));
+            }
+            // A failed restart keeps the preceding pause open.
+            take.change(at(ms + 80), Route::Paused);
+            callback(ms as usize + 100, -0.5);
+        }
+        let parts = take.finish(Finish::Annotation).unwrap();
+        assert!(parts.speech.is_empty());
+        let pcm = decode_wav_pcm16(&parts.narration().unwrap().wav_bytes).unwrap();
+        assert_eq!(pcm.len(), 2 * 1280);
+        assert!(pcm.iter().all(|&s| s == pcm16(0.25)));
+        eprintln!("Initial start and retry retained 1280/1280 samples each, failed restart retained 0");
+    }
+
+    #[test]
+    fn privacy_paused_samples_are_muted_before_preview_even_for_a_late_callback() {
+        let clock = InputClock::default();
+        let start = Instant::now();
+        clock.set_muted(start + Duration::from_micros(125), true);
+        clock.set_muted(start + Duration::from_micros(250), false);
+        clock.set_muted(start + Duration::from_micros(375), true);
+        clock.first.set(start).unwrap();
+        let mut samples = [1.; 8];
+        clock.silence(0, &mut samples[..3]);
+        clock.silence(3, &mut samples[3..]);
+        assert_eq!(samples, [1., 1., 0., 0., 1., 1., 0., 0.]);
+        let mut later = [1.; 8];
+        clock.silence(8, &mut later);
+        assert_eq!(later, [0.; 8]);
     }
 
     #[test]
@@ -619,12 +788,12 @@ mod tests {
         let samples = Arc::new(Mutex::new(Vec::new()));
         let output = Arc::clone(&samples);
         let clock_started = Instant::now();
-        let (stop_sender, stop_receiver) = std::sync::mpsc::channel();
+        let (stop_sender, stop_receiver) = flume::unbounded();
         let worker = std::thread::spawn(move || {
             // Model a final callback flushed while the worker drops its stream.
             assert!(matches!(
                 stop_receiver.recv_timeout(Duration::from_secs(2)),
-                Err(std::sync::mpsc::RecvTimeoutError::Disconnected)
+                Err(flume::RecvTimeoutError::Disconnected)
             ));
             output.lock().unwrap().extend([0.1, 0.2, 0.3]);
             Ok(())
@@ -634,10 +803,10 @@ mod tests {
             stop_sender: Some(stop_sender),
             samples,
             clock_started,
-            heard_at: Arc::new(OnceLock::from(first_heard(
+            heard_at: Arc::new(InputClock { first: OnceLock::from(first_heard(
                 clock_started + Duration::from_millis(230),
                 stamp(Duration::from_millis(10)),
-            ))),
+            )), ..Default::default() }),
             error: Arc::new(Mutex::new(None)),
             preview: None,
             shown: None,

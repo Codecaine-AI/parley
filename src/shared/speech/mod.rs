@@ -288,7 +288,11 @@ impl Stream {
 
     /// Transcribes what was pushed (`transcribe_dictation`), in a WAV in `dir` that is deleted
     /// after. No samples is an empty transcript, with no engine asked.
-    pub fn finish_dictation(self, dir: &Path, prefer_deepgram: bool) -> anyhow::Result<DictateResult> {
+    pub fn finish_dictation(
+        &self,
+        dir: &Path,
+        prefer_deepgram: bool,
+    ) -> anyhow::Result<DictateResult> {
         if self.is_empty() {
             return Ok(DictateResult {
                 heard: Heard {

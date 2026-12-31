@@ -815,16 +815,16 @@ pub fn frontmost_app_info() -> Option<(i32, String, Option<String>)> {
 
 /// The ScreenCaptureKit sampler: the recording stream writes `recording.mp4` while candidate
 /// screenshots are taken every `buffer.interval()` (or at once when urgent).
-pub(super) fn run_sampler(sampler: Sampler) -> Vec<super::displays::Clip> {
+pub(super) fn run_sampler(sampler: Sampler, first: usize) -> Vec<super::displays::Clip> {
     use super::displays::{Clip, Visit};
     let mut clips = Vec::new();
-    let mut visit = Visit {
+    let mut visit = sampler.displays.at(first).unwrap_or(Visit {
         t: 0,
         display_id: sampler.target.display_id,
         frame: sampler.target.frame,
-    };
+    });
     loop {
-        let index = clips.len();
+        let index = first + clips.len();
         let mut target = sampler.target.clone();
         target.display_id = visit.display_id;
         target.frame = visit.frame;
@@ -842,7 +842,7 @@ pub(super) fn run_sampler(sampler: Sampler) -> Vec<super::displays::Clip> {
                     p.with_extension(format!("visit-{index}.mp4"))
                 }
             });
-            record_visit(&sampler, &target, output, index, visit.t)
+            record_visit(&sampler, &target, output, index, visit.t, index == first)
         };
         clips.push(Clip {
             start: visit.t,
@@ -864,6 +864,7 @@ fn record_visit(
     video_output_path: Option<PathBuf>,
     index: usize,
     start: u64,
+    initial: bool,
 ) -> Option<PathBuf> {
     let started_at = sampler.started_at;
     let excluded_window_ids = &sampler.excluded_window_ids;
@@ -885,6 +886,9 @@ fn record_visit(
         }
         if let Some(capture) = build_sck_filter_and_config(sampler_target, &initial_excluded) {
             break capture;
+        }
+        if initial && still_here() {
+            sampler.start_failed.store(true, Ordering::Release);
         }
         // Losing a display must not end the sampler. The next press or stop
         // wakes it immediately, even while the previous display is unavailable.
@@ -985,6 +989,9 @@ fn record_visit(
                 break;
             }
             let Some(frame) = frame else {
+                if initial && first && stream.is_none() {
+                    sampler.start_failed.store(true, Ordering::Release);
+                }
                 // A missing display must never fall through to a different screen.
                 thread::park_timeout(Duration::from_millis(60));
                 continue;
@@ -1036,12 +1043,12 @@ fn build_sck_filter_and_config(
     };
     let our_pid = std::process::id() as i32;
 
-    let filter = if let Some(window_id) = target.window_id
-        && let Some(window) = content
+    let filter = if let Some(window_id) = target.window_id {
+        // A previously selected window can disappear during Dictate. Never widen its scope.
+        let window = content
             .windows()
             .into_iter()
-            .find(|w| w.window_id() == window_id)
-    {
+            .find(|w| w.window_id() == window_id)?;
         SCContentFilter::create().with_window(&window).build().ok()
     } else if let Some(display) = content
         .displays()
