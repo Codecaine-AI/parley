@@ -284,12 +284,13 @@ pub fn shrink(movie: &Path, out: &Path, max_edge: u32) -> Result<crate::retentio
 }
 
 /// Joins the clicked displays on the capture clock. Audio is recorded separately.
-pub fn join_displays(plan: &Path, out: &Path) -> Result<()> {
-    let _: serde_json::Value = run(
+/// Says whether the samples were copied (clips of one display) and not encoded again.
+pub fn join_displays(plan: &Path, out: &Path) -> Result<bool> {
+    let joined: serde_json::Value = run(
         &[os("join-displays"), plan.as_os_str(), out.as_os_str()],
         Duration::from_secs(1800),
     )?;
-    Ok(())
+    Ok(joined["copied"] == true)
 }
 
 /// Writes `out` as `movie` with only the `keep` ranges (ms on the movie's clock), one after the

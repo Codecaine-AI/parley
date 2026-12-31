@@ -357,6 +357,7 @@ struct PillRuntimeState {
     hints: [Retained<hints::ParleyControlHint>; 4],
     screen_origin_top_left: [f32; 2],
     style: PillStyle,
+    style_checked: std::time::Instant,
     last_tick_now: f64,
     dirty: bool,
     ignores_mouse: bool,
@@ -478,6 +479,7 @@ impl NativePill {
                 hints: hints::ParleyControlHint::install(mtm, &root_view, &action_tx),
                 screen_origin_top_left: [top_left_x, top_left_y],
                 style: PillStyle::current(),
+                style_checked: std::time::Instant::now(),
                 last_tick_now: motion::now(),
                 dirty: true,
                 ignores_mouse: true,
@@ -755,10 +757,14 @@ impl SharedNativePill {
             return;
         };
 
-        let live_style = PillStyle::current();
-        if st.style != live_style {
-            st.style = live_style;
-            st.dirty = true;
+        // Reads config.json, so not on every frame.
+        if st.style_checked.elapsed() >= std::time::Duration::from_millis(500) {
+            st.style_checked = std::time::Instant::now();
+            let live_style = PillStyle::current();
+            if st.style != live_style {
+                st.style = live_style;
+                st.dirty = true;
+            }
         }
 
         // Poll mouse cursor and button state for hover, press squish and click.

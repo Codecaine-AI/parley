@@ -1633,9 +1633,30 @@ fn makes_lone_key_chord(event_type: u32) -> bool {
     event_type < 64 && LONE_KEY_CHORD_EVENTS & (1 << event_type) != 0
 }
 
+/// Every key and click on the Mac waits for this callback, and macOS turns the tap off when one
+/// takes too long. A slow one is logged with its event type, never its key.
+unsafe extern "C" fn key_tap_callback(
+    proxy: *mut c_void,
+    event_type: u32,
+    event: EventRef,
+    user_info: *mut c_void,
+) -> EventRef {
+    let started = Instant::now();
+    let passed = unsafe { key_tap_event(proxy, event_type, event, user_info) };
+    let took = started.elapsed();
+    if event_type == EVENT_TAP_DISABLED_BY_TIMEOUT {
+        parley_log("key tap: macOS turned it off for a slow callback");
+    } else if took >= SLOW_TAP {
+        parley_log(format!("key tap: event type {event_type} took {} ms", took.as_millis()));
+    }
+    passed
+}
+
+const SLOW_TAP: Duration = Duration::from_millis(100);
+
 /// Key presses in any app, from the key tap: always handed on unchanged. Left button events
 /// are handed on unless `left_button_kept` keeps them.
-unsafe extern "C" fn key_tap_callback(
+unsafe fn key_tap_event(
     _proxy: *mut c_void,
     event_type: u32,
     event: EventRef,

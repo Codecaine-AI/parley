@@ -553,7 +553,11 @@ enum Media {
           // Precise seeks still need a result for each requested action.
           if precise {
             for (i, time) in sliceTimes.enumerated() {
-              guard let (image, actual) = try? await generator.image(at: time) else { continue }
+              // A time exactly on an edit can have no picture of its own; the next frame is
+              // still in the same visit.
+              var found = try? await generator.image(at: time)
+              if found == nil { found = try? await generator.image(at: time + CMTime(value: 1, timescale: 60)) }
+              guard let (image, actual) = found else { continue }
               let file = outDir.appending(path: String(format: "frame-%04d.rgba", start + i))
               try writeRGBA(image, to: file)
               local.append((start + i, ["t": sliceReq[i], "actual": Int((actual.seconds * 1000).rounded()),
