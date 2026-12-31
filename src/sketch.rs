@@ -306,6 +306,11 @@ fn arrow_tip(points: &[[f32; 2]], big: f32) -> Option<usize> {
 }
 
 pub fn marks_of(strokes: &[Stroke]) -> Vec<Mark> {
+    marks_for_capture(strokes, &[])
+}
+
+pub fn marks_for_capture(strokes: &[Stroke], events: &[InteractionEvent]) -> Vec<Mark> {
+    let changes = crate::capture::displays::boundaries(events);
     let mut groups: Vec<Vec<usize>> = Vec::new();
     for (i, stroke) in strokes.iter().enumerate().filter(|(_, s)| !s.laser) {
         if let Some(group) = groups.last_mut() {
@@ -315,6 +320,7 @@ pub fn marks_of(strokes: &[Stroke]) -> Vec<Mark> {
                 && stroke.pin.is_none()
                 && !prev.boxed
                 && !stroke.boxed
+                && crate::capture::displays::span(&changes, prev.t0).contains(&stroke.t0)
                 && stroke.t0.saturating_sub(prev.t1) <= MARK_GAP_MS
                 && group.len() < MAX_MARK_STROKES
             {
@@ -511,8 +517,14 @@ pub fn settled_events(events: &[InteractionEvent]) -> Vec<InteractionEvent> {
     let mut sorted = events.to_vec();
     sorted.sort_by_key(InteractionEvent::timestamp_ms);
     let mut out: Vec<InteractionEvent> = Vec::new();
+    let mut visit = 0;
     for mut event in sorted {
-        let prior = out.iter().rposition(|prev| match (prev, &event) {
+        if matches!(event, InteractionEvent::DisplayChange { .. }) {
+            out.push(event);
+            visit = out.len();
+            continue;
+        }
+        let prior = out[visit..].iter().rposition(|prev| match (prev, &event) {
             (
                 InteractionEvent::Click {
                     t: a,
@@ -547,6 +559,7 @@ pub fn settled_events(events: &[InteractionEvent]) -> Vec<InteractionEvent> {
             _ => false,
         });
         if let Some(i) = prior {
+            let i = i + visit;
             if let (
                 InteractionEvent::Scroll { dx, dy, .. },
                 InteractionEvent::Scroll { dx: px, dy: py, .. },
@@ -664,6 +677,7 @@ pub fn describe_event(event: &InteractionEvent) -> String {
             Some(l) if !l.is_empty() => format!("pointed at “{l}” ({})", at([*x, *y])),
             _ => format!("pointed at ({})", at([*x, *y])),
         },
+        InteractionEvent::DisplayChange { .. } => "moved to another display".into(),
         InteractionEvent::Key { shortcut, .. } => format!("pressed {shortcut}"),
         InteractionEvent::AppEvent { label, .. } => format!("app: {label}"),
         InteractionEvent::AppChange {

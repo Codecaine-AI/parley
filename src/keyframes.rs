@@ -173,6 +173,19 @@ fn nearest_frame(frames: &[&RgbaFrame], t: u64) -> usize {
     }
 }
 
+/// Delayed click results and a box's first post-release sample must stay on
+/// the display where the action began. Empty visits have a placeholder below.
+fn in_visit(frames: &[&RgbaFrame], changes: &[u64], t: u64, preferred: usize) -> usize {
+    let range = crate::capture::displays::span(changes, t);
+    let first = frames.partition_point(|f| f.t_ms < range.start);
+    let end = frames.partition_point(|f| f.t_ms < range.end);
+    if first < end {
+        preferred.clamp(first, end - 1)
+    } else {
+        preferred
+    }
+}
+
 /// Speech that starts a new thought: after clause punctuation, a pause, or a recognizer segment.
 const CLAUSE_GAP_MS: u64 = 1_500;
 /// A spoken cue only cuts a keyframe if its image differs from every keyframe already chosen.
@@ -199,9 +212,16 @@ fn group_marks(
     frames: &[&RgbaFrame],
     marks: &[Mark],
     actions: &[u64],
+    changes: &[u64],
     budget: usize,
 ) -> Vec<Vec<usize>> {
-    let at: Vec<usize> = marks.iter().map(|m| nearest_frame(frames, m.t1)).collect();
+    let same_visit = |a: usize, b: usize| {
+        crate::capture::displays::span(changes, marks[a].t0).contains(&marks[b].t0)
+    };
+    let at: Vec<usize> = marks
+        .iter()
+        .map(|m| in_visit(frames, changes, m.t0, nearest_frame(frames, m.t1)))
+        .collect();
     let mut drawn: Vec<usize> = (0..marks.len())
         .filter(|&i| marks[i].shape != Shape::Flag)
         .map(|i| at[i])
@@ -276,6 +296,7 @@ fn group_marks(
             Some(group)
                 if !alone(i)
                     && mergeable(group)
+                    && same_visit(group[0], i)
                     && marks[i].t1.saturating_sub(marks[group[0]].t0) <= GROUP_MS
                     && ink(group) + marks[i].strokes.len() <= GROUP_STROKES
                     && !acted(*group.last().unwrap())
@@ -290,7 +311,11 @@ fn group_marks(
     // together, so same-screen merges stay balanced, else by how far the screens differ. Flags
     // never merge.
     let cost = |groups: &[Vec<usize>], k: usize| {
-        if k == 0 || !mergeable(&groups[k - 1]) || !mergeable(&groups[k]) {
+        if k == 0
+            || !mergeable(&groups[k - 1])
+            || !mergeable(&groups[k])
+            || !same_visit(groups[k - 1][0], groups[k][0])
+        {
             return None;
         }
         let merged = [&groups[k - 1][..], &groups[k]].concat();
@@ -489,8 +514,25 @@ pub fn select_keyframes(
     if frames.is_empty() || max_keyframes == 0 {
         return Vec::new();
     }
+    let changes = crate::capture::displays::boundaries(events);
+    // A visit can be shorter than one sample interval. Give its actions a
+    // timestamp to decode from the movie, never a neighbour's picture.
+    let canvas = (frames[0].width, frames[0].height);
     let mut frames: Vec<_> = frames.iter().collect();
     frames.sort_by_key(|frame| frame.t_ms);
+    let missing: Vec<_> = std::iter::once(0)
+        .chain(changes.iter().copied())
+        .zip(changes.iter().copied().chain(std::iter::once(u64::MAX)))
+        .filter(|&(a, b)| {
+            a < b
+                && frames.partition_point(|f| f.t_ms < a) == frames.partition_point(|f| f.t_ms < b)
+        })
+        .map(|(t, _)| RgbaFrame::new(t, 1, 1, vec![0, 0, 0, 255]))
+        .collect();
+    if !missing.is_empty() {
+        frames.extend(&missing);
+        frames.sort_by_key(|frame| frame.t_ms);
+    }
     let thumbnails: Vec<_> = if frames.len() >= 128 {
         let chunk_size = frames.len().div_ceil(6).max(1);
         std::thread::scope(|scope| {
@@ -519,34 +561,35 @@ pub fn select_keyframes(
             _ => None,
         })
         .collect();
-    let mut candidates: Vec<Candidate> = group_marks(&frames, marks, &actions, max_keyframes)
-        .into_iter()
-        .map(|group| {
-            let (first, last) = (&marks[group[0]], &marks[*group.last().unwrap()]);
-            // A box shows what it held when it was let go: the first frame from its release on,
-            // never an earlier one, however near.
-            let frame = if first.shape == Shape::Box {
-                frames
-                    .partition_point(|f| f.t_ms < last.t1)
-                    .min(frames.len() - 1)
-            } else {
-                nearest_frame(&frames, last.t1)
-            };
-            Candidate {
-                frame,
-                span: (first.t0, last.t1),
-                score: 100.0,
-                reason: KeyframeReason::Mark,
-                event: group
-                    .iter()
-                    .map(|&i| describe_mark(&marks[i]))
-                    .collect::<Vec<_>>()
-                    .join("; "),
-                marks: group,
-                cursor: None,
-            }
-        })
-        .collect();
+    let mut candidates: Vec<Candidate> =
+        group_marks(&frames, marks, &actions, &changes, max_keyframes)
+            .into_iter()
+            .map(|group| {
+                let (first, last) = (&marks[group[0]], &marks[*group.last().unwrap()]);
+                // A box shows what it held when it was let go: the first frame from its release on,
+                // never an earlier one, however near.
+                let frame = if first.shape == Shape::Box {
+                    frames
+                        .partition_point(|f| f.t_ms < last.t1)
+                        .min(frames.len() - 1)
+                } else {
+                    nearest_frame(&frames, last.t1)
+                };
+                Candidate {
+                    frame: in_visit(&frames, &changes, first.t0, frame),
+                    span: (first.t0, last.t1),
+                    score: 100.0,
+                    reason: KeyframeReason::Mark,
+                    event: group
+                        .iter()
+                        .map(|&i| describe_mark(&marks[i]))
+                        .collect::<Vec<_>>()
+                        .join("; "),
+                    marks: group,
+                    cursor: None,
+                }
+            })
+            .collect();
     let deltas: Vec<_> = thumbnails
         .windows(2)
         .map(|pair| scene_transition_diff(&pair[0], &pair[1]))
@@ -569,6 +612,7 @@ pub fn select_keyframes(
                 let first_after = frames.partition_point(|frame| frame.t_ms < end);
                 let after = nearest_frame(&frames, end.saturating_add(250))
                     .max(first_after.min(frames.len() - 1));
+                let after = in_visit(&frames, &changes, *t, after);
                 let delta = thumbnail_diff(&thumbnails[before], &thumbnails[after]);
                 candidates.push(Candidate {
                     frame: after,
@@ -581,7 +625,7 @@ pub fn select_keyframes(
                 });
             }
             InteractionEvent::Point { t, x, y, .. } => candidates.push(Candidate {
-                frame: nearest_frame(&frames, *t),
+                frame: in_visit(&frames, &changes, *t, nearest_frame(&frames, *t)),
                 span: (*t, *t),
                 score: 55.0,
                 reason: KeyframeReason::Laser,
@@ -603,7 +647,12 @@ pub fn select_keyframes(
             .map(|[x, y]| format!(" (x {x:.2}, y {y:.2})"))
             .unwrap_or_default();
         candidates.push(Candidate {
-            frame: nearest_frame(&frames, stroke.t1),
+            frame: in_visit(
+                &frames,
+                &changes,
+                stroke.t0,
+                nearest_frame(&frames, stroke.t1),
+            ),
             span: (stroke.t0, stroke.t1),
             score: 55.0,
             reason: KeyframeReason::Laser,
@@ -713,7 +762,8 @@ pub fn select_keyframes(
         // Too close to a chosen frame, or among the marks drawn into one, whose screen it repeats.
         let t = frames[candidate.frame].t_ms;
         if selected.iter().any(|other| {
-            frames[other.frame].t_ms.abs_diff(t) < FRAME_GAP_MS
+            (crate::capture::displays::span(&changes, t).contains(&frames[other.frame].t_ms)
+                && frames[other.frame].t_ms.abs_diff(t) < FRAME_GAP_MS)
                 || (other.marks.len() > 1 && other.span.0 <= t && t <= other.span.1)
         }) {
             return false;
@@ -738,8 +788,10 @@ pub fn select_keyframes(
         };
         if boxed(candidate) {
             selected.extend(slot.take());
-        } else if others > 0 {
-            others -= 1;
+        } else if others > 0 || !changes.is_empty() {
+            // The remaining mark groups span different displays. Every one
+            // needs its own image even if this exceeds the normal budget.
+            others = others.saturating_sub(1);
             selected.extend(slot.take());
         }
     }
@@ -813,7 +865,13 @@ pub fn select_keyframes(
                     cursor: candidate.cursor,
                     appshot: None,
                 },
-                frame.clone(),
+                // Only allocate a full fallback for a selected missing visit.
+                if !missing.is_empty() && frame.width == 1 && frame.height == 1 {
+                    let (w, h) = canvas;
+                    RgbaFrame::new(t, w, h, [0, 0, 0, 255].repeat((w * h) as usize))
+                } else {
+                    frame.clone()
+                },
             )
         })
         .collect();

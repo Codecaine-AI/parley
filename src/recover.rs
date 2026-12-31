@@ -354,7 +354,9 @@ mod tests {
             crate::helper::FrameTimes::Every(step) => {
                 (0..MOVIE_MS).step_by(step as usize).collect()
             }
-            crate::helper::FrameTimes::At(at) => at.to_vec(),
+            crate::helper::FrameTimes::At(at) | crate::helper::FrameTimes::Precise(at) => {
+                at.to_vec()
+            }
         };
         let (w, h) = if max_edge == 0 || max_edge >= W {
             (W, H)

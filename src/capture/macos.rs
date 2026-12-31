@@ -815,29 +815,111 @@ pub fn frontmost_app_info() -> Option<(i32, String, Option<String>)> {
 
 /// The ScreenCaptureKit sampler: the recording stream writes `recording.mp4` while candidate
 /// screenshots are taken every `buffer.interval()` (or at once when urgent).
-pub(super) fn run_sampler(sampler: Sampler) -> Option<PathBuf> {
-    let Sampler {
-        target: sampler_target,
-        video_output_path,
-        excluded_window_ids,
-        started_at,
-        stopping: thread_stopping,
-        urgent: thread_urgent,
-        frames: thread_frames,
-        video_offset_ms: thread_offset,
-    } = sampler;
+pub(super) fn run_sampler(sampler: Sampler) -> Vec<super::displays::Clip> {
+    use super::displays::{Clip, Visit};
+    let mut clips = Vec::new();
+    let mut visit = Visit {
+        t: 0,
+        display_id: sampler.target.display_id,
+        frame: sampler.target.frame,
+    };
+    loop {
+        let index = clips.len();
+        let mut target = sampler.target.clone();
+        target.display_id = visit.display_id;
+        target.frame = visit.frame;
+        // Never open a stream on a display the user has already left. An empty
+        // interval is preferable to a picture of whatever appeared there later.
+        let path = if sampler.stopping.load(Ordering::Acquire)
+            || sampler.displays.at(index + 1).is_some()
+        {
+            None
+        } else {
+            let output = sampler.video_output_path.as_ref().map(|p| {
+                if index == 0 {
+                    p.clone()
+                } else {
+                    p.with_extension(format!("visit-{index}.mp4"))
+                }
+            });
+            record_visit(&sampler, &target, output, index, visit.t)
+        };
+        clips.push(Clip {
+            start: visit.t,
+            frame: visit.frame,
+            path,
+            offset: sampler.video_offset_ms.load(Ordering::Acquire),
+        });
+        let Some(next) = sampler.displays.at(index + 1) else {
+            break;
+        };
+        visit = next;
+    }
+    clips
+}
+
+fn record_visit(
+    sampler: &Sampler,
+    sampler_target: &TargetInfo,
+    video_output_path: Option<PathBuf>,
+    index: usize,
+    start: u64,
+) -> Option<PathBuf> {
+    let started_at = sampler.started_at;
+    let excluded_window_ids = &sampler.excluded_window_ids;
+    let thread_frames = &sampler.frames;
+    let thread_urgent = &sampler.urgent;
+    let thread_offset = &sampler.video_offset_ms;
+    let fit = super::displays::Fit::new(sampler.target.frame, sampler_target.frame);
     let initial_excluded = excluded_window_ids
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .clone();
     // Keep SCK initialization, capture and teardown on the owning worker.
     // stop() joins even if it arrives while setup is still in progress.
-    let (stream, recording_output, video_path, filter) = setup_sck_capture(
-        &sampler_target,
+    let still_here =
+        || !sampler.stopping.load(Ordering::Acquire) && sampler.displays.at(index + 1).is_none();
+    let (filter, config) = loop {
+        if !still_here() {
+            return None;
+        }
+        if let Some(capture) = build_sck_filter_and_config(sampler_target, &initial_excluded) {
+            break capture;
+        }
+        // Losing a display must not end the sampler. The next press or stop
+        // wakes it immediately, even while the previous display is unavailable.
+        thread::park_timeout(Duration::from_secs(1));
+    };
+    // Discovery and stream startup can each outlast a short visit. Take a still
+    // on arrival so an immediate pin or box can survive a slow movie start.
+    if !still_here() {
+        return None;
+    }
+    let mut prompts = SystemPrompts::new(sampler_target);
+    prompts.clear_until_ms = start;
+    if index > 0 && !prompts.check(started_at) && still_here() {
+        let t = started_at.elapsed().as_millis() as u64;
+        let shot = sck_config(sampler_target, CANDIDATE_EDGE);
+        if let Some(frame) = capture_sck_frame(&filter, &shot, t)
+            && still_here()
+        {
+            let frame = fit.candidate(frame, capture_size(&sampler.target, CANDIDATE_EDGE));
+            thread_frames
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .push(frame, true);
+        }
+    }
+    if !still_here() {
+        return None;
+    }
+    let (stream, recording_output, video_path) = setup_sck_capture(
+        &filter,
+        &config,
         video_output_path,
-        &initial_excluded,
         started_at,
-        &thread_offset,
+        thread_offset,
+        still_here,
     );
     crate::ui::start_metric("sck_ready_ms", started_at);
     let shot_edge = if video_path.is_some() {
@@ -845,17 +927,16 @@ pub(super) fn run_sampler(sampler: Sampler) -> Option<PathBuf> {
     } else {
         CANDIDATE_EDGE_NO_VIDEO
     };
-    let shot_config = sck_config(&sampler_target, shot_edge);
-    let mut filter_and_config = filter.map(|f| (f, shot_config));
+    let shot_config = sck_config(sampler_target, shot_edge);
+    let mut filter_and_config = (filter, shot_config);
     let mut last_sample = Instant::now()
         .checked_sub(FRAME_SAMPLE_INTERVAL)
         .unwrap_or_else(Instant::now);
-    let mut phase = 0_u32;
+    let mut first = true;
     let mut last_excluded = initial_excluded.clone();
-    let mut prompts = SystemPrompts::new(&sampler_target);
     // The last candidate's thumbnail, to tell app shots when the picture changes.
     let mut last_thumbnail: Option<crate::keyframes::Thumbnail> = None;
-    while !thread_stopping.load(Ordering::Acquire) {
+    while still_here() {
         let mut cur_excluded = excluded_window_ids
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -872,7 +953,7 @@ pub(super) fn run_sampler(sampler: Sampler) -> Option<PathBuf> {
             last_excluded.clone_from(&cur_excluded);
             prompts.hidden = sck_lists_windows(&prompts.ids);
             if let Some((new_filter, _)) =
-                build_sck_filter_and_config(&sampler_target, &cur_excluded)
+                build_sck_filter_and_config(sampler_target, &cur_excluded)
             {
                 // The recording must hide the same windows as the candidates, or
                 // keyframes decoded from it could show Parley's own overlays.
@@ -881,10 +962,10 @@ pub(super) fn run_sampler(sampler: Sampler) -> Option<PathBuf> {
                 {
                     parley_log(format!("Recording filter update failed: {error:?}"));
                 }
-                filter_and_config = Some((new_filter, sck_config(&sampler_target, shot_edge)));
+                filter_and_config = (new_filter, sck_config(sampler_target, shot_edge));
             }
         }
-        let urgent = thread_urgent.swap(false, Ordering::AcqRel);
+        let urgent = thread_urgent.swap(false, Ordering::AcqRel) || first;
         let interval = thread_frames
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -898,16 +979,18 @@ pub(super) fn run_sampler(sampler: Sampler) -> Option<PathBuf> {
         if urgent || last_sample.elapsed() >= interval {
             last_sample = Instant::now();
             let t_ms = started_at.elapsed().as_millis() as u64;
-            if urgent {
-                phase = phase.saturating_add(1);
+            let (filter, config) = &filter_and_config;
+            let frame = capture_sck_frame(filter, config, t_ms);
+            if !still_here() {
+                break;
             }
-            let frame = if let Some((ref filter, ref config)) = filter_and_config {
-                capture_sck_frame(filter, config, t_ms).unwrap_or_else(|| {
-                    crate::render::render_synthetic_demo_frame(1280, 800, t_ms, phase)
-                })
-            } else {
-                crate::render::render_synthetic_demo_frame(1280, 800, t_ms, phase)
+            let Some(frame) = frame else {
+                // A missing display must never fall through to a different screen.
+                thread::park_timeout(Duration::from_millis(60));
+                continue;
             };
+            first = false;
+            let frame = fit.candidate(frame, capture_size(&sampler.target, shot_edge));
             // A picture that changed as much as a scene keyframe needs asks for an app shot
             // (the walker takes one at most every 2 s).
             if let Some(walker) = crate::appshot::walker().filter(|walker| walker.is_live()) {
@@ -964,7 +1047,6 @@ fn build_sck_filter_and_config(
         .displays()
         .into_iter()
         .find(|d| d.display_id() == target.display_id)
-        .or_else(|| content.displays().into_iter().next())
     {
         // Exclude Parley's floating HUD pill and Metal overlay windows by explicit window ID
         // (and any non-layer-0 Parley panels), while keeping Parley's normal Review window visible.
@@ -1026,24 +1108,15 @@ fn sck_config(target: &TargetInfo, long_edge: f64) -> SCStreamConfiguration {
     config
 }
 
-/// Starts the recording stream; returns it with the filter for candidate screenshots. Stores
-/// when the recording started (ms since `started_at`) into `video_offset_ms`.
+/// Starts one recording stream. Store its offset on the shared capture clock.
 fn setup_sck_capture(
-    target: &TargetInfo,
+    filter: &SCContentFilter,
+    config: &SCStreamConfiguration,
     video_output_path: Option<PathBuf>,
-    excluded_window_ids: &[u32],
     started_at: Instant,
     video_offset_ms: &AtomicU64,
-) -> (
-    Option<SCStream>,
-    Option<SCRecordingOutput>,
-    Option<PathBuf>,
-    Option<SCContentFilter>,
-) {
-    let Some((filter, config)) = build_sck_filter_and_config(target, excluded_window_ids) else {
-        return (None, None, None, None);
-    };
-
+    still_here: impl Fn() -> bool,
+) -> (Option<SCStream>, Option<SCRecordingOutput>, Option<PathBuf>) {
     if let Some(video_path) = video_output_path {
         if let Ok(rec_cfg_builder) = SCRecordingOutputConfiguration::new()
             && let Ok(rec_cfg) = rec_cfg_builder.with_output_url(&video_path).map(|c| {
@@ -1051,26 +1124,23 @@ fn setup_sck_capture(
                     .with_output_file_type(SCRecordingOutputFileType::MP4)
             })
             && let Some(rec_output) = SCRecordingOutput::new(&rec_cfg)
-            && let Ok(stream) = SCStream::new(&filter, &config)
+            && let Ok(stream) = SCStream::new(filter, config)
             && stream.add_recording_output(&rec_output).is_ok()
         {
             // The movie's clock starts while `start_capture` runs; its midpoint is the closest
             // estimate this side of the recording delegate.
             let before = started_at.elapsed();
-            if stream.start_capture().is_ok() {
+            if still_here() && stream.start_capture().is_ok() {
                 let after = started_at.elapsed();
                 video_offset_ms.store(((before + after) / 2).as_millis() as u64, Ordering::Release);
-                return (
-                    Some(stream),
-                    Some(rec_output),
-                    Some(video_path),
-                    Some(filter),
-                );
+                return (Some(stream), Some(rec_output), Some(video_path));
             }
         }
+        // A failed recording output may have created a partial file.
+        let _ = std::fs::remove_file(video_path);
     }
 
-    (None, None, None, Some(filter))
+    (None, None, None)
 }
 
 fn capture_sck_frame(
@@ -1305,7 +1375,10 @@ fn mouse_event(
                 unsafe { CGEventGetIntegerValueField(event, SCROLL_WHEEL_DELTA_AXIS_1) } as f32;
             let dx =
                 unsafe { CGEventGetIntegerValueField(event, SCROLL_WHEEL_DELTA_AXIS_2) } as f32;
-            if (dx.abs() > 0.0 || dy.abs() > 0.0) && !on_parley(loc.x, loc.y) {
+            if (dx.abs() > 0.0 || dy.abs() > 0.0)
+                && telemetry.contains_screen_point(loc.x, loc.y)
+                && !on_parley(loc.x, loc.y)
+            {
                 let (nx, ny, _, _) = telemetry.normalize_point(loc.x, loc.y);
                 telemetry
                     .events

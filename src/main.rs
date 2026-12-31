@@ -67,7 +67,7 @@ use crate::model::{
     parse_clock_ms,
 };
 use crate::render::render_synthetic_demo_frame;
-use crate::sketch::{marks_of, summary_markdown};
+use crate::sketch::{marks_for_capture, summary_markdown};
 
 #[derive(Parser)]
 #[command(
@@ -685,16 +685,23 @@ pub fn make_bundle_id() -> String {
 fn merge_full_keyframes(
     selected: Vec<(model::Keyframe, RgbaFrame)>,
     full: Vec<RgbaFrame>,
+    events: &[InteractionEvent],
 ) -> (Vec<(model::Keyframe, RgbaFrame)>, usize) {
+    let changes = capture::displays::boundaries(events);
     let mut pool: Vec<Option<RgbaFrame>> = full.into_iter().map(Some).collect();
     let mut matched = 0;
     let merged = selected
         .into_iter()
         .map(|(key, fallback)| {
+            let visit = capture::displays::span(&changes, key.t);
             let best = pool
                 .iter()
                 .enumerate()
-                .filter_map(|(idx, f)| f.as_ref().map(|frame| (idx, frame.t_ms.abs_diff(key.t))))
+                .filter_map(|(idx, f)| {
+                    f.as_ref()
+                        .filter(|frame| visit.contains(&frame.t_ms))
+                        .map(|frame| (idx, frame.t_ms.abs_diff(key.t)))
+                })
                 .filter(|&(_, diff)| diff <= 250)
                 .min_by_key(|&(_, diff)| diff)
                 .map(|(idx, _)| idx);
@@ -853,13 +860,14 @@ pub type FullFrames = Box<dyn Fn(&[u64]) -> Result<Vec<RgbaFrame>>>;
 /// Keyframes at native size from a Mac screen recording, whose clock starts `offset_ms` into the
 /// capture. Each frame comes back stamped with the capture time it was asked for.
 pub fn movie_keyframes(movie: PathBuf, offset_ms: u64) -> FullFrames {
-    movie_keyframes_with_cache(movie, offset_ms, Vec::new())
+    movie_keyframes_with_cache(movie, offset_ms, Vec::new(), false)
 }
 
 fn movie_keyframes_with_cache(
     movie: PathBuf,
     offset_ms: u64,
     predecoded: Vec<RgbaFrame>,
+    precise: bool,
 ) -> FullFrames {
     let cache = std::sync::Mutex::new(predecoded);
     Box::new(move |times: &[u64]| {
@@ -877,7 +885,14 @@ fn movie_keyframes_with_cache(
         }
         drop(pool);
         if !missing.is_empty() {
-            out.extend(movie_frames_at(&movie, &missing, offset_ms, 0)?);
+            out.extend(movie_frames_at_with(
+                helper::frames,
+                &movie,
+                &missing,
+                offset_ms,
+                0,
+                precise,
+            )?);
         }
         Ok(out)
     })
@@ -890,7 +905,7 @@ pub fn movie_frames_at(
     offset_ms: u64,
     max_edge: u32,
 ) -> Result<Vec<RgbaFrame>> {
-    movie_frames_at_with(helper::frames, movie, times, offset_ms, max_edge)
+    movie_frames_at_with(helper::frames, movie, times, offset_ms, max_edge, false)
 }
 
 fn movie_frames_at_with(
@@ -899,9 +914,15 @@ fn movie_frames_at_with(
     times: &[u64],
     offset_ms: u64,
     max_edge: u32,
+    precise: bool,
 ) -> Result<Vec<RgbaFrame>> {
     let at: Vec<u64> = times.iter().map(|t| t.saturating_sub(offset_ms)).collect();
-    let mut frames = decode(movie, helper::FrameTimes::At(&at), max_edge)?;
+    let request = if precise {
+        helper::FrameTimes::Precise(&at)
+    } else {
+        helper::FrameTimes::At(&at)
+    };
+    let mut frames = decode(movie, request, max_edge)?;
     // The helper stamps each frame with the time it was asked for, clamped to the movie (the
     // last keyframe can fall just past its end); map it back to the bundle time.
     for frame in &mut frames {
@@ -936,6 +957,7 @@ pub fn finalize_capture_bundle(
         .unwrap_or_else(std::time::Instant::now);
     let stop_ms = activity.stop_ms;
     let capture::ScreenRecording {
+        clips: _,
         frames,
         video: video_path,
         duration_ms,
@@ -968,6 +990,7 @@ pub fn finalize_capture_bundle(
     let crop_settings = (target.mode == CaptureMode::Display)
         .then(autocrop::Settings::configured)
         .flatten();
+    let switched = !capture::displays::boundaries(&events).is_empty();
     let ((transcript, transcribe_ms), (predecoded, prepared)) = std::thread::scope(|scope| {
         let transcribe_handle = scope.spawn(|| {
             let t0 = std::time::Instant::now();
@@ -980,7 +1003,7 @@ pub fn finalize_capture_bundle(
         let pre = if let Some(ref movie) = video_path
             && !frames.is_empty()
         {
-            let mut preview_marks = marks_of(&strokes);
+            let mut preview_marks = marks_for_capture(&strokes, &events);
             let budget = keyframe_budget(duration_ms);
             let preview = select_keyframes(
                 &frames,
@@ -996,14 +1019,16 @@ pub fn finalize_capture_bundle(
                     .iter()
                     .all(|(k, _)| k.reason == model::KeyframeReason::Mark);
             let times: Vec<u64> = preview.iter().map(|(k, _)| k.t).collect();
-            let decoded = movie_frames_at(movie, &times, video_offset_ms, 0).unwrap_or_default();
+            let decoded =
+                movie_frames_at_with(helper::frames, movie, &times, video_offset_ms, 0, switched)
+                    .unwrap_or_default();
             if duration_ms >= 20_000 {
                 let cache = if marks_fill {
                     Vec::new()
                 } else {
                     decoded.clone()
                 };
-                let (merged, _) = merge_full_keyframes(preview, decoded);
+                let (merged, _) = merge_full_keyframes(preview, decoded, &events);
                 let vis = prepare_visuals(
                     merged,
                     frames.first(),
@@ -1040,8 +1065,9 @@ pub fn finalize_capture_bundle(
             appshots,
             video_offset_ms,
             autocrop: Some(crop_settings),
-            full_frames: video_path
-                .map(|movie| movie_keyframes_with_cache(movie, video_offset_ms, predecoded)),
+            full_frames: video_path.map(|movie| {
+                movie_keyframes_with_cache(movie, video_offset_ms, predecoded, switched)
+            }),
             prepared,
             timings: StageTimings {
                 started_at: Some(started_at),
@@ -1106,9 +1132,10 @@ pub fn rebuild_screen_bundle_with(
     for frame in &mut frames {
         frame.t_ms += offset;
     }
+    let switched = !capture::displays::boundaries(&old.events).is_empty();
     let (decode, movie) = (media.frames, video.clone());
     let full_frames: Option<FullFrames> = Some(Box::new(move |times: &[u64]| {
-        movie_frames_at_with(decode, &movie, times, offset, 0)
+        movie_frames_at_with(decode, &movie, times, offset, 0, switched)
     }));
     Ok(build_bundle_from_parts(
         out,
@@ -1169,7 +1196,7 @@ pub fn build_bundle_from_parts(
         .timings
         .started_at
         .unwrap_or_else(std::time::Instant::now);
-    let mut marks = marks_of(&strokes);
+    let mut marks = marks_for_capture(&strokes, &events);
     for (i, &t) in extras.flags.iter().enumerate() {
         marks.push(Mark {
             id: format!("f{}", i + 1),
@@ -1247,7 +1274,7 @@ pub fn build_bundle_from_parts(
                 match decode(&times) {
                     Ok(full) => {
                         let total = selected.len();
-                        let (merged, matched) = merge_full_keyframes(selected, full);
+                        let (merged, matched) = merge_full_keyframes(selected, full, &events);
                         if matched < total {
                             capture::parley_log(format!(
                                 "Full-quality keyframes: decoded {matched} of {total}"
@@ -1756,6 +1783,8 @@ fn main() -> Result<()> {
                 target.clone(),
                 Some(video_path),
                 std::sync::Arc::new(std::sync::Mutex::new(Vec::new())),
+                std::time::Instant::now(),
+                Default::default(),
             );
             let window_log = matches!(target.mode, CaptureMode::Display | CaptureMode::Region)
                 .then(|| {
@@ -1763,6 +1792,7 @@ fn main() -> Result<()> {
                         target.frame,
                         target.mode,
                         std::time::Instant::now(),
+                        Default::default(),
                         std::sync::Arc::default(),
                         None,
                     )
@@ -1945,6 +1975,7 @@ fn main() -> Result<()> {
                             &iter_out,
                             iter_target,
                             capture::ScreenRecording {
+                                clips: Vec::new(),
                                 frames: iter_frames,
                                 video: Some(linked),
                                 duration_ms: old.duration_ms,
@@ -2610,7 +2641,7 @@ mod tests {
         ];
         // Frame at 2_000 failed to decode and frames arrived out of order (3_000 clamped to 2_999).
         let full = vec![large(2_999), large(1_000)];
-        let (merged, matched) = merge_full_keyframes(selected, full);
+        let (merged, matched) = merge_full_keyframes(selected, full, &[]);
         assert_eq!(matched, 2);
         assert_eq!(merged[0].1.width, 160);
         assert_eq!(merged[0].1.t_ms, 1_000);

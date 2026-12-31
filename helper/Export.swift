@@ -35,6 +35,7 @@ struct ExportPlan: Decodable {
   struct Ink: Decodable {
     var k: Double
     var pinScale: Double
+    var displayChanges: [Double]?
     var strokes: [Stroke]
     var pins: [Pin]
     var lasers: [Laser]
@@ -106,11 +107,12 @@ enum ExportInk {
   static func draw(_ ctx: CGContext, t: Double, view: ExportView, ink: ExportPlan.Ink) {
     let s = view.scale
     let k = ink.k
+    let visit = ink.displayChanges?.last(where: { $0 <= t }) ?? 0
     ctx.setLineCap(.round)
     ctx.setLineJoin(.round)
 
     for stroke in ink.strokes {
-      guard let first = stroke.snaps.first, t >= first.t else { continue }
+      guard let first = stroke.snaps.first, first.t >= visit, t >= first.t else { continue }
       let alpha = fade(t, at: stroke.fadeAt, over: stroke.fadeMs)
       guard alpha > 0.002 else { continue }
       var lo = 0, hi = stroke.snaps.count - 1
@@ -132,7 +134,7 @@ enum ExportInk {
       ctx.fillPath()
     }
 
-    for pin in ink.pins where t >= pin.t {
+    for pin in ink.pins where pin.t >= visit && t >= pin.t {
       let alpha = fade(t, at: pin.fadeAt, over: pin.fadeMs)
       guard alpha > 0.002 else { continue }
       let pop = min(1, (t - pin.t) / 160)
@@ -161,7 +163,7 @@ enum ExportInk {
     }
 
     for laser in ink.lasers {
-      guard let first = laser.frames.first, let last = laser.frames.last, t >= first.t, t <= last.t else { continue }
+      guard let first = laser.frames.first, first.t >= visit, let last = laser.frames.last, t >= first.t, t <= last.t else { continue }
       var lo = 0, hi = laser.frames.count - 1
       while lo < hi {
         let mid = (lo + hi + 1) / 2
@@ -190,7 +192,7 @@ enum ExportInk {
       ctx.fillEllipse(in: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
     }
     let u = k * s
-    for ripple in ink.ripples {
+    for ripple in ink.ripples where ripple.t >= visit {
       let age = t - ripple.t
       guard age >= 0, age < 350 else { continue }
       let p = age / 350

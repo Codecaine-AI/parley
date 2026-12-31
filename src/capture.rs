@@ -12,6 +12,8 @@ use crate::model::{
     CaptureMode, InteractionEvent, RgbaFrame, SCALE, Stroke, TargetFrame, TargetInfo,
 };
 
+pub(crate) mod displays;
+
 // The operating system side of capture: global shortcuts, input monitoring, the frontmost app,
 // displays and windows, and the screen recorder. Each platform module provides the same items.
 #[path = "capture/macos.rs"]
@@ -121,6 +123,8 @@ impl CandidateBuffer {
 
 /// What a finished screen capture leaves behind.
 pub struct ScreenRecording {
+    /// Per-display movies, consumed by finish_movie only when the display changed.
+    pub(crate) clips: Vec<displays::Clip>,
     /// Small candidate frames for keyframe selection (see `CANDIDATE_EDGE`).
     pub frames: Vec<RgbaFrame>,
     pub video: Option<PathBuf>,
@@ -130,6 +134,18 @@ pub struct ScreenRecording {
 }
 
 impl ScreenRecording {
+    /// Single-display movies retain their native stream. With multiple visits the
+    /// join itself removes pauses, so a paused picture cannot fill a setup delay.
+    pub(crate) fn finish_movie(&mut self, target: &TargetInfo, cuts: &crate::pause::Cuts) {
+        let clips = std::mem::take(&mut self.clips);
+        let duration = self.duration_ms;
+        self.cut(cuts);
+        if !clips.is_empty() {
+            self.video = displays::join(target, &clips, duration, cuts, &self.frames);
+            self.video_offset_ms = 0;
+        }
+    }
+
     /// Takes a paused recording's pauses out of the candidate frames, the movie and the
     /// duration. `cuts` are on this recording's clock (the frames'). A movie that can't be cut
     /// is deleted, so nothing recorded during a pause stays in the bundle; the keyframes then
@@ -877,6 +893,7 @@ pub fn capture_size(target: &TargetInfo, long_edge: f64) -> (u32, u32) {
 /// frames (at once when `urgent`), stores when the movie started into `video_offset_ms`, and
 /// returns the movie it wrote.
 pub(crate) struct Sampler {
+    pub displays: displays::Track,
     pub target: TargetInfo,
     pub video_output_path: Option<PathBuf>,
     /// Parley's own windows to leave out of the recording.
@@ -891,12 +908,13 @@ pub(crate) struct Sampler {
 /// Active screen + optional MP4 recorder (ScreenCaptureKit on macOS, Windows.Graphics.Capture
 /// and Media Foundation on Windows).
 pub struct ScreenCaptureSession {
+    candidate_size: (u32, u32),
     started_at: Instant,
     stopping: Arc<AtomicBool>,
     urgent_snapshot: Arc<AtomicBool>,
     frames: Arc<Mutex<CandidateBuffer>>,
     video_offset_ms: Arc<AtomicU64>,
-    sampler_thread: Option<JoinHandle<Option<PathBuf>>>,
+    sampler_thread: Option<JoinHandle<Vec<displays::Clip>>>,
     _recording: crate::retention::Recording,
 }
 
@@ -905,8 +923,9 @@ impl ScreenCaptureSession {
         target: TargetInfo,
         video_output_path: Option<PathBuf>,
         excluded_window_ids: Arc<Mutex<Vec<u32>>>,
+        started_at: Instant,
+        displays: displays::Track,
     ) -> Self {
-        let started_at = Instant::now();
         let stopping = Arc::new(AtomicBool::new(false));
         let urgent_snapshot = Arc::new(AtomicBool::new(true));
         let frames = Arc::new(Mutex::new(CandidateBuffer::new(CANDIDATE_BUDGET_BYTES)));
@@ -916,11 +935,13 @@ impl ScreenCaptureSession {
         let thread_urgent = Arc::clone(&urgent_snapshot);
         let thread_frames = Arc::clone(&frames);
         let thread_offset = Arc::clone(&video_offset_ms);
+        let candidate_size = capture_size(&target, CANDIDATE_EDGE);
         let sampler_target = target;
         let sampler_thread = thread::Builder::new()
             .name("parley-frame-sampler".into())
             .spawn(move || {
                 platform::run_sampler(Sampler {
+                    displays,
                     target: sampler_target,
                     video_output_path,
                     excluded_window_ids,
@@ -934,6 +955,7 @@ impl ScreenCaptureSession {
             .ok();
 
         Self {
+            candidate_size,
             started_at,
             stopping,
             urgent_snapshot,
@@ -967,14 +989,19 @@ impl ScreenCaptureSession {
     pub fn stop(mut self) -> ScreenRecording {
         let duration_ms = self.elapsed_ms();
         self.stopping.store(true, Ordering::Release);
-        let video_path = self
+        let mut clips = self
             .sampler_thread
             .take()
             .and_then(|handle| {
                 handle.thread().unpark();
                 handle.join().ok()
             })
-            .flatten();
+            .unwrap_or_default();
+        let video_path = if clips.len() == 1 {
+            clips.pop().and_then(|clip| clip.path)
+        } else {
+            None
+        };
         let buffer = std::mem::replace(
             &mut *self
                 .frames
@@ -984,11 +1011,20 @@ impl ScreenCaptureSession {
         );
         let mut collected = buffer.into_frames();
         if collected.is_empty() {
-            collected.push(crate::render::render_synthetic_demo_frame(1280, 800, 0, 0));
+            // A failed or very short stream has no picture. The movie can still
+            // supply the actual keyframe. Never substitute a fabricated desktop.
+            let (width, height) = self.candidate_size;
+            collected.push(RgbaFrame::new(
+                0,
+                width,
+                height,
+                [0, 0, 0, 255].repeat((width * height) as usize),
+            ));
         }
         let valid_video =
             video_path.filter(|path| path.exists() && path.metadata().is_ok_and(|m| m.len() > 0));
         ScreenRecording {
+            clips,
             frames: collected,
             video: valid_video,
             duration_ms: duration_ms.max(100),
@@ -1029,6 +1065,9 @@ pub struct SharedCaptureTelemetry {
     pub picker_started_at: Mutex<Instant>,
     pub picker_rect: Mutex<Option<([f32; 4], u8)>>,
     pub target_frame: Mutex<TargetFrame>,
+    /// Set only for a Screen recording. Serializes committing old ink and changing
+    /// the frame with the ink poller's sample.
+    follow: Mutex<Option<displays::Follow>>,
     pub pointer_screen: Mutex<[f32; 2]>,
     pub events: Mutex<Vec<InteractionEvent>>,
     pub strokes: Mutex<Vec<Stroke>>,
@@ -1161,6 +1200,7 @@ impl SharedCaptureTelemetry {
             started_at: Mutex::new(Instant::now()),
             picker_started_at: Mutex::new(Instant::now()),
             picker_rect: Mutex::new(None),
+            follow: Mutex::new(None),
             target_frame: Mutex::new(TargetFrame {
                 x: 0.0,
                 y: 0.0,
@@ -1383,6 +1423,23 @@ impl SharedCaptureTelemetry {
     }
 
     pub fn reset_for_session(&self, frame: TargetFrame) {
+        self.reset_input(frame, None);
+    }
+
+    pub(crate) fn reset_for_target(&self, target: &TargetInfo) -> displays::Track {
+        let follow = (target.mode == CaptureMode::Display).then(|| {
+            displays::Follow::new(target.display_id, target.frame, crate::screens::displays())
+        });
+        let track = follow.as_ref().map(|f| f.track.clone()).unwrap_or_default();
+        self.reset_input(target.frame, follow);
+        track
+    }
+
+    fn reset_input(&self, frame: TargetFrame, follow: Option<displays::Follow>) {
+        *self
+            .follow
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = follow;
         self.selecting.store(false, Ordering::Release);
         *self
             .picker_rect
@@ -1556,11 +1613,11 @@ impl SharedCaptureTelemetry {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         frame.width >= 16.0
             && frame.height >= 16.0
-            && frame.x > -10_000.0
-            && screen_x >= frame.x
-            && screen_x <= frame.x + frame.width
-            && screen_y >= frame.y
-            && screen_y <= frame.y + frame.height
+            && (self.capture_mode.load(Ordering::Acquire) != 3 || frame.x > -10_000.0)
+            && crate::screens::contains(
+                [frame.x, frame.y, frame.width, frame.height],
+                [screen_x, screen_y],
+            )
     }
 
     /// Whether to look up what clicks and strokes land on, and to take app shots: app state is
@@ -1571,16 +1628,72 @@ impl SharedCaptureTelemetry {
             && accessibility_granted()
     }
 
+    pub(crate) fn display_visit(&self) -> Option<displays::Visit> {
+        self.follow
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_ref()?
+            .track
+            .current()
+    }
+
+    /// Called only on a mouse-down that passed the window and ownership checks.
+    /// Move synchronously, before normalizing that very click, pin or box.
+    fn accept_press(&self, t: u64, x: f64, y: f64) -> bool {
+        let follow = self
+            .follow
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !self.active.load(Ordering::Acquire) {
+            return false;
+        }
+        if self.contains_screen_point(x, y) {
+            return true;
+        }
+        let Some(follow) = follow.as_ref() else {
+            return false;
+        };
+        let Some(visit) = follow.destination([x, y], t) else {
+            return false;
+        };
+        if let Some(ink) = self
+            .live_ink
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take()
+            .and_then(|ink| ink_before(ink, t))
+        {
+            self.commit_ink(ink);
+        }
+        self.finish_active_laser(None);
+        *self
+            .target_frame
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = visit.frame;
+        self.events
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(InteractionEvent::DisplayChange {
+                t,
+                display_id: visit.display_id,
+                frame: visit.frame,
+            });
+        follow.track.push(visit);
+        self.window_log_request.store(true, Ordering::Release);
+        let _ = self.ui_sender.try_send(LiveOverlayEvent::RequestSnapshot);
+        true
+    }
+
     /// A mouse button went down at a global point.
     fn pointer_down(&self, t_ms: u64, screen_x: f64, screen_y: f64) {
-        if !self.contains_screen_point(screen_x, screen_y) {
-            return;
-        }
         {
             let raw = objc2::rc::autoreleasepool(|_| crate::windows::raw_windows());
             if crate::windows::system_prompt_at(&raw, screen_x, screen_y) {
                 return;
             }
+        }
+        if !self.accept_press(t_ms, screen_x, screen_y) {
+            return;
         }
         let (nx, ny, _, _) = self.normalize_point(screen_x, screen_y);
         self.window_log_request.store(true, Ordering::Release);
@@ -1859,7 +1972,13 @@ impl SharedCaptureTelemetry {
             active,
             draws,
             latched: self.draw_latch.load(Ordering::Acquire) & DRAW_LATCHED != 0,
-            inside: self.contains_screen_point(screen_x, screen_y),
+            inside: self.contains_screen_point(screen_x, screen_y)
+                || self
+                    .follow
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .as_ref()
+                    .is_some_and(|f| f.destination([screen_x, screen_y], 0).is_some()),
         };
         // Kept only once its pin is waiting: a press with nowhere to drop one passes.
         blocks_draw_press(press, elsewhere)
@@ -2005,7 +2124,11 @@ impl SharedCaptureTelemetry {
     /// draw-presses: it has kept this one and records it, or it let it through to something
     /// that is not being recorded.
     fn shift_down(&self, t_ms: u64, screen_x: f64, screen_y: f64) {
-        self.start_press(t_ms, screen_x, screen_y, false);
+        if !self.tap_owns_draw_presses()
+            && (self.display_visit().is_none() || !self.press_misses_target(screen_x, screen_y))
+        {
+            self.start_press(t_ms, screen_x, screen_y, false);
+        }
     }
 
     /// Starts a draw-press inside the target for the key tap (`by_tap`) or for the mouse
@@ -2014,13 +2137,6 @@ impl SharedCaptureTelemetry {
     /// one (`tap_presses_on`), so a press never has two owners: however late a monitor's or a
     /// poll's press gets here, it starts nothing once the tap has taken over.
     fn start_press(&self, t_ms: u64, screen_x: f64, screen_y: f64, by_tap: bool) -> bool {
-        if !self.contains_screen_point(screen_x, screen_y) {
-            return false;
-        }
-        let frame = *self
-            .target_frame
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut press = self
             .shift_press
             .lock()
@@ -2035,6 +2151,13 @@ impl SharedCaptureTelemetry {
         if box_mark && !self.active.load(Ordering::Acquire) {
             return false;
         }
+        if !self.accept_press(t_ms, screen_x, screen_y) {
+            return false;
+        }
+        let frame = *self
+            .target_frame
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         *press = Some(PinPress {
             t_ms,
             x: screen_x,
@@ -2418,6 +2541,11 @@ impl SharedCaptureTelemetry {
         self.paused.store(false, Ordering::Release);
         self.active_before_pause.store(false, Ordering::Release);
         self.end_gestures();
+        // The sampler and log keep their own handles until both have stopped.
+        *self
+            .follow
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
         let mut events = std::mem::take(
             &mut *self
                 .events
@@ -2560,19 +2688,23 @@ fn track_shift_ink(
     pure_shift: bool,
     prev_shift_ink: bool,
 ) {
+    // Lock order matches start_press: shift_press, then follow. A sample must not
+    // cross a display change between testing the point and extending the stroke.
+    let press = telemetry
+        .shift_press
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _follow = telemetry
+        .follow
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let inside_target = telemetry.contains_screen_point(x, y);
-    if pure_shift && inside_target {
+    if pure_shift && inside_target && telemetry.active.load(Ordering::Acquire) {
         telemetry.shift_held.store(true, Ordering::Release);
         // A box is being dragged: its hold's ink was dropped as it became one (`drag_press`),
         // and none grows until it is let go.
         if telemetry.box_mark.load(Ordering::Acquire)
-            && SharedCaptureTelemetry::box_live(
-                *telemetry
-                    .shift_press
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner),
-                telemetry.left_down.load(Ordering::Acquire),
-            )
+            && SharedCaptureTelemetry::box_live(*press, telemetry.left_down.load(Ordering::Acquire))
         {
             return;
         }
@@ -2688,9 +2820,15 @@ mod tests {
                 .unwrap()
                 .push(RgbaFrame::new(42, 1, 1, vec![1, 2, 3, 255]), false);
             std::fs::write(&worker_path, b"finalized media").unwrap();
-            Some(worker_path)
+            vec![displays::Clip {
+                path: Some(worker_path),
+                start: 0,
+                offset: 120,
+                frame: crate::screens::with_scale([0., 0., 64., 64.], 1.),
+            }]
         });
         let session = ScreenCaptureSession {
+            candidate_size: (64, 64),
             started_at: Instant::now(),
             stopping,
             urgent_snapshot: Arc::new(AtomicBool::new(false)),
@@ -3185,6 +3323,7 @@ mod tests {
     fn a_recording_paused_before_its_first_frame_keeps_no_paused_image() {
         let shown = |t_ms| RgbaFrame::new(t_ms, 2, 1, vec![200, 30, 30, 255, 30, 200, 30, 255]);
         let mut recording = ScreenRecording {
+            clips: Vec::new(),
             frames: vec![shown(300), shown(500)],
             video: None,
             duration_ms: 900,
@@ -3206,6 +3345,7 @@ mod tests {
 
         // A frame from before the pause is kept as it is, with no blank beside it.
         let mut recording = ScreenRecording {
+            clips: Vec::new(),
             frames: vec![shown(50), shown(300)],
             video: None,
             duration_ms: 900,

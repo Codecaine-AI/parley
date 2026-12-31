@@ -402,6 +402,7 @@ impl WindowLogger {
         frame: TargetFrame,
         mode: CaptureMode,
         started_at: Instant,
+        displays: crate::capture::displays::Track,
         request: Arc<AtomicBool>,
         top_changed: Option<TopChanged>,
     ) -> Self {
@@ -415,6 +416,7 @@ impl WindowLogger {
                     frame,
                     mode,
                     dock,
+                    displays,
                     started_at,
                     &request,
                     &stop,
@@ -457,10 +459,12 @@ impl Drop for WindowLogger {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn run(
-    frame: TargetFrame,
+    initial: TargetFrame,
     mode: CaptureMode,
     dock: Option<[f64; 4]>,
+    displays: crate::capture::displays::Track,
     started_at: Instant,
     request: &AtomicBool,
     stopping: &AtomicBool,
@@ -472,15 +476,13 @@ fn run(
     let mut last_snapshot: Option<Instant> = None;
     let mut last_front = None;
     let mut cursor_at_snapshot: Option<[f32; 2]> = None;
-    let mut take = |log: &mut ActivityLog, t: u64| {
-        let began = Instant::now();
-        let windows = snapshot(frame, dock, &mut cache);
-        log.snapshot_calls += 1;
-        log.snapshot_time += began.elapsed();
-        log.push_windows(t, windows);
-    };
+    let mut previous = None;
     loop {
         let finishing = stopping.load(Ordering::Acquire);
+        let visit = displays.current();
+        let frame = visit.map_or(initial, |v| v.frame);
+        let changed = visit != previous;
+        previous = visit;
         let t = started_at.elapsed().as_millis() as u64;
         let cursor = crate::capture::current_mouse_screen();
         if let Some([x, y]) = cursor {
@@ -490,13 +492,26 @@ fn run(
         let since = last_snapshot.map(|s| s.elapsed());
         let moved = cursor != cursor_at_snapshot;
         let due = !finishing
-            && (since.is_none()
+            && (changed
+                || since.is_none()
                 || request.swap(false, Ordering::AcqRel)
                 || front != last_front
                 || (moved && since.is_some_and(|s| s >= MOVING_INTERVAL))
                 || since.is_some_and(|s| s >= IDLE_INTERVAL));
         if due {
-            take(&mut log, t);
+            let began = Instant::now();
+            let windows = snapshot(
+                frame,
+                if frame == initial { dock } else { None },
+                &mut cache,
+            );
+            if displays.current() != visit {
+                continue;
+            }
+            log.snapshot_calls += 1;
+            log.snapshot_time += began.elapsed();
+            // The first snapshot on a display belongs to the press that moved there.
+            log.push_windows(if changed { visit.map_or(t, |v| v.t) } else { t }, windows);
             let top = log.windows.last().and_then(|last| top_key(last, mode));
             if top != last_top {
                 last_top = top;
@@ -752,6 +767,7 @@ mod tests {
             frame(),
             CaptureMode::Display,
             Instant::now(),
+            Default::default(),
             Arc::clone(&request),
             None,
         );

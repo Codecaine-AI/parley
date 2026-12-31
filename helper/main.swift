@@ -136,7 +136,7 @@ case "frames":
   let every = option("--every", in: arguments).flatMap(Int.init)
   let at = option("--at", in: arguments)?.split(separator: ",").compactMap { Int($0) }
   runAsync {
-    emit(try await Media.frames(movie: URL(filePath: arguments[1]), outDir: URL(filePath: dir), everyMs: every, atMs: at, maxEdge: maxEdge))
+    emit(try await Media.frames(movie: URL(filePath: arguments[1]), outDir: URL(filePath: dir), everyMs: every, atMs: at, maxEdge: maxEdge, precise: arguments.contains("--precise")))
   }
 case "audio":
   guard arguments.count >= 3 else { fail("audio needs MOVIE OUT.wav") }
@@ -148,6 +148,9 @@ case "shrink":
   runAsync {
     emit(try await Media.shrink(movie: URL(filePath: arguments[1]), out: URL(filePath: out), maxEdge: maxEdge, bitRate: bitRate))
   }
+case "join-displays":
+  guard arguments.count == 3 else { fail("join-displays needs PLAN OUT") }
+  runAsync { emit(try await DisplayMovie.join(plan: URL(filePath: arguments[1]), out: URL(filePath: arguments[2]))) }
 case "cut":
   guard arguments.count >= 2, let out = option("--out", in: arguments), let keep = option("--keep", in: arguments) else {
     fail("cut needs MOVIE --out FILE --keep FROM-TO[,FROM-TO…]")
@@ -185,5 +188,5 @@ case "qr":
   }
   emit(["qr": qr])
 default:
-  fail("usage: parley-helper devices|mirror|transcribe|transcribe-stream|speech-model|frames|audio|probe|export|shrink|cut|permission-panel|permissions|sck-probe|onboarding|settings|play|qr …")
+  fail("usage: parley-helper devices|mirror|transcribe|transcribe-stream|speech-model|frames|audio|probe|export|shrink|join-displays|cut|permission-panel|permissions|sck-probe|onboarding|settings|play|qr …")
 }

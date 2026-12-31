@@ -378,8 +378,10 @@ pub fn annotate_keyframe_marks_in_place(
     // A mark keyframe shows every mark drawn on its screen. Flags carry no ink, so a flagged
     // keyframe still shows the strokes of its moment.
     let shown = crate::sketch::marks_on(keyframe, marks);
+    let visit =
+        crate::capture::displays::span(&crate::capture::displays::boundaries(events), keyframe.t);
     for (index, stroke) in strokes.iter().enumerate() {
-        if stroke.laser {
+        if stroke.laser || !visit.contains(&stroke.t0) {
             continue;
         }
         let belongs = shown.iter().any(|m| m.strokes.contains(&index));
@@ -416,7 +418,7 @@ pub fn annotate_keyframe_marks_in_place(
             polygon(frame, &outline, RED);
         }
     }
-    for stroke in strokes.iter().filter(|s| s.laser) {
+    for stroke in strokes.iter().filter(|s| s.laser && visit.contains(&s.t0)) {
         draw_laser(frame, stroke, keyframe.t);
     }
     // Phone swipes that ended just before this moment (or produced it) leave a trail.
@@ -447,6 +449,7 @@ pub fn annotate_keyframe_marks_in_place(
     }
     let click = events
         .iter()
+        .filter(|e| visit.contains(&e.timestamp_ms()))
         .filter_map(|event| match event {
             InteractionEvent::Click { t, x, y, .. } if t.abs_diff(keyframe.t) <= 600 => {
                 Some((t.abs_diff(keyframe.t), [*x, *y]))
@@ -486,6 +489,7 @@ pub fn annotate_keyframe_marks_in_place(
     let stroke_in_tl = strokes.iter().enumerate().any(|(idx, s)| {
         let belongs = shown.iter().any(|m| m.strokes.contains(&idx));
         !s.laser
+            && visit.contains(&s.t0)
             && (belongs
                 || (shown.is_empty()
                     && s.t0 <= keyframe.t
@@ -1173,7 +1177,7 @@ fn sample_bilinear(
     }
 }
 
-fn blit_scaled(dst: &mut RgbaFrame, src: &RgbaFrame, rect: [f32; 4], radius: f32) {
+pub(crate) fn blit_scaled(dst: &mut RgbaFrame, src: &RgbaFrame, rect: [f32; 4], radius: f32) {
     let [x, y, w, h] = rect;
     if src.width == 0 || src.height == 0 || w <= 0.0 || h <= 0.0 {
         return;

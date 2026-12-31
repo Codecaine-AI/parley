@@ -515,7 +515,7 @@ enum Media {
 
   /// Decodes frames as raw RGBA8 (`frame-NNNN.rgba`), either sampled every `everyMs` (nearest
   /// decodable frame, for keyframe candidates) or exactly at `atMs` (for the keyframes themselves).
-  static func frames(movie: URL, outDir: URL, everyMs: Int?, atMs: [Int]?, maxEdge: Int) async throws -> [[String: Any]] {
+  static func frames(movie: URL, outDir: URL, everyMs: Int?, atMs: [Int]?, maxEdge: Int, precise: Bool = false) async throws -> [[String: Any]] {
     let asset = AVURLAsset(url: movie)
     let duration = try await asset.load(.duration).seconds
     let durationMs = Int((duration.isFinite ? duration : 0) * 1000)
@@ -531,7 +531,7 @@ enum Media {
     guard !requested.isEmpty else { return [] }
     let tolerance = isEvery
       ? CMTime(value: CMTimeValue((everyMs ?? 1) / 2), timescale: 1000)
-      : CMTime(value: 80, timescale: 1000)
+      : CMTime(value: precise ? 0 : 80, timescale: 1000)
     let workerCount = min(6, requested.count)
     let chunkSize = (requested.count + workerCount - 1) / workerCount
 
@@ -549,6 +549,18 @@ enum Media {
           generator.requestedTimeToleranceAfter = tolerance
           let sliceTimes = sliceReq.map { CMTime(value: CMTimeValue($0), timescale: 1000) }
           var local: [(Int, [String: Any])] = []
+          // A batch can coalesce two requests that share an extended sample.
+          // Precise seeks still need a result for each requested action.
+          if precise {
+            for (i, time) in sliceTimes.enumerated() {
+              guard let (image, actual) = try? await generator.image(at: time) else { continue }
+              let file = outDir.appending(path: String(format: "frame-%04d.rgba", start + i))
+              try writeRGBA(image, to: file)
+              local.append((start + i, ["t": sliceReq[i], "actual": Int((actual.seconds * 1000).rounded()),
+                                        "width": image.width, "height": image.height, "file": file.path]))
+            }
+            return local
+          }
           var offset = 0
           for await result in generator.images(for: sliceTimes) {
             let curIndex = start + offset

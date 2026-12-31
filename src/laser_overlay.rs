@@ -518,11 +518,17 @@ impl SharedMetalOverlay {
         } else {
             None
         };
-        let target_frame = *self
-            .telemetry
-            .target_frame
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let visit = self.telemetry.display_visit();
+        let target_frame = visit.map_or_else(
+            || {
+                *self
+                    .telemetry
+                    .target_frame
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+            },
+            |v| v.frame,
+        );
         let (tx, ty, tw, th, is_constrained, mode_code) = if is_selecting {
             if let Some(([rx, ry, rw, rh], kind)) = picker_sel {
                 (rx, ry, rw.max(1.0), rh.max(1.0), true, f32::from(kind))
@@ -542,6 +548,7 @@ impl SharedMetalOverlay {
         let (tx, ty) = (tx - ox, ty - oy);
         let to_screen = |nx: f32, ny: f32| -> [f32; 2] { [tx + nx * tw, ty + ny * th] };
 
+        let visit_start = visit.map_or(0, |v| v.t);
         let committed_strokes = self
             .telemetry
             .strokes
@@ -561,8 +568,11 @@ impl SharedMetalOverlay {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone();
 
-        let mut strokes: Vec<(crate::model::Stroke, bool)> =
-            committed_strokes.into_iter().map(|s| (s, false)).collect();
+        let mut strokes: Vec<(crate::model::Stroke, bool)> = committed_strokes
+            .into_iter()
+            .filter(|s| s.t0 >= visit_start)
+            .map(|s| (s, false))
+            .collect();
         if let Some(laser) = active_laser {
             strokes.push((laser, true));
         }

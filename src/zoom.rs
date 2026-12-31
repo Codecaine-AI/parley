@@ -190,11 +190,16 @@ fn said_between(bundle: &ParleyBundle, from: u64, to: u64) -> String {
 }
 
 /// The auto-crop of the keyframe nearest `t` (keyframe crops meet halfway between keyframes).
-fn crop_at(bundle: &ParleyBundle, t: u64) -> Option<crate::autocrop::Rect> {
+fn crop_at(
+    bundle: &ParleyBundle,
+    t: u64,
+    visit: &std::ops::Range<u64>,
+) -> Option<crate::autocrop::Rect> {
     let (k, _) = bundle
         .keyframes
         .iter()
         .enumerate()
+        .filter(|(_, kf)| visit.contains(&kf.t))
         .min_by_key(|(_, kf)| kf.t.abs_diff(t))?;
     crop_of(bundle, k)
 }
@@ -255,12 +260,25 @@ pub fn zoom(
         .and_then(|e| e.keyframe)
         .and_then(|index| bundle.keyframes.iter().position(|k| k.index == index))
         .map(|k| crop_of(bundle, k));
+    let changes = crate::capture::displays::boundaries(&bundle.events);
+    let decode = |times: &[u64], edge: u32| {
+        crate::movie_frames_at_with(
+            crate::helper::frames,
+            &video,
+            times,
+            bundle.video_offset_ms,
+            edge,
+            !changes.is_empty(),
+        )
+    };
     let times = sample_times(from_ms, to_ms, count);
     let crops: Vec<Option<crate::autocrop::Rect>> = times
         .iter()
         .map(|&t| {
+            let visit = crate::capture::displays::span(&changes, t);
             mark_crop
-                .unwrap_or_else(|| crop_at(bundle, t))
+                .filter(|_| mark.is_some_and(|entry| visit.contains(&entry.mark.t0)))
+                .unwrap_or_else(|| crop_at(bundle, t, &visit))
                 .filter(|_| cropped)
         })
         .collect();
@@ -269,7 +287,7 @@ pub fn zoom(
         // screens doesn't sit in memory.
         let mut out = Vec::with_capacity(times.len());
         for (chunk, rects) in times.chunks(6).zip(crops.chunks(6)) {
-            let decoded = crate::movie_frames_at(&video, chunk, bundle.video_offset_ms, 0)?;
+            let decoded = decode(chunk, 0)?;
             for (frame, rect) in decoded.into_iter().zip(rects) {
                 let frame = match rect {
                     Some(r) => crate::autocrop::crop_frame(&frame, *r),
@@ -280,7 +298,7 @@ pub fn zoom(
         }
         out
     } else {
-        crate::movie_frames_at(&video, &times, bundle.video_offset_ms, 900)?
+        decode(&times, 900)?
     };
     ensure!(!frames.is_empty(), "No frames could be decoded");
     let mut cells = Vec::with_capacity(frames.len());

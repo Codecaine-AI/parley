@@ -1438,7 +1438,9 @@ impl ParleyCoordinator {
             discover_target(None)
         };
         self.start_recording_with_target(target, cx);
-        if self.is_recording() {
+        // Only the motion lab still exercises the historical chip animation.
+        // Real recordings open directly on Discard, Pause and Finish.
+        if self.lab && self.is_recording() {
             self.show_reveal(cx);
         }
     }
@@ -1464,12 +1466,8 @@ impl ParleyCoordinator {
             )
     }
 
-    /// The recording just started from a tap: the capsule opens onto the switch chips.
+    /// Replays the switch chips animation in the motion lab.
     fn show_reveal(&mut self, cx: &mut Context<Self>) {
-        // The iPhone chip shows only while one is cabled (a USB registry read, no prompt).
-        if !self.lab {
-            self.refresh_iphone(cx);
-        }
         self.reduced_motion = reduce_motion();
         let activity = self.reveal_activity();
         self.reveal.show(reveal_clock_ms(), activity);
@@ -1501,12 +1499,12 @@ impl ParleyCoordinator {
         self.sync_native_pill();
     }
 
-    /// A switch chip on a tap-started recording. Screen keeps it. Anything else drops the few
+    /// A switch chip in the motion lab. Screen keeps it. Anything else drops the few
     /// seconds recorded so far and starts over on the new target, exactly as if it had been
     /// chosen first: Window and Area morph the capsule into the picker (hover and click a window,
     /// or drag an area), iPhone goes straight into the phone's mirror.
     pub fn switch_recording(&mut self, mode: SelectionMode, cx: &mut Context<Self>) {
-        if !self.is_recording() {
+        if !self.lab || !self.is_recording() {
             return;
         }
         if mode == SelectionMode::Screen {
@@ -1552,7 +1550,8 @@ impl ParleyCoordinator {
         }
         match rec.source {
             CaptureSource::Screen { session, audio, .. } => {
-                let _ = session.stop();
+                // Drop joins the capture worker without assembling a discarded movie.
+                drop(session);
                 if let Some(audio) = audio {
                     let _ = audio.stop();
                 }
@@ -1948,7 +1947,10 @@ impl ParleyCoordinator {
                 .as_ref()
                 .filter(|rec| rec.target.mode != CaptureMode::Device)
                 .map(|rec| {
-                    let f = rec.target.frame;
+                    let f = self
+                        .telemetry
+                        .display_visit()
+                        .map_or(rec.target.frame, |v| v.frame);
                     centre([f.x, f.y, f.width, f.height])
                 }),
             IslandPhase::Selecting { .. } => Some(centre(self.display_rect.map(f64::from))),
@@ -1961,6 +1963,30 @@ impl ParleyCoordinator {
             Some(ref pill) => pill.place_on(point),
             None => platform::place_hud_pill(point),
         }
+    }
+
+    /// The input thread already changed the coordinate frame. Move the same
+    /// click-through overlay and bar on the main thread, preserving window IDs.
+    fn follow_clicked_display(&mut self) {
+        let Some(rec) = self.active_recording.as_mut() else {
+            return;
+        };
+        if rec.target.mode != CaptureMode::Display {
+            return;
+        }
+        let Some(visit) = self.telemetry.display_visit() else {
+            return;
+        };
+        let f = visit.frame;
+        let rect = [f.x, f.y, f.width, f.height];
+        if self.display_rect == rect.map(|v| v as f32) {
+            return;
+        }
+        self.display_rect = rect.map(|v| v as f32);
+        if let Some(overlay) = &mut rec._metal_overlay {
+            overlay.move_to(rect);
+        }
+        self.place_capsule();
     }
 
     /// The iPhone's mirror window can be dragged to another display mid-recording: the ink
@@ -2597,6 +2623,7 @@ impl ParleyCoordinator {
             self.sync_picker_overlay();
         }
         self.follow_phone_mirror();
+        self.follow_clicked_display();
 
         // Keep layout width at `island_target_width` during open and dismiss so the capsule never
         // clips its inner chips; open/dismiss use a restrained 0.92 <-> 1.0 scale.
@@ -2882,13 +2909,16 @@ impl ParleyCoordinator {
 
         self.telemetry
             .set_capture_target(target.mode, target.window_id);
-        self.telemetry.reset_for_session(target.frame);
+        let displays = self.telemetry.reset_for_target(&target);
         let stage = Instant::now();
         // Reuse the continuous 120Hz Metal overlay opened in `begin_target_selection` so the
         // cutout and border never swap windows or jump a single pixel when recording starts.
         // It moves to the target's display if that's another one (a window picked there).
         let f = target.frame;
         let target_rect = [f.x, f.y, f.width, f.height];
+        if target.mode == CaptureMode::Display {
+            self.display_rect = target_rect.map(|v| v as f32);
+        }
         if let Some(ref pill) = self.native_pill {
             pill.place_on([f.x + f.width / 2.0, f.y + f.height / 2.0]);
         }
@@ -2929,6 +2959,8 @@ impl ParleyCoordinator {
             target.clone(),
             Some(video_path),
             Arc::clone(&self.telemetry.excluded_window_ids),
+            started_at,
+            displays.clone(),
         );
         start_metric("sck_start_ms", stage);
         // App shots (`crate::appshot`): the first one now, on the clock the window log uses.
@@ -2938,6 +2970,7 @@ impl ParleyCoordinator {
                 mode: target.mode,
                 window_id: target.window_id,
                 region: target.frame,
+                displays: displays.clone(),
                 started_at,
                 bundle_dir: bundle_dir.clone(),
             });
@@ -2948,6 +2981,7 @@ impl ParleyCoordinator {
                     target.frame,
                     target.mode,
                     started_at,
+                    displays,
                     Arc::clone(&self.telemetry.window_log_request),
                     // Another top window, or a new title on it, is a new app shot.
                     app_shots.map(|walker| {
@@ -3156,9 +3190,6 @@ impl ParleyCoordinator {
         // it is pressed in runs to wherever each track ends: they stop later, in the task below.
         let now_ms = self.telemetry.elapsed_ms();
         let cuts = rec.pause.finish().unwrap_or_default();
-        // The movie and the candidate frames run on the screen session's clock, which started
-        // a little after the capture clock the pauses are on.
-        let frames_clock_ms = now_ms.saturating_sub(rec.elapsed_ms());
         let (mut events, mut strokes) = self.telemetry.finish_session();
         cuts.cut_events(&mut events);
         cuts.cut_strokes(&mut strokes);
@@ -3250,8 +3281,8 @@ impl ParleyCoordinator {
                     // After the sampler and the window log stopped, so nothing asks for another
                     // app shot: waits at most 400 ms for the walk in flight.
                     let mut shots = crate::appshot::walker().and_then(|walker| walker.finish());
+                    recording.finish_movie(&target, &cuts);
                     if !cuts.is_empty() {
-                        recording.cut(&cuts.on_clock_from(frames_clock_ms));
                         activity.cut(&cuts);
                         if let Some(shots) = &mut shots {
                             shots.cut(&cuts);
@@ -3265,6 +3296,13 @@ impl ParleyCoordinator {
                                 .ok()
                         });
                     }
+                    crate::capture::displays::map_to_canvas(
+                        &target,
+                        &mut events,
+                        &mut strokes,
+                        &mut activity,
+                        shots.as_mut(),
+                    );
                     let duration_ms = recording.duration_ms;
                     let finalized = crate::finalize_capture_bundle(
                         &bundle_dir,
